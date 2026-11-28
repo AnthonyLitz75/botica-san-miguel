@@ -39,13 +39,13 @@ class OrdenCompraRepositorioPersistenciaTest extends AbstractRepositorioIntegrat
 
         idProveedorActivo = jdbcTemplate.queryForObject("""
                 INSERT INTO proveedor (ruc, razon_social, activo)
-                VALUES ('20123456789', 'Droguería Farmaperú S.A.C.', true)
+                VALUES ('20123456786', 'Droguería Farmaperú S.A.C.', true)
                 RETURNING id_proveedor
                 """, Integer.class);
 
         idProveedorInactivo = jdbcTemplate.queryForObject("""
                 INSERT INTO proveedor (ruc, razon_social, activo)
-                VALUES ('20987654321', 'Laboratorios Medifarma Inactivo', false)
+                VALUES ('20987654326', 'Laboratorios Medifarma Inactivo', false)
                 RETURNING id_proveedor
                 """, Integer.class);
     }

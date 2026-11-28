@@ -6,6 +6,7 @@ import com.farmacia.dto.OrdenCompraFormulario;
 import com.farmacia.dto.RecepcionOrdenFormulario;
 import com.farmacia.model.LineaRecepcionVista;
 import com.farmacia.repository.AbstractRepositorioIntegrationTest;
+import com.farmacia.support.RucDePrueba;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -37,7 +38,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class OrdenCompraServicioTransaccionalTest extends AbstractRepositorioIntegrationTest {
 
-    private static final AtomicLong rucSecuencia = new AtomicLong(20100000000L);
     private static final AtomicLong medSecuencia = new AtomicLong(10000L);
 
     @Autowired
@@ -74,7 +74,7 @@ class OrdenCompraServicioTransaccionalTest extends AbstractRepositorioIntegratio
 
         var form = new OrdenCompraFormulario(
                 proveedor.idProveedor(),
-                "Orden de compra con 2 detalles",
+                "Entregar pedido completo antes del cierre de cada día hábil",
                 List.of(
                         new DetalleOrdenCompraFormulario(med1.idMedicamento(), 50, new BigDecimal("2.50")),
                         new DetalleOrdenCompraFormulario(med2.idMedicamento(), 30, new BigDecimal("4.00"))
@@ -93,7 +93,7 @@ class OrdenCompraServicioTransaccionalTest extends AbstractRepositorioIntegratio
         assertEquals(proveedor.idProveedor(), orden.get("id_proveedor"));
         assertEquals(0, new BigDecimal("245.00").compareTo((BigDecimal) orden.get("total_estimado")),
                 "El total estimado debe ser 50*2.50 + 30*4.00 = 245.00");
-        assertEquals("Orden de compra con 2 detalles", orden.get("observaciones"));
+        assertEquals("Entregar pedido completo antes del cierre de cada día hábil", orden.get("observaciones"));
         assertNotNull(orden.get("numero_orden"));
 
         // 2. Verificar detalles en detalle_orden_compra
@@ -141,7 +141,7 @@ class OrdenCompraServicioTransaccionalTest extends AbstractRepositorioIntegratio
 
             var form = new OrdenCompraFormulario(
                     proveedor.idProveedor(),
-                    "Orden con fallo inducido",
+                    "Entregar pedido completo antes del cierre de cada día hábil",
                     List.of(
                             new DetalleOrdenCompraFormulario(med1.idMedicamento(), 10, new BigDecimal("15.00")),
                             new DetalleOrdenCompraFormulario(med2.idMedicamento(), 20, new BigDecimal("25.00"))
@@ -179,7 +179,7 @@ class OrdenCompraServicioTransaccionalTest extends AbstractRepositorioIntegratio
 
         Integer idOrden = servicio.guardar(usuarioCompras.nombreUsuario(), new OrdenCompraFormulario(
                 proveedor.idProveedor(),
-                "Orden para recepción parcial",
+                "Entregar pedido completo antes del cierre de cada día hábil",
                 List.of(new DetalleOrdenCompraFormulario(med.idMedicamento(), 50, new BigDecimal("10.00")))
         ));
 
@@ -190,7 +190,8 @@ class OrdenCompraServicioTransaccionalTest extends AbstractRepositorioIntegratio
         LocalDate vencimiento = LocalDate.now().plusMonths(8);
         var formRecepcion = new RecepcionOrdenFormulario(
                 List.of(new DetalleRecepcionFormulario(idDetalle, "LOTE-PARCIAL-1", vencimiento, 30)),
-                "Primera entrega parcial de 30 unidades"
+                "Primera entrega parcial de 30 unidades",
+                UUID.randomUUID()
         );
 
         servicio.registrarRecepcion(idOrden, usuarioAlmacen.nombreUsuario(), formRecepcion);
@@ -252,7 +253,7 @@ class OrdenCompraServicioTransaccionalTest extends AbstractRepositorioIntegratio
 
         Integer idOrden = servicio.guardar(usuarioCompras.nombreUsuario(), new OrdenCompraFormulario(
                 proveedor.idProveedor(),
-                "Orden para recepción en dos fases",
+                "Entregar pedido completo antes del cierre de cada día hábil",
                 List.of(new DetalleOrdenCompraFormulario(med.idMedicamento(), 50, new BigDecimal("5.00")))
         ));
 
@@ -263,7 +264,8 @@ class OrdenCompraServicioTransaccionalTest extends AbstractRepositorioIntegratio
         LocalDate vencLoteA = LocalDate.now().plusMonths(6);
         servicio.registrarRecepcion(idOrden, usuarioAlmacen.nombreUsuario(), new RecepcionOrdenFormulario(
                 List.of(new DetalleRecepcionFormulario(idDetalle, "LOTE-COMPL-A", vencLoteA, 30)),
-                "Entrega inicial de 30"
+                "Entrega inicial de 30",
+                UUID.randomUUID()
         ));
 
         assertEquals("PARCIALMENTE_RECIBIDA", jdbcTemplate.queryForObject(
@@ -273,7 +275,8 @@ class OrdenCompraServicioTransaccionalTest extends AbstractRepositorioIntegratio
         LocalDate vencLoteB = LocalDate.now().plusMonths(12);
         servicio.registrarRecepcion(idOrden, usuarioAlmacen.nombreUsuario(), new RecepcionOrdenFormulario(
                 List.of(new DetalleRecepcionFormulario(idDetalle, "LOTE-COMPL-B", vencLoteB, 20)),
-                "Entrega complementaria de 20 para completar"
+                "Entrega complementaria de 20 para completar",
+                UUID.randomUUID()
         ));
 
         // 1. Verificar estado final en PostgreSQL
@@ -333,12 +336,16 @@ class OrdenCompraServicioTransaccionalTest extends AbstractRepositorioIntegratio
 
         Integer idOrden = servicio.guardar(usuarioCompras.nombreUsuario(), new OrdenCompraFormulario(
                 proveedor.idProveedor(),
-                "Orden para test de rollback en recepcion",
+                "Entregar pedido completo antes del cierre de cada día hábil",
                 List.of(new DetalleOrdenCompraFormulario(med.idMedicamento(), 40, new BigDecimal("20.00")))
         ));
 
         var lineas = servicio.listarLineasRecepcion(idOrden);
         Integer idDetalle = lineas.get(0).idDetalleOrden();
+        var form = new RecepcionOrdenFormulario(
+                List.of(new DetalleRecepcionFormulario(idDetalle, "LOTE-RB", LocalDate.now().plusMonths(8), 25)),
+                "Recepción que debe fallar",
+                UUID.randomUUID());
 
         try {
             // Instalar trigger temporal en PostgreSQL que falla en la inserción de detalle_movimiento
@@ -354,10 +361,6 @@ class OrdenCompraServicioTransaccionalTest extends AbstractRepositorioIntegratio
                 BEFORE INSERT ON detalle_movimiento
                 FOR EACH ROW EXECUTE FUNCTION fn_test_error_detalle_mov();
                 """);
-
-            var form = new RecepcionOrdenFormulario(
-                    List.of(new DetalleRecepcionFormulario(idDetalle, "LOTE-RB", LocalDate.now().plusMonths(8), 25)),
-                    "Recepción que debe fallar");
 
             assertThrows(DataAccessException.class, () ->
                     servicio.registrarRecepcion(idOrden, usuarioAlmacen.nombreUsuario(), form));
@@ -377,6 +380,10 @@ class OrdenCompraServicioTransaccionalTest extends AbstractRepositorioIntegratio
         Integer movimientos = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM movimiento_inventario WHERE id_orden = ?", Integer.class, idOrden);
         assertEquals(0, movimientos, "EVIDENCIA ROLLBACK: La cabecera de movimiento debió ser revertida");
+        assertEquals(0, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM movimiento_inventario WHERE clave_operacion = ?",
+                Integer.class, form.claveOperacion()),
+                "EVIDENCIA ROLLBACK: La clave idempotente debió liberarse");
 
         // 3. Cero detalles de movimiento
         Integer detallesMov = jdbcTemplate.queryForObject(
@@ -408,7 +415,7 @@ class OrdenCompraServicioTransaccionalTest extends AbstractRepositorioIntegratio
 
         Integer idOrden = servicio.guardar(usuarioCompras.nombreUsuario(), new OrdenCompraFormulario(
                 proveedor.idProveedor(),
-                "Orden para test de concurrencia",
+                "Entregar pedido completo antes del cierre de cada día hábil",
                 List.of(new DetalleOrdenCompraFormulario(med.idMedicamento(), 30, new BigDecimal("10.00")))
         ));
 
@@ -419,11 +426,13 @@ class OrdenCompraServicioTransaccionalTest extends AbstractRepositorioIntegratio
         // Formularios de recepción compitiendo por la totalidad de la orden (30 unidades cada uno)
         var formHilo1 = new RecepcionOrdenFormulario(
                 List.of(new DetalleRecepcionFormulario(idDetalle, "LOTE-CONC-1", LocalDate.now().plusMonths(6), 30)),
-                "Recepción concurrente hilo 1");
+                "Recepción concurrente hilo 1",
+                UUID.randomUUID());
 
         var formHilo2 = new RecepcionOrdenFormulario(
                 List.of(new DetalleRecepcionFormulario(idDetalle, "LOTE-CONC-2", LocalDate.now().plusMonths(6), 30)),
-                "Recepción concurrente hilo 2");
+                "Recepción concurrente hilo 2",
+                UUID.randomUUID());
 
         ExecutorService executor = Executors.newFixedThreadPool(2);
         CountDownLatch startGate = new CountDownLatch(1);
@@ -515,7 +524,7 @@ class OrdenCompraServicioTransaccionalTest extends AbstractRepositorioIntegratio
 
         Integer idOrden = servicio.guardar(usuarioCompras.nombreUsuario(), new OrdenCompraFormulario(
                 proveedor.idProveedor(),
-                "Orden para cancelación válida",
+                "Entregar pedido completo antes del cierre de cada día hábil",
                 List.of(new DetalleOrdenCompraFormulario(med.idMedicamento(), 15, new BigDecimal("8.00")))
         ));
 
@@ -533,7 +542,8 @@ class OrdenCompraServicioTransaccionalTest extends AbstractRepositorioIntegratio
 
         var formRecepcion = new RecepcionOrdenFormulario(
                 List.of(new DetalleRecepcionFormulario(idDetalle, "LOTE-CANCEL", LocalDate.now().plusMonths(6), 15)),
-                "Intento de recepcion en orden cancelada");
+                "Intento de recepcion en orden cancelada",
+                UUID.randomUUID());
 
         var ex = assertThrows(IllegalArgumentException.class, () ->
                 servicio.registrarRecepcion(idOrden, usuarioAlmacen.nombreUsuario(), formRecepcion));
@@ -558,7 +568,7 @@ class OrdenCompraServicioTransaccionalTest extends AbstractRepositorioIntegratio
 
         Integer idOrden = servicio.guardar(usuarioCompras.nombreUsuario(), new OrdenCompraFormulario(
                 proveedor.idProveedor(),
-                "Orden para rechazo de cancelación",
+                "Entregar pedido completo antes del cierre de cada día hábil",
                 List.of(new DetalleOrdenCompraFormulario(med.idMedicamento(), 20, new BigDecimal("6.50")))
         ));
 
@@ -568,7 +578,8 @@ class OrdenCompraServicioTransaccionalTest extends AbstractRepositorioIntegratio
         // Registrar recepción parcial de 10 unidades
         servicio.registrarRecepcion(idOrden, usuarioAlmacen.nombreUsuario(), new RecepcionOrdenFormulario(
                 List.of(new DetalleRecepcionFormulario(idDetalle, "LOTE-OCT8", LocalDate.now().plusMonths(6), 10)),
-                "Recepción parcial"
+                "Recepción parcial",
+                UUID.randomUUID()
         ));
 
         // Intentar cancelar la orden parcialmente recibida
@@ -608,7 +619,7 @@ class OrdenCompraServicioTransaccionalTest extends AbstractRepositorioIntegratio
     }
 
     private ProveedorFixture crearProveedor(String prefijo) {
-        String ruc = String.valueOf(rucSecuencia.getAndIncrement());
+        String ruc = RucDePrueba.generar();
         String razonSocial = "Proveedor " + prefijo + " " + UUID.randomUUID().toString().substring(0, 6);
         Integer id = jdbcTemplate.queryForObject("""
                 INSERT INTO proveedor (ruc, razon_social, activo)

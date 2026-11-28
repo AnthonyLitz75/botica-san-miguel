@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -125,6 +126,7 @@ class ExistenciaInicialControladorTest {
                         .param("cantidad", "50")
                         .param("motivo", "Existencias iniciales")
                         .param("confirmarAcumulacion", "false")
+                        .param("claveOperacion", UUID.randomUUID().toString())
                         .with(user("almacen1").roles("ALMACENERO"))
                         .with(csrf()))
                 .andExpect(status().is3xxRedirection())
@@ -154,6 +156,25 @@ class ExistenciaInicialControladorTest {
     }
 
     @Test
+    @DisplayName("POST /inventario/existencias-iniciales sin clave no llama al servicio")
+    void registrar_sinClaveOperacion_rechazaFormulario() throws Exception {
+        when(medicamentoServicio.listarActivos()).thenReturn(List.of(medicamentoActivo()));
+
+        mvc.perform(post("/inventario/existencias-iniciales")
+                        .param("idMedicamento", "1")
+                        .param("numeroLote", "LOTE-2026-01")
+                        .param("fechaVencimiento", LocalDate.now().plusMonths(6).toString())
+                        .param("cantidad", "10")
+                        .param("motivo", "Existencias iniciales")
+                        .with(user("almacen1").roles("ALMACENERO"))
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeHasFieldErrors("formulario", "claveOperacion"));
+
+        verify(movimientoServicio, never()).registrarExistenciaInicial(any(), any());
+    }
+
+    @Test
     @DisplayName("POST /inventario/existencias-iniciales con regla de negocio fallida captura error y recarga vista")
     void registrar_conErrorDeNegocio_muestraError() throws Exception {
         LocalDate futuro = LocalDate.now().plusMonths(6);
@@ -167,6 +188,7 @@ class ExistenciaInicialControladorTest {
                         .param("fechaVencimiento", futuro.toString())
                         .param("cantidad", "20")
                         .param("motivo", "Existencias iniciales")
+                        .param("claveOperacion", UUID.randomUUID().toString())
                         .with(user("admin1").roles("ADMINISTRADOR"))
                         .with(csrf()))
                 .andExpect(status().isOk())
@@ -191,6 +213,7 @@ class ExistenciaInicialControladorTest {
                         .param("cantidad", "30")
                         .param("motivo", "Existencias iniciales")
                         .param("confirmarAcumulacion", "false")
+                        .param("claveOperacion", UUID.randomUUID().toString())
                         .with(user("almacen1").roles("ALMACENERO"))
                         .with(csrf()))
                 .andExpect(status().isOk())
@@ -210,6 +233,7 @@ class ExistenciaInicialControladorTest {
                         .param("idMedicamento", "")
                         .param("numeroLote", "")
                         .param("cantidad", "0")
+                        .param("claveOperacion", UUID.randomUUID().toString())
                         .with(user("almacen1").roles("ALMACENERO"))
                         .with(csrf()))
                 .andExpect(status().isBadRequest())
@@ -235,6 +259,7 @@ class ExistenciaInicialControladorTest {
                         .param("fechaVencimiento", futuro.toString())
                         .param("cantidad", "20")
                         .param("motivo", "Existencias iniciales")
+                        .param("claveOperacion", UUID.randomUUID().toString())
                         .with(user("admin1").roles("ADMINISTRADOR"))
                         .with(csrf()))
                 .andExpect(status().isBadRequest())
@@ -271,6 +296,7 @@ class ExistenciaInicialControladorTest {
                         .param("fechaVencimiento", futuro.toString())
                         .param("cantidad", "10")
                         .param("motivo", "Existencias iniciales")
+                        .param("claveOperacion", UUID.randomUUID().toString())
                         .with(user("almacen1").roles("ALMACENERO"))
                         .with(csrf()))
                 .andExpect(status().isBadRequest())
@@ -291,6 +317,7 @@ class ExistenciaInicialControladorTest {
                         .param("fechaVencimiento", futuro.toString())
                         .param("cantidad", "10")
                         .param("motivo", "Existencias iniciales")
+                        .param("claveOperacion", UUID.randomUUID().toString())
                         .with(user("almacen1").roles("ALMACENERO"))
                         .with(csrf()))
                 .andExpect(status().isBadRequest())
@@ -311,6 +338,7 @@ class ExistenciaInicialControladorTest {
                         .param("fechaVencimiento", futuro.toString())
                         .param("cantidad", "10")
                         .param("motivo", "Existencias iniciales")
+                        .param("claveOperacion", UUID.randomUUID().toString())
                         .with(user("almacen1").roles("ALMACENERO"))
                         .with(csrf()))
                 .andExpect(status().isBadRequest())
@@ -331,6 +359,7 @@ class ExistenciaInicialControladorTest {
                         .param("fechaVencimiento", futuro.toString())
                         .param("cantidad", "10")
                         .param("motivo", "Existencias iniciales")
+                        .param("claveOperacion", UUID.randomUUID().toString())
                         .with(user("almacen1").roles("ALMACENERO"))
                         .with(csrf()))
                 .andExpect(status().isBadRequest())
@@ -341,7 +370,8 @@ class ExistenciaInicialControladorTest {
     @DisplayName("GET /inventario/existencias-iniciales conserva formulario si ya está en el modelo (redirectAttributes)")
     void getFormulario_conFormularioExistente_noSobrescribe() throws Exception {
         when(medicamentoServicio.listarActivos()).thenReturn(List.of(medicamentoActivo()));
-        ExistenciaInicialFormulario previo = new ExistenciaInicialFormulario(1, "LOTE-PREVIO", LocalDate.now().plusMonths(6), 15, "Motivo previo", true);
+        ExistenciaInicialFormulario previo = new ExistenciaInicialFormulario(
+                1, "LOTE-PREVIO", LocalDate.now().plusMonths(6), 15, "Motivo previo", true, UUID.randomUUID());
 
         mvc.perform(get("/inventario/existencias-iniciales")
                         .flashAttr("formulario", previo)

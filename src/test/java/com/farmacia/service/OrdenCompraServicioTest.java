@@ -375,7 +375,7 @@ class OrdenCompraServicioTest {
     }
 
     // =========================================================================
-    // BLOQUE 3: ValidacionCabeceraYObservaciones (3 pruebas)
+    // BLOQUE 3: ValidacionCabeceraYObservaciones
     // =========================================================================
     @Nested
     @DisplayName("Bloque 3: Validación de Cabecera y Observaciones")
@@ -402,6 +402,69 @@ class OrdenCompraServicioTest {
 
             assertEquals("Las observaciones admiten hasta 500 caracteres", ex.getMessage());
             verifyNoInteractions(ordenRepositorio, detalleRepositorio, usuarioRepositorio, proveedorRepositorio, medicamentoRepositorio);
+        }
+
+        @Test
+        @DisplayName("guardar: rechaza observaciones con nueve palabras")
+        void guardar_observacionesConNuevePalabras_lanzaIllegalArgumentException() {
+            prepararContextoObservacionesInvalidas();
+            var form = new OrdenCompraFormulario(5,
+                    "Entregar pedido completo antes del cierre de cada día",
+                    List.of(new DetalleOrdenCompraFormulario(10, 2, new BigDecimal("10.00"))));
+
+            var ex = assertThrows(IllegalArgumentException.class,
+                    () -> servicio.guardar("admin", form));
+
+            assertEquals("Las observaciones deben describir el pedido con al menos 10 palabras", ex.getMessage());
+            verifyNoInteractions(ordenRepositorio, detalleRepositorio);
+        }
+
+        @Test
+        @DisplayName("guardar: rechaza observaciones solo numéricas")
+        void guardar_observacionesSoloNumericas_lanzaIllegalArgumentException() {
+            prepararContextoObservacionesInvalidas();
+            var form = new OrdenCompraFormulario(5, "123456789",
+                    List.of(new DetalleOrdenCompraFormulario(10, 2, new BigDecimal("10.00"))));
+
+            var ex = assertThrows(IllegalArgumentException.class,
+                    () -> servicio.guardar("admin", form));
+
+            assertEquals("Las observaciones deben describir el pedido con al menos 10 palabras", ex.getMessage());
+            verifyNoInteractions(ordenRepositorio, detalleRepositorio);
+        }
+
+        private void prepararContextoObservacionesInvalidas() {
+            var usuario = new Usuario(1, "Admin", "admin", "hash", "ADMINISTRADOR", true);
+            var proveedor = new Proveedor(5, "20123456789", "Prov Activo", "123", "a@a.com", "Dir", true);
+            var medicamento = new Medicamento(10, "MED-10", "Ibuprofeno", "400mg", "Caja", "Unidad",
+                    new BigDecimal("5.00"), 10, true);
+
+            when(usuarioRepositorio.buscarPorNombreUsuario("admin")).thenReturn(Optional.of(usuario));
+            when(proveedorRepositorio.buscarPorId(5)).thenReturn(Optional.of(proveedor));
+            when(medicamentoRepositorio.buscarPorId(10)).thenReturn(Optional.of(medicamento));
+        }
+
+        @Test
+        @DisplayName("guardar: persiste observaciones con diez palabras")
+        void guardar_observacionesConDiezPalabras_persisteNormalmente() {
+            var usuario = new Usuario(1, "Admin", "admin", "hash", "ADMINISTRADOR", true);
+            var proveedor = new Proveedor(5, "20123456789", "Prov Activo", "123", "a@a.com", "Dir", true);
+            var medicamento = new Medicamento(10, "MED-10", "Ibuprofeno", "400mg", "Caja", "Unidad",
+                    new BigDecimal("5.00"), 10, true);
+            String observaciones = "Entregar pedido completo antes del cierre de cada día hábil";
+
+            when(usuarioRepositorio.buscarPorNombreUsuario("admin")).thenReturn(Optional.of(usuario));
+            when(proveedorRepositorio.buscarPorId(5)).thenReturn(Optional.of(proveedor));
+            when(medicamentoRepositorio.buscarPorId(10)).thenReturn(Optional.of(medicamento));
+            when(ordenRepositorio.guardar(anyString(), anyInt(), anyInt(), any(), any())).thenReturn(77);
+
+            var form = new OrdenCompraFormulario(5, observaciones,
+                    List.of(new DetalleOrdenCompraFormulario(10, 2, new BigDecimal("10.00"))));
+
+            Integer idGenerado = servicio.guardar("admin", form);
+
+            assertEquals(77, idGenerado);
+            verify(ordenRepositorio).guardar(anyString(), eq(1), eq(5), eq(new BigDecimal("20.00")), eq(observaciones));
         }
 
         @Test
@@ -655,10 +718,11 @@ class OrdenCompraServicioTest {
             when(usuarioRepositorio.buscarPorNombreUsuario("compras")).thenReturn(Optional.of(usuario));
             when(proveedorRepositorio.buscarPorId(7)).thenReturn(Optional.of(proveedor));
             when(medicamentoRepositorio.buscarPorId(12)).thenReturn(Optional.of(medicamento));
-            when(ordenRepositorio.guardar(anyString(), eq(3), eq(7), eq(new BigDecimal("155.00")), eq("Entrega urgente en almacen principal"))).thenReturn(88);
+            String observaciones = "Entregar pedido completo antes del cierre de cada día hábil";
+            when(ordenRepositorio.guardar(anyString(), eq(3), eq(7), eq(new BigDecimal("155.00")), eq(observaciones))).thenReturn(88);
 
             var detalle = new DetalleOrdenCompraFormulario(12, 10, new BigDecimal("15.50"));
-            var form = new OrdenCompraFormulario(7, "   Entrega urgente en almacen principal   ", List.of(detalle));
+            var form = new OrdenCompraFormulario(7, "   " + observaciones + "   ", List.of(detalle));
 
             Integer idOrdenGenerado = servicio.guardar("compras", form);
 
@@ -670,7 +734,7 @@ class OrdenCompraServicioTest {
                     eq(3),
                     eq(7),
                     eq(new BigDecimal("155.00")),
-                    eq("Entrega urgente en almacen principal")
+                    eq(observaciones)
             );
             inOrder.verify(detalleRepositorio).guardar(
                     eq(88),
@@ -742,10 +806,11 @@ class OrdenCompraServicioTest {
             when(medicamentoRepositorio.buscarPorId(30)).thenReturn(Optional.of(med));
 
             BigDecimal totalLimiteExacto = new BigDecimal("9999999999.99");
-            when(ordenRepositorio.guardar(anyString(), eq(1), eq(5), eq(totalLimiteExacto), eq("Orden al límite"))).thenReturn(999);
+            String observaciones = "Entregar pedido completo antes del cierre de cada día hábil";
+            when(ordenRepositorio.guardar(anyString(), eq(1), eq(5), eq(totalLimiteExacto), eq(observaciones))).thenReturn(999);
 
             var detalle = new DetalleOrdenCompraFormulario(30, 1, totalLimiteExacto);
-            var form = new OrdenCompraFormulario(5, "Orden al límite", List.of(detalle));
+            var form = new OrdenCompraFormulario(5, observaciones, List.of(detalle));
 
             Integer idGenerado = servicio.guardar("admin", form);
 
@@ -757,7 +822,7 @@ class OrdenCompraServicioTest {
                     eq(1),
                     eq(5),
                     eq(totalLimiteExacto),
-                    eq("Orden al límite")
+                    eq(observaciones)
             );
             inOrder.verify(detalleRepositorio).guardar(
                     eq(999),

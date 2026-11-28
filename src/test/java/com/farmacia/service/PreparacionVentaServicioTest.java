@@ -2,6 +2,7 @@ package com.farmacia.service;
 
 import com.farmacia.dto.PreparacionVentaCambioFormulario;
 import com.farmacia.model.AsignacionLoteFefo;
+import com.farmacia.model.LineaPreparacionVentaVista;
 import com.farmacia.model.Medicamento;
 import com.farmacia.model.Usuario;
 import com.farmacia.repository.MedicamentoRepositorio;
@@ -80,6 +81,61 @@ class PreparacionVentaServicioTest {
     }
 
     @Test
+    void claveConfirmacionCambiaConElCarritoYSeConservaAlLimpiarTrasConfirmar() {
+        var medicamentos = mock(MedicamentoRepositorio.class);
+        var usuarios = usuarioRepo();
+        var prioridad = mock(LotePrioridadServicio.class);
+        when(medicamentos.buscarPorId(5)).thenReturn(Optional.of(medicamento()));
+        when(prioridad.planificarSalida(5, 2)).thenReturn(List.of(new AsignacionLoteFefo(
+                8, "LT-8", LocalDate.now().plusDays(10), 9, 2)));
+        var servicio = servicio(medicamentos, usuarios, prioridad);
+
+        var inicial = servicio.obtener("vendedor");
+        var preparada = servicio.agregar("vendedor", new PreparacionVentaCambioFormulario(5, 2));
+        servicio.limpiarTrasConfirmar("vendedor", preparada.claveConfirmacion());
+        var trasConfirmar = servicio.obtener("vendedor");
+
+        assertNotEquals(inicial.claveConfirmacion(), preparada.claveConfirmacion());
+        assertEquals(preparada.claveConfirmacion(), trasConfirmar.claveConfirmacion());
+        assertTrue(trasConfirmar.detalles().isEmpty());
+    }
+
+    @Test
+    void limpiarManualInvalidaLaClaveAnterior() {
+        var medicamentos = mock(MedicamentoRepositorio.class);
+        var usuarios = usuarioRepo();
+        var prioridad = mock(LotePrioridadServicio.class);
+        when(medicamentos.buscarPorId(5)).thenReturn(Optional.of(medicamento()));
+        when(prioridad.planificarSalida(5, 2)).thenReturn(List.of(new AsignacionLoteFefo(
+                8, "LT-8", LocalDate.now().plusDays(10), 9, 2)));
+        var servicio = servicio(medicamentos, usuarios, prioridad);
+
+        var preparada = servicio.agregar("vendedor", new PreparacionVentaCambioFormulario(5, 2));
+        servicio.limpiar("vendedor");
+
+        assertNotEquals(preparada.claveConfirmacion(), servicio.obtener("vendedor").claveConfirmacion());
+    }
+
+    @Test
+    void reintentoAntiguoNoVaciaUnaPreparacionNueva() {
+        var medicamentos = mock(MedicamentoRepositorio.class);
+        var usuarios = usuarioRepo();
+        var prioridad = mock(LotePrioridadServicio.class);
+        when(medicamentos.buscarPorId(5)).thenReturn(Optional.of(medicamento()));
+        when(prioridad.planificarSalida(5, 2)).thenReturn(List.of(new AsignacionLoteFefo(
+                8, "LT-8", LocalDate.now().plusDays(10), 9, 2)));
+        var servicio = servicio(medicamentos, usuarios, prioridad);
+        var preparada = servicio.agregar("vendedor", new PreparacionVentaCambioFormulario(5, 2));
+        servicio.limpiar("vendedor");
+        var nueva = servicio.agregar("vendedor", new PreparacionVentaCambioFormulario(5, 2));
+
+        servicio.limpiarTrasConfirmar("vendedor", preparada.claveConfirmacion());
+
+        assertEquals(nueva.claveConfirmacion(), servicio.obtener("vendedor").claveConfirmacion());
+        assertEquals(1, servicio.obtener("vendedor").detalles().size());
+    }
+
+    @Test
     void cadaInstanciaConservaSuPropioEstadoYLaClaseEsPorSesion() {
         var medicamentos = mock(MedicamentoRepositorio.class);
         var usuarios = usuarioRepo();
@@ -94,6 +150,60 @@ class PreparacionVentaServicioTest {
         assertEquals(1, primero.obtener("vendedor").detalles().size());
         assertTrue(segundo.obtener("vendedor").detalles().isEmpty());
         assertNotNull(PreparacionVentaServicio.class.getAnnotation(SessionScope.class));
+    }
+
+    @Test
+    void vendedoresDistintosNoCompartenPreparacionesNiPuedenRetirarLineasDeOtraSesion() {
+        var medicamentos = mock(MedicamentoRepositorio.class);
+        var segundoMedicamento = new Medicamento(6, "MED-6", "Ibuprofeno", "200 mg", "Caja", "CAJA",
+                new BigDecimal("3.00"), 5, true);
+        when(medicamentos.buscarPorId(5)).thenReturn(Optional.of(medicamento()));
+        when(medicamentos.buscarPorId(6)).thenReturn(Optional.of(segundoMedicamento));
+        var usuarios = mock(UsuarioRepositorio.class);
+        when(usuarios.buscarPorNombreUsuario("vendedor-a"))
+                .thenReturn(Optional.of(new Usuario(3, "Vendedor A", "vendedor-a", "hash", "VENDEDOR", true)));
+        when(usuarios.buscarPorNombreUsuario("vendedor-b"))
+                .thenReturn(Optional.of(new Usuario(4, "Vendedor B", "vendedor-b", "hash", "VENDEDOR", true)));
+        var prioridad = mock(LotePrioridadServicio.class);
+        when(prioridad.planificarSalida(eq(5), anyInt())).thenAnswer(inv ->
+                List.of(new AsignacionLoteFefo(8, "LT-5", LocalDate.now().plusDays(10), 9, inv.getArgument(1))));
+        when(prioridad.planificarSalida(eq(6), anyInt())).thenAnswer(inv ->
+                List.of(new AsignacionLoteFefo(9, "LT-6", LocalDate.now().plusDays(12), 9, inv.getArgument(1))));
+        var primeraSesion = servicio(medicamentos, usuarios, prioridad);
+        var segundaSesion = servicio(medicamentos, usuarios, prioridad);
+        primeraSesion.agregar("vendedor-a", new PreparacionVentaCambioFormulario(5, 1));
+        segundaSesion.agregar("vendedor-b", new PreparacionVentaCambioFormulario(6, 1));
+
+        assertThrows(IllegalArgumentException.class, () -> primeraSesion.retirar("vendedor-a", 6));
+
+        assertEquals(List.of(5), primeraSesion.obtener("vendedor-a").detalles().stream()
+                .map(LineaPreparacionVentaVista::idMedicamento).toList());
+        assertEquals(List.of(6), segundaSesion.obtener("vendedor-b").detalles().stream()
+                .map(LineaPreparacionVentaVista::idMedicamento).toList());
+    }
+
+    @Test
+    void cambiarElVendedorEnLaMismaSesionLimpiaLaPreparacionAnterior() {
+        var medicamentos = mock(MedicamentoRepositorio.class);
+        var segundoMedicamento = new Medicamento(6, "MED-6", "Ibuprofeno", "200 mg", "Caja", "CAJA",
+                new BigDecimal("3.00"), 5, true);
+        when(medicamentos.buscarPorId(5)).thenReturn(Optional.of(medicamento()));
+        when(medicamentos.buscarPorId(6)).thenReturn(Optional.of(segundoMedicamento));
+        var usuarios = mock(UsuarioRepositorio.class);
+        when(usuarios.buscarPorNombreUsuario("vendedor-a"))
+                .thenReturn(Optional.of(new Usuario(3, "Vendedor A", "vendedor-a", "hash", "VENDEDOR", true)));
+        when(usuarios.buscarPorNombreUsuario("vendedor-b"))
+                .thenReturn(Optional.of(new Usuario(4, "Vendedor B", "vendedor-b", "hash", "VENDEDOR", true)));
+        var prioridad = mock(LotePrioridadServicio.class);
+        when(prioridad.planificarSalida(anyInt(), anyInt())).thenAnswer(inv ->
+                List.of(new AsignacionLoteFefo(8, "LT", LocalDate.now().plusDays(10), 9, inv.getArgument(1))));
+        var servicio = servicio(medicamentos, usuarios, prioridad);
+        servicio.agregar("vendedor-a", new PreparacionVentaCambioFormulario(5, 1));
+
+        assertTrue(servicio.obtener("vendedor-b").detalles().isEmpty());
+
+        servicio.agregar("vendedor-b", new PreparacionVentaCambioFormulario(6, 1));
+        assertTrue(servicio.obtener("vendedor-a").detalles().isEmpty());
     }
 
     @Test

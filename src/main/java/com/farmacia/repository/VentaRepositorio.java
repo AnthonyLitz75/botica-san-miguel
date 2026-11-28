@@ -12,12 +12,20 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class VentaRepositorio {
+    public record VentaIdempotente(
+            Integer idVenta,
+            String numeroComprobante,
+            Integer idCliente,
+            MetodoPago metodoPago) {
+    }
+
     private final JdbcTemplate jdbcTemplate;
     private final Clock clock;
 
@@ -47,6 +55,35 @@ public class VentaRepositorio {
         return jdbcTemplate.queryForObject(sql, Integer.class,
                 idUsuario, idCliente, LocalDateTime.now(clock), subtotal, descuentoTotal, total, numeroComprobante,
                 metodoPago != null ? metodoPago.name() : null);
+    }
+
+    public Optional<Integer> insertarIdempotente(Integer idUsuario, Integer idCliente, BigDecimal subtotal,
+            BigDecimal descuentoTotal, BigDecimal total, String numeroComprobante, MetodoPago metodoPago,
+            UUID claveConfirmacion) {
+        String sql = """
+                INSERT INTO venta (id_usuario, id_cliente, fecha_hora, subtotal, descuento_total, total,
+                                   numero_comprobante, metodo_pago, clave_confirmacion)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT (id_usuario, clave_confirmacion) WHERE clave_confirmacion IS NOT NULL DO NOTHING
+                RETURNING id_venta
+                """;
+        return jdbcTemplate.query(sql, (fila, numero) -> fila.getInt("id_venta"),
+                idUsuario, idCliente, LocalDateTime.now(clock), subtotal, descuentoTotal, total, numeroComprobante,
+                metodoPago.name(), claveConfirmacion).stream().findFirst();
+    }
+
+    public Optional<VentaIdempotente> buscarPorClaveConfirmacion(Integer idUsuario, UUID claveConfirmacion) {
+        String sql = """
+                SELECT id_venta, numero_comprobante, id_cliente, metodo_pago
+                FROM venta
+                WHERE id_usuario = ? AND clave_confirmacion = ?
+                """;
+        return jdbcTemplate.query(sql, (fila, numero) -> new VentaIdempotente(
+                fila.getInt("id_venta"),
+                fila.getString("numero_comprobante"),
+                fila.getObject("id_cliente", Integer.class),
+                parsearMetodoPago(fila.getString("metodo_pago"))),
+                idUsuario, claveConfirmacion).stream().findFirst();
     }
 
     public Integer insertar(Integer idUsuario, Integer idCliente, BigDecimal subtotal,

@@ -3,6 +3,7 @@ package com.farmacia.repository;
 import com.farmacia.dto.FiltroMovimientosFormulario;
 import com.farmacia.model.DetalleMovimientoInventario;
 import com.farmacia.model.MovimientoInventario;
+import com.farmacia.support.RucDePrueba;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,7 +16,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -24,8 +24,6 @@ class MovimientoInventarioRepositorioTest extends AbstractRepositorioIntegration
 
     @Autowired
     private MovimientoInventarioRepositorio movimientoRepositorio;
-
-    private static final AtomicLong contador = new AtomicLong(100_000L);
 
     @BeforeEach
     void setUp() {
@@ -46,12 +44,11 @@ class MovimientoInventarioRepositorioTest extends AbstractRepositorioIntegration
     }
 
     private Integer fixtureProveedor() {
-        String ruc = "20" + String.format("%09d", contador.incrementAndGet());
         return jdbcTemplate.queryForObject("""
             INSERT INTO proveedor (ruc, razon_social, activo)
             VALUES (?, 'Proveedor Fixture S.A.', true)
             RETURNING id_proveedor
-            """, Integer.class, ruc);
+            """, Integer.class, RucDePrueba.generar());
     }
 
     private Integer fixtureMedicamento(String codigo, String nombre) {
@@ -194,6 +191,32 @@ class MovimientoInventarioRepositorioTest extends AbstractRepositorioIntegration
             FROM movimiento_inventario WHERE id_movimiento = ?
             """, Boolean.class, idMovimiento);
         assertTrue(fksNulasEnBd, "PostgreSQL debe registrar NULL en las columnas de FK opcionales");
+    }
+
+    @Test
+    @DisplayName("MI-12: reclamar una clave idempotente crea una sola cabecera y permite recuperarla")
+    void registrarOperacionIdempotente_reclamaUnaSolaVez() {
+        int idUsuario = fixtureUsuario("ALMACENERO");
+        UUID clave = UUID.randomUUID();
+        String huella = "a".repeat(64);
+
+        Optional<Integer> primera = movimientoRepositorio.registrarOperacionIdempotente(
+                idUsuario, null, "SALIDA", "Merma", clave, huella);
+        Optional<Integer> repetida = movimientoRepositorio.registrarOperacionIdempotente(
+                idUsuario, null, "SALIDA", "Merma", clave, huella);
+
+        assertTrue(primera.isPresent());
+        assertTrue(repetida.isEmpty(), "La clave única debe impedir una segunda cabecera");
+        var operacion = movimientoRepositorio.buscarPorClaveOperacion(clave).orElseThrow();
+        assertEquals(primera.get(), operacion.idMovimiento());
+        assertEquals(idUsuario, operacion.idUsuario());
+        assertEquals("SALIDA", operacion.tipo());
+        assertNull(operacion.idOrden());
+        assertEquals("Merma", operacion.motivo());
+        assertEquals(huella, operacion.huella());
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM movimiento_inventario WHERE clave_operacion = ?",
+                Integer.class, clave));
     }
 
     @Test

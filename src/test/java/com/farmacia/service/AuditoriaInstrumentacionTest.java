@@ -9,6 +9,7 @@ import com.farmacia.model.Proveedor;
 import com.farmacia.repository.ClienteRepositorio;
 import com.farmacia.repository.MedicamentoRepositorio;
 import com.farmacia.repository.ProveedorRepositorio;
+import com.farmacia.support.RucDePrueba;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -74,16 +75,18 @@ class AuditoriaInstrumentacionTest {
     @Test
     @DisplayName("Proveedor: alta identificada por RUC y edición con campos cambiados")
     void proveedor() {
+        String rucExistente = RucDePrueba.generar();
+        String rucNuevo = RucDePrueba.generar();
         var repositorio = mock(ProveedorRepositorio.class);
-        when(repositorio.buscarPorId(3)).thenReturn(Optional.of(new Proveedor(3, "20111111111", "Andina SAC",
-                "999", "a@x.example", null, true)));
+        when(repositorio.buscarPorId(3)).thenReturn(Optional.of(new Proveedor(3, rucExistente, "Andina SAC",
+                "999888777", "a@x.example", null, true)));
         when(repositorio.actualizar(eq(3), any())).thenReturn(1);
         var servicio = new ProveedorServicio(repositorio, auditoria);
 
-        servicio.guardar(new ProveedorFormulario("20222222222", "Norte SAC", null, null, null));
-        servicio.actualizar(3, new ProveedorFormulario("20111111111", "Andina SAC", "999", "compras@x.example", ""));
+        servicio.guardar(new ProveedorFormulario(rucNuevo, "Norte SAC", null, null, null));
+        servicio.actualizar(3, new ProveedorFormulario(rucExistente, "Andina SAC", "999 888 777", "compras@x.example", ""));
 
-        verify(auditoria).registrarCambio(AccionAuditoria.CREAR, "PROVEEDOR", "20222222222", "razon_social: Norte SAC");
+        verify(auditoria).registrarCambio(AccionAuditoria.CREAR, "PROVEEDOR", rucNuevo, "razon_social: Norte SAC");
         verify(auditoria).registrarCambio(AccionAuditoria.EDITAR, "PROVEEDOR", 3,
                 "correo: a@x.example → compras@x.example");
     }

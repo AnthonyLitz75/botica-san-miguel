@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.farmacia.config.SeguridadConfiguracion;
+import com.farmacia.exception.ValidacionClienteException;
 import com.farmacia.model.Cliente;
 import com.farmacia.service.ClienteServicio;
 import com.farmacia.service.UsuarioDetallesServicio;
@@ -94,6 +95,22 @@ class ClienteControladorTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errores.telefono").value("Este teléfono ya está registrado a nombre de Juan Pérez."))
                 .andExpect(jsonPath("$.errores.correo").value("Este correo ya está registrado a nombre de María Gómez."));
+    }
+
+    @Test
+    void rechazaRucInvalidoYDevuelveErrorAsociadoAlDocumento() throws Exception {
+        when(servicio.guardar(any())).thenThrow(new ValidacionClienteException(
+                "numeroDocumento", "El RUC debe tener 11 dígitos, prefijo tributario y dígito de control válidos"));
+
+        mvc.perform(post("/api/clientes").header("Authorization", credenciales("vendedor"))
+                        .contentType("application/json")
+                        .content("""
+                                {"tipoDocumento":"RUC","numeroDocumento":"20123456789",
+                                 "nombreCompleto":"Distribuidora Andina","telefono":null,"correo":null}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.numeroDocumento")
+                        .value("El RUC debe tener 11 dígitos, prefijo tributario y dígito de control válidos"));
     }
 
     @Test

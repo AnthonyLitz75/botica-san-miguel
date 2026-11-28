@@ -79,7 +79,7 @@ class InyeccionSqlRepositoriosIntegrationTest extends AbstractRepositorioIntegra
     void proveedor_noPermiteInyeccionSql() {
         jdbcTemplate.update("""
                 INSERT INTO proveedor (ruc, razon_social, telefono, correo, direccion, activo)
-                VALUES ('20123456789', 'Distribuidora Medica SAC', '999888777', 'ventas@dist.pe', 'Av. Central 123', TRUE)
+                VALUES ('20123456786', 'Distribuidora Medica SAC', '999888777', 'ventas@dist.pe', 'Av. Central 123', TRUE)
                 """);
 
         var resultados = proveedorRepositorio.buscarPorEstado(PAYLOAD_SQL_INJECTION, true);

@@ -1,6 +1,7 @@
 package com.farmacia.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -23,6 +24,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -55,7 +57,31 @@ class OrdenCompraRecepcionVistaTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Registrar recepción")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Paracetamol 500 mg")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Unidades por recibir")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Unidades por recibir")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"claveOperacion\"")));
+    }
+
+    @Test
+    void recepcionSinClaveNoLlamaAlServicio() throws Exception {
+        var contexto = SecurityContextHolder.createEmptyContext();
+        contexto.setAuthentication(UsernamePasswordAuthenticationToken.authenticated("almacen", null,
+                List.of(new SimpleGrantedAuthority("ROLE_ALMACENERO"))));
+
+        mvc.perform(post("/ordenes-compra/4/recepcion")
+                        .param("detalles[0].idDetalleOrden", "9")
+                        .param("detalles[0].numeroLote", "LT-09")
+                        .param("detalles[0].fechaVencimiento", java.time.LocalDate.now().plusMonths(6).toString())
+                        .param("detalles[0].cantidad", "2")
+                        .param("motivo", "Recepción parcial")
+                        .sessionAttr(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, contexto)
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .redirectedUrl("/ordenes-compra/4/recepcion"));
+
+        org.mockito.Mockito.verify(ordenes, org.mockito.Mockito.never())
+                .registrarRecepcion(org.mockito.ArgumentMatchers.anyInt(),
+                        org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any());
     }
 
     @Test

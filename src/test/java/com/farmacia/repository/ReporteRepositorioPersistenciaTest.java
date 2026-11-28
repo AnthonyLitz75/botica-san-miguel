@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.farmacia.model.MedicamentoRotacionVista;
 import com.farmacia.model.VentasDiaVista;
+import com.farmacia.support.RucDePrueba;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -301,8 +302,8 @@ class ReporteRepositorioPersistenciaTest extends AbstractRepositorioIntegrationT
         String suf = UUID.randomUUID().toString().replace("-", "").substring(0, 6);
 
         // Proveedores (RUC de 11 dígitos)
-        String ruc1 = "20" + String.format("%09d", Math.abs((suf + "1").hashCode()) % 1_000_000_000);
-        String ruc2 = "20" + String.format("%09d", Math.abs((suf + "2").hashCode()) % 1_000_000_000);
+        String ruc1 = RucDePrueba.generar();
+        String ruc2 = RucDePrueba.generar();
         Integer prov1 = insertarProveedor(ruc1, "Droguería Alfa " + suf);
         Integer prov2 = insertarProveedor(ruc2, "Laboratorio Beta " + suf);
 

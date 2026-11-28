@@ -15,6 +15,7 @@ import org.springframework.web.context.annotation.SessionScope;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @SessionScope
@@ -26,6 +27,7 @@ public class PreparacionVentaServicio {
     private final ListaEnlazada<LineaPreparacionVentaVista> detalles = new ListaEnlazada<>();
     private final PilaDeshacer<List<LineaPreparacionVentaVista>> historial = new PilaDeshacer<>();
     private String usuarioPropietario;
+    private UUID claveConfirmacion = UUID.randomUUID();
 
     /**
      * @param politicaDescuento regla de descuento por línea (Strategy); en producción, importe fijo
@@ -78,6 +80,7 @@ public class PreparacionVentaServicio {
         } else {
             detalles.reemplazar(actual -> actual.idMedicamento().equals(medicamento.idMedicamento()), linea);
         }
+        cambiarClaveConfirmacion();
         return crearVista();
     }
 
@@ -97,6 +100,7 @@ public class PreparacionVentaServicio {
                 actual.lotesFefo());
         guardarInstantanea();
         detalles.reemplazar(linea2 -> linea2.idMedicamento().equals(idMedicamento), linea);
+        cambiarClaveConfirmacion();
         return crearVista();
     }
 
@@ -151,6 +155,7 @@ public class PreparacionVentaServicio {
                 bruto.subtract(descuento), lotes);
         guardarInstantanea();
         detalles.reemplazar(actual -> actual.idMedicamento().equals(idMedicamento), linea);
+        cambiarClaveConfirmacion();
         return crearVista();
     }
 
@@ -162,6 +167,7 @@ public class PreparacionVentaServicio {
         }
         guardarInstantanea();
         detalles.eliminar(linea -> linea.idMedicamento().equals(idMedicamento));
+        cambiarClaveConfirmacion();
         return crearVista();
     }
 
@@ -170,15 +176,26 @@ public class PreparacionVentaServicio {
         historial.desapilar().ifPresent(instantanea -> {
             detalles.limpiar();
             instantanea.forEach(detalles::agregar);
+            cambiarClaveConfirmacion();
         });
         return crearVista();
     }
 
-    /** Vacía la preparación y su historial de deshacer (tras confirmar la venta). */
+    /** Vacía manualmente la preparación y el historial de deshacer. */
     public synchronized void limpiar(String nombreUsuario) {
         validarUsuario(nombreUsuario);
         detalles.limpiar();
         historial.limpiar();
+        cambiarClaveConfirmacion();
+    }
+
+    /** Vacía solo la preparación confirmada, conservando su clave para permitir reintentos. */
+    public synchronized void limpiarTrasConfirmar(String nombreUsuario, UUID claveConfirmacion) {
+        validarUsuario(nombreUsuario);
+        if (this.claveConfirmacion.equals(claveConfirmacion)) {
+            detalles.limpiar();
+            historial.limpiar();
+        }
     }
 
     private void validarUsuario(String nombreUsuario) {
@@ -190,8 +207,13 @@ public class PreparacionVentaServicio {
         if (usuarioPropietario != null && !usuarioPropietario.equals(nombreUsuario)) {
             detalles.limpiar();
             historial.limpiar();
+            cambiarClaveConfirmacion();
         }
         usuarioPropietario = nombreUsuario;
+    }
+
+    private void cambiarClaveConfirmacion() {
+        claveConfirmacion = UUID.randomUUID();
     }
 
     private void guardarInstantanea() {
@@ -206,6 +228,6 @@ public class PreparacionVentaServicio {
         BigDecimal descuentoTotal = lineas.stream().map(LineaPreparacionVentaVista::descuento)
                 .reduce(cero, BigDecimal::add);
         return new PreparacionVentaVista(lineas, subtotal, descuentoTotal, subtotal.subtract(descuentoTotal),
-                !historial.estaVacia());
+                !historial.estaVacia(), claveConfirmacion);
     }
 }

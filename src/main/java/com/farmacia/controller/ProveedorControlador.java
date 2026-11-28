@@ -2,6 +2,7 @@ package com.farmacia.controller;
 
 import com.farmacia.dto.ProveedorFormulario;
 import com.farmacia.exception.ValidacionContactoException;
+import com.farmacia.exception.ValidacionProveedorException;
 import com.farmacia.model.Proveedor;
 import com.farmacia.service.ProveedorServicio;
 import com.farmacia.util.AvisoFlash;
@@ -107,6 +108,8 @@ public class ProveedorControlador {
             excepcion.getErroresPorCampo().forEach((campo, msg) ->
                     resultado.rejectValue(campo, campo + ".duplicado", msg));
             return "proveedores/formulario";
+        } catch (ValidacionProveedorException excepcion) {
+            return responderErrorValidacion(esAjax, resultado, excepcion);
         } catch (DuplicateKeyException excepcion) {
             if (esAjax) {
                 return ResponseEntity.badRequest().body(Map.of("errores",
@@ -198,6 +201,8 @@ public class ProveedorControlador {
             excepcion.getErroresPorCampo().forEach((campo, msg) ->
                     resultado.rejectValue(campo, campo + ".duplicado", msg));
             return "proveedores/formulario";
+        } catch (ValidacionProveedorException excepcion) {
+            return responderErrorValidacion(esAjax, resultado, excepcion);
         } catch (DuplicateKeyException excepcion) {
             if (esAjax) {
                 return ResponseEntity.badRequest().body(Map.of("errores",
@@ -236,5 +241,18 @@ public class ProveedorControlador {
         }
 
         return "redirect:/proveedores";
+    }
+
+    private Object responderErrorValidacion(
+            boolean esAjax,
+            BindingResult resultado,
+            ValidacionProveedorException excepcion) {
+        if (esAjax) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "errores", Map.of(excepcion.getCampo(), excepcion.getMessage())));
+        }
+        resultado.rejectValue(excepcion.getCampo(), excepcion.getCampo() + ".invalido",
+                excepcion.getMessage());
+        return "proveedores/formulario";
     }
 }

@@ -60,7 +60,7 @@ class ZonaHorariaPersistenciaTest extends AbstractRepositorioIntegrationTest {
                 VALUES ('Vendedor Zona', 'vendedor_zona', 'hash', 'VENDEDOR') RETURNING id_usuario
                 """, Integer.class);
         idProveedor = jdbcTemplate.queryForObject("""
-                INSERT INTO proveedor (ruc, razon_social) VALUES ('20999888771', 'Proveedor Zona')
+                INSERT INTO proveedor (ruc, razon_social) VALUES ('20999888772', 'Proveedor Zona')
                 RETURNING id_proveedor
                 """, Integer.class);
     }

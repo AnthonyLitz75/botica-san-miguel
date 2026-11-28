@@ -15,8 +15,10 @@ import com.farmacia.repository.MovimientoInventarioRepositorio;
 import com.farmacia.repository.UsuarioRepositorio;
 import com.farmacia.repository.VentaRepositorio;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -26,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Confirmación de ventas (RF-12) y comprobante interno (RF-13).
@@ -116,10 +119,34 @@ public class VentaServicio {
     @Transactional(rollbackFor = Exception.class)
     public VentaConfirmadaVista confirmar(String nombreUsuario, Integer idCliente, MetodoPago metodoPago,
             List<LineaPreparacionVentaVista> lineas) {
+        UUID claveConfirmacion = UUID.randomUUID();
+        return confirmar(nombreUsuario, idCliente, metodoPago, claveConfirmacion, claveConfirmacion, lineas);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public VentaConfirmadaVista confirmar(String nombreUsuario, Integer idCliente, MetodoPago metodoPago,
+            UUID claveConfirmacion, UUID clavePreparacion, List<LineaPreparacionVentaVista> lineas) {
         Usuario vendedor = validarVendedor(nombreUsuario);
         if (metodoPago == null) {
             throw new IllegalArgumentException("El método de pago es obligatorio");
         }
+        if (claveConfirmacion == null) {
+            throw new IllegalArgumentException("La clave de confirmación es obligatoria");
+        }
+
+        var ventaExistente = ventaRepositorio.buscarPorClaveConfirmacion(vendedor.idUsuario(), claveConfirmacion);
+        if (ventaExistente.isPresent()) {
+            if (!claveConfirmacion.equals(clavePreparacion)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "La preparación cambió; actualiza el carrito antes de confirmar");
+            }
+            return devolverVentaExistente(ventaExistente.get(), idCliente, metodoPago);
+        }
+        if (!claveConfirmacion.equals(clavePreparacion)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "La preparación cambió; actualiza el carrito antes de confirmar");
+        }
+
         if (lineas == null || lineas.isEmpty()) {
             throw new IllegalArgumentException("La venta no tiene productos");
         }
@@ -166,8 +193,20 @@ public class VentaServicio {
             descuentoTotal = descuentoTotal.add(descuentoLinea);
         }
 
-        // 2. Descontar en orden ascendente de id_lote; el lote debe seguir vigente y
-        // con stock.
+        // 2. Reclamar la clave antes del stock. El índice único serializa los reintentos concurrentes.
+        String numero = ventaRepositorio.siguienteNumeroComprobante();
+        BigDecimal total = subtotal.subtract(descuentoTotal);
+        var idVentaInsertado = ventaRepositorio.insertarIdempotente(vendedor.idUsuario(), idCliente, subtotal,
+                descuentoTotal, total, numero, metodoPago, claveConfirmacion);
+        if (idVentaInsertado.isEmpty()) {
+            var ventaConcurrente = ventaRepositorio.buscarPorClaveConfirmacion(vendedor.idUsuario(), claveConfirmacion)
+                    .orElseThrow(() -> new IllegalStateException(
+                            "No se encontró la venta asociada a la clave de confirmación"));
+            return devolverVentaExistente(ventaConcurrente, idCliente, metodoPago);
+        }
+        Integer idVenta = idVentaInsertado.get();
+
+        // 3. Descontar en orden ascendente de id_lote; el lote debe seguir vigente y con stock.
         LocalDate hoy = LocalDate.now(clock);
         tramos.sort(Comparator.comparing(Tramo::idLote));
         for (var tramo : tramos) {
@@ -176,12 +215,7 @@ public class VentaServicio {
             }
         }
 
-        // 3. Venta, detalles (precio congelado) y salida de inventario ligada a la
-        // venta.
-        String numero = ventaRepositorio.siguienteNumeroComprobante();
-        BigDecimal total = subtotal.subtract(descuentoTotal);
-        Integer idVenta = ventaRepositorio.insertar(vendedor.idUsuario(), idCliente, subtotal,
-                descuentoTotal, total, numero, metodoPago);
+        // 4. Detalles (precio congelado) y salida de inventario ligada a la venta.
         for (var tramo : tramos) {
             ventaRepositorio.insertarDetalle(idVenta, new DetalleVenta(tramo.idLote(), tramo.cantidad(),
                     tramo.precio(), tramo.descuento(), tramo.bruto().subtract(tramo.descuento())));
@@ -195,6 +229,16 @@ public class VentaServicio {
                 "comprobante: " + numero + "; lineas: " + lineas.size() + "; total: " + total
                         + "; pago: " + (metodoPago != null ? metodoPago.name() : "—"));
         return new VentaConfirmadaVista(idVenta, numero);
+    }
+
+    private VentaConfirmadaVista devolverVentaExistente(VentaRepositorio.VentaIdempotente existente,
+            Integer idCliente, MetodoPago metodoPago) {
+        if (!java.util.Objects.equals(existente.idCliente(), idCliente)
+                || existente.metodoPago() != metodoPago) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "La clave de confirmación ya fue utilizada con otros datos");
+        }
+        return new VentaConfirmadaVista(existente.idVenta(), existente.numeroComprobante());
     }
 
     /**

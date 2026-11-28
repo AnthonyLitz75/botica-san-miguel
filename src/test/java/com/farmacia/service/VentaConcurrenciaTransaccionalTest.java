@@ -1,6 +1,8 @@
 package com.farmacia.service;
 
 import com.farmacia.model.LineaPreparacionVentaVista;
+import com.farmacia.model.MetodoPago;
+import com.farmacia.model.VentaConfirmadaVista;
 import com.farmacia.repository.AbstractRepositorioIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -10,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -83,6 +86,43 @@ class VentaConcurrenciaTransaccionalTest extends AbstractRepositorioIntegrationT
             int stock = jdbcTemplate.queryForObject(
                     "SELECT stock_actual FROM lote WHERE id_lote = ?", Integer.class, idLote);
             assertEquals(0, stock);
+            assertEquals(1, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM venta", Integer.class));
+            assertEquals(1, jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM movimiento_inventario WHERE id_venta IS NOT NULL", Integer.class));
+        } finally {
+            hilos.shutdownNow();
+            assertTrue(hilos.awaitTermination(10, TimeUnit.SECONDS));
+        }
+    }
+
+    @org.junit.jupiter.api.Test
+    @DisplayName("Dos confirmaciones simultáneas con la misma clave registran una sola venta")
+    void mismaClaveConcurrenteSoloDescuentaUnaVez() throws Exception {
+        jdbcTemplate.update("UPDATE lote SET stock_actual = 10 WHERE id_lote = ?", idLote);
+        var linea = new LineaPreparacionVentaVista(idMedicamento, "CONC-VENTA", "Ibuprofeno", 1,
+                new BigDecimal("13.50"), new BigDecimal("13.50"), List.of());
+        UUID clave = UUID.randomUUID();
+        ExecutorService hilos = Executors.newFixedThreadPool(2);
+        CountDownLatch salida = new CountDownLatch(1);
+        try {
+            Future<VentaConfirmadaVista> a = hilos.submit(() -> {
+                salida.await();
+                return servicio.confirmar("vendedor_a", null, MetodoPago.EFECTIVO,
+                        clave, clave, List.of(linea));
+            });
+            Future<VentaConfirmadaVista> b = hilos.submit(() -> {
+                salida.await();
+                return servicio.confirmar("vendedor_a", null, MetodoPago.EFECTIVO,
+                        clave, clave, List.of(linea));
+            });
+            salida.countDown();
+
+            var resultadoA = a.get(30, TimeUnit.SECONDS);
+            var resultadoB = b.get(30, TimeUnit.SECONDS);
+
+            assertEquals(resultadoA, resultadoB);
+            assertEquals(9, jdbcTemplate.queryForObject(
+                    "SELECT stock_actual FROM lote WHERE id_lote = ?", Integer.class, idLote));
             assertEquals(1, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM venta", Integer.class));
             assertEquals(1, jdbcTemplate.queryForObject(
                     "SELECT COUNT(*) FROM movimiento_inventario WHERE id_venta IS NOT NULL", Integer.class));

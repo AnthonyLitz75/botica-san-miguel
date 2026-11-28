@@ -241,9 +241,10 @@ export async function manejarConfirmar() {
   const idCliente = selectCliente ? selectCliente.value : "";
   const opcionPago = document.querySelector("#selector-pago div[data-metodo].on");
   const metodoPago = opcionPago && opcionPago.dataset.metodo ? opcionPago.dataset.metodo : "EFECTIVO";
+  const estado = obtenerEstadoActual();
   toggleBotonesAccion(true);
   try {
-    const resultado = await confirmar(idCliente, metodoPago);
+    const resultado = await confirmar(idCliente, metodoPago, estado && estado.claveConfirmacion);
     window.location.assign(`/ventas/${encodeURIComponent(resultado.idVenta)}`);
     return;
   } catch (error) {

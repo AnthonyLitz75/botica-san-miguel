@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.farmacia.estructuras.ArbolCategorias;
+import com.farmacia.exception.ValidacionCategoriaException;
 import com.farmacia.model.Categoria;
 import com.farmacia.repository.CategoriaRepositorio;
 import java.util.List;
@@ -63,6 +64,82 @@ class CategoriaServicioTest {
     }
 
     @Test
+    @DisplayName("El árbol completo incluye categorías inactivas")
+    void arbolCompletoIncluyeCategoriasInactivas() {
+        Categoria activa = new Categoria(1, "Analgésicos", null, true);
+        Categoria inactiva = new Categoria(2, "Antiinflamatorios", 1, false);
+        when(categoriaRepositorio.listarTodas()).thenReturn(List.of(activa, inactiva));
+
+        ArbolCategorias arbol = categoriaServicio.arbolCompleto();
+
+        assertEquals(2, arbol.tamanio());
+        assertEquals(List.of(1, 2), arbol.descendientesIds(1));
+    }
+
+    @Test
+    @DisplayName("El árbol normal sigue incluyendo solo categorías activas")
+    void arbolSigueIncluyendoSoloCategoriasActivas() {
+        Categoria activa = new Categoria(1, "Analgésicos", null, true);
+        when(categoriaRepositorio.listarActivas()).thenReturn(List.of(activa));
+
+        ArbolCategorias arbol = categoriaServicio.arbol();
+
+        assertEquals(1, arbol.tamanio());
+        assertEquals(List.of(1), arbol.descendientesIds(1));
+    }
+
+    @Test
+    @DisplayName("Reactiva una categoría inactiva cuando su padre está activo y audita")
+    void activarInactivaConPadreActivoAudita() {
+        Categoria inactiva = new Categoria(3, "AINEs", 1, false);
+        Categoria padreActivo = new Categoria(1, "Analgésicos", null, true);
+        when(categoriaRepositorio.buscarPorId(3)).thenReturn(Optional.of(inactiva));
+        when(categoriaRepositorio.buscarPorId(1)).thenReturn(Optional.of(padreActivo));
+
+        categoriaServicio.activar(3);
+
+        verify(categoriaRepositorio).actualizarEstado(3, true);
+        verify(auditoriaServicio).registrarCambio(
+                eq(AccionAuditoria.ACTIVAR), eq("CATEGORIA"), eq(3), anyString());
+    }
+
+    @Test
+    @DisplayName("No reactiva una categoría si su padre está inactivo")
+    void activarConPadreInactivoFalla() {
+        Categoria inactiva = new Categoria(3, "AINEs", 1, false);
+        Categoria padreInactivo = new Categoria(1, "Analgésicos", null, false);
+        when(categoriaRepositorio.buscarPorId(3)).thenReturn(Optional.of(inactiva));
+        when(categoriaRepositorio.buscarPorId(1)).thenReturn(Optional.of(padreInactivo));
+
+        var ex = assertThrows(IllegalArgumentException.class, () -> categoriaServicio.activar(3));
+
+        assertEquals("Primero debe activar la categoría padre", ex.getMessage());
+        verify(categoriaRepositorio, never()).actualizarEstado(anyInt(), any(Boolean.class));
+    }
+
+    @Test
+    @DisplayName("Reactivar una categoría inexistente falla")
+    void activarCategoriaInexistenteFalla() {
+        when(categoriaRepositorio.buscarPorId(99)).thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class, () -> categoriaServicio.activar(99));
+
+        verify(categoriaRepositorio, never()).actualizarEstado(anyInt(), any(Boolean.class));
+    }
+
+    @Test
+    @DisplayName("Activar una categoría activa no duplica el cambio ni la auditoría")
+    void activarCategoriaActivaNoDuplicaAuditoria() {
+        when(categoriaRepositorio.buscarPorId(1))
+                .thenReturn(Optional.of(new Categoria(1, "Analgésicos", null, true)));
+
+        categoriaServicio.activar(1);
+
+        verify(categoriaRepositorio, never()).actualizarEstado(anyInt(), any(Boolean.class));
+        verify(auditoriaServicio, never()).registrarCambio(any(), anyString(), anyInt(), anyString());
+    }
+
+    @Test
     @DisplayName("CA-2.3: Crear con nombre duplicado bajo el mismo padre lanza excepción")
     void crearNombreDuplicadoLanzaExcepcion() {
         when(categoriaRepositorio.buscarPorPadreYNombre(1, "AINEs"))
@@ -90,6 +167,7 @@ class CategoriaServicioTest {
         var ex = assertThrows(IllegalArgumentException.class,
                 () -> categoriaServicio.actualizar(1, "Analgésicos", 3));
         assertEquals("No se puede mover la categoría a uno de sus descendientes para evitar ciclos", ex.getMessage());
+        assertEquals("idPadre", ((ValidacionCategoriaException) ex).getCampo());
 
         verify(categoriaRepositorio, never()).actualizar(anyInt(), anyString(), any());
     }

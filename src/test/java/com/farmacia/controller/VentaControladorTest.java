@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
@@ -40,6 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(VentaControlador.class)
 @Import(SeguridadConfiguracion.class)
 class VentaControladorTest {
+    private static final UUID CLAVE = UUID.fromString("ff5088fb-a998-4b1f-ad06-2d3f301d9af3");
 
     @Autowired
     private MockMvc mvc;
@@ -59,54 +61,55 @@ class VentaControladorTest {
     @Test
     @DisplayName("200: confirma con la preparación de la sesión, devuelve id y comprobante y vacía la preparación")
     void confirmaYVaciaLaPreparacion() throws Exception {
-        when(preparacionServicio.obtener("vendedor1"))
-                .thenReturn(new PreparacionVentaVista(lineas, new BigDecimal("34.00"), true));
-        when(ventaServicio.confirmar("vendedor1", 3, MetodoPago.EFECTIVO, lineas))
+        when(preparacionServicio.obtener("vendedor1")).thenReturn(preparacion());
+        when(ventaServicio.confirmar("vendedor1", 3, MetodoPago.EFECTIVO, CLAVE, CLAVE, lineas))
                 .thenReturn(new VentaConfirmadaVista(12, "B001-00000012"));
 
         mvc.perform(post("/ventas/confirmar").with(user("vendedor1").roles("VENDEDOR")).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"idCliente\": 3, \"metodoPago\": \"EFECTIVO\"}"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idCliente\": 3, \"metodoPago\": \"EFECTIVO\", \"claveConfirmacion\": \"" + CLAVE + "\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.idVenta").value(12))
                 .andExpect(jsonPath("$.numeroComprobante").value("B001-00000012"));
 
-        verify(preparacionServicio).limpiar("vendedor1");
+        verify(preparacionServicio).limpiarTrasConfirmar("vendedor1", CLAVE);
     }
 
     @Test
     @DisplayName("200: sin cliente la venta es para Público general (idCliente null)")
     void confirmaSinCliente() throws Exception {
-        when(preparacionServicio.obtener("admin"))
-                .thenReturn(new PreparacionVentaVista(lineas, new BigDecimal("34.00"), false));
-        when(ventaServicio.confirmar("admin", null, MetodoPago.EFECTIVO, lineas))
+        when(preparacionServicio.obtener("admin")).thenReturn(preparacion());
+        when(ventaServicio.confirmar("admin", null, MetodoPago.EFECTIVO, CLAVE, CLAVE, lineas))
                 .thenReturn(new VentaConfirmadaVista(1, "B001-00000001"));
 
         mvc.perform(post("/ventas/confirmar").with(user("admin").roles("ADMINISTRADOR")).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"idCliente\": null, \"metodoPago\": \"EFECTIVO\"}"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idCliente\": null, \"metodoPago\": \"EFECTIVO\", \"claveConfirmacion\": \"" + CLAVE + "\"}"))
                 .andExpect(status().isOk());
     }
 
     @Test
     @DisplayName("400: un error de negocio responde {mensaje} y NO vacía la preparación (se conserva tras el rollback)")
     void errorDeNegocioConservaLaPreparacion() throws Exception {
-        when(preparacionServicio.obtener("vendedor1"))
-                .thenReturn(new PreparacionVentaVista(lineas, new BigDecimal("34.00"), true));
-        when(ventaServicio.confirmar(eq("vendedor1"), any(), any(), any()))
+        when(preparacionServicio.obtener("vendedor1")).thenReturn(preparacion());
+        when(ventaServicio.confirmar(eq("vendedor1"), any(), any(), any(), any(), any()))
                 .thenThrow(new StockInsuficienteException("El stock cambió; vuelve a preparar la venta"));
 
         mvc.perform(post("/ventas/confirmar").with(user("vendedor1").roles("VENDEDOR")).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"metodoPago\": \"EFECTIVO\"}"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"metodoPago\": \"EFECTIVO\", \"claveConfirmacion\": \"" + CLAVE + "\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.mensaje").value("El stock cambió; vuelve a preparar la venta"));
 
-        verify(preparacionServicio, never()).limpiar(anyString());
+        verify(preparacionServicio, never()).limpiarTrasConfirmar(anyString(), any());
     }
 
     @Test
     @DisplayName("400: un idCliente no positivo se rechaza por validación")
     void validaElCliente() throws Exception {
         mvc.perform(post("/ventas/confirmar").with(user("vendedor1").roles("VENDEDOR")).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"idCliente\": 0, \"metodoPago\": \"EFECTIVO\"}"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idCliente\": 0, \"metodoPago\": \"EFECTIVO\", \"claveConfirmacion\": \"" + CLAVE + "\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.mensaje").value("Selecciona un cliente válido"));
         verifyNoInteractions(ventaServicio);
@@ -115,11 +118,11 @@ class VentaControladorTest {
     @Test
     @DisplayName("CA-1.3: 400 si falta el método de pago")
     void validaMetodoPagoObligatorio() throws Exception {
-        when(preparacionServicio.obtener("vendedor1"))
-                .thenReturn(new PreparacionVentaVista(lineas, new BigDecimal("34.00"), true));
+        when(preparacionServicio.obtener("vendedor1")).thenReturn(preparacion());
 
         mvc.perform(post("/ventas/confirmar").with(user("vendedor1").roles("VENDEDOR")).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"idCliente\": 3}"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idCliente\": 3, \"claveConfirmacion\": \"" + CLAVE + "\"}"))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(ventaServicio);
     }
@@ -127,12 +130,23 @@ class VentaControladorTest {
     @Test
     @DisplayName("CA-1.3: 400 si el método de pago no pertenece a los permitidos")
     void validaMetodoPagoInvalido() throws Exception {
-        when(preparacionServicio.obtener("vendedor1"))
-                .thenReturn(new PreparacionVentaVista(lineas, new BigDecimal("34.00"), true));
+        when(preparacionServicio.obtener("vendedor1")).thenReturn(preparacion());
 
         mvc.perform(post("/ventas/confirmar").with(user("vendedor1").roles("VENDEDOR")).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"idCliente\": 3, \"metodoPago\": \"INVALIDO\"}"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idCliente\": 3, \"metodoPago\": \"INVALIDO\", \"claveConfirmacion\": \"" + CLAVE + "\"}"))
                 .andExpect(status().isBadRequest());
+        verifyNoInteractions(ventaServicio);
+    }
+
+    @Test
+    @DisplayName("400: se exige la clave de confirmación")
+    void validaClaveConfirmacionObligatoria() throws Exception {
+        mvc.perform(post("/ventas/confirmar").with(user("vendedor1").roles("VENDEDOR")).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idCliente\": 3, \"metodoPago\": \"EFECTIVO\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje").value("La clave de confirmación es obligatoria"));
         verifyNoInteractions(ventaServicio);
     }
 
@@ -163,5 +177,10 @@ class VentaControladorTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(header().string("Location", containsString("/login")));
+    }
+
+    private PreparacionVentaVista preparacion() {
+        return new PreparacionVentaVista(lineas, new BigDecimal("34.00"), BigDecimal.ZERO,
+                new BigDecimal("34.00"), true, CLAVE);
     }
 }

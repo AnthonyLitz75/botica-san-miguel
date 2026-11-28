@@ -16,13 +16,17 @@ public record MedicamentoFormulario(
 
         @NotBlank(message = "El nombre es obligatorio")
         @Size(max = 150, message = "Máximo 150 caracteres")
+        @Pattern(regexp = "(?s).*\\p{L}.*", message = "El nombre del medicamento debe incluir al menos una letra")
         String nombre,
 
         @Size(max = 100, message = "Máximo 100 caracteres")
+        @Pattern(regexp = "(?s)(?:\\s*|.*(?:\\p{L}|%).*)",
+                message = "La concentración debe incluir unidades o el símbolo de porcentaje")
         String concentracion,
 
         @NotBlank(message = "La presentación es obligatoria")
         @Size(max = 100, message = "Máximo 100 caracteres")
+        @Pattern(regexp = "(?s).*\\p{L}.*", message = "La presentación debe incluir al menos una letra")
         String presentacion,
 
         @Pattern(regexp = "^(CAJA|FRASCO)$", message = "La unidad debe ser CAJA o FRASCO")

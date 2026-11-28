@@ -6,7 +6,30 @@
 
 document.addEventListener("DOMContentLoaded", async () => {
   // Carga modular dinámica del núcleo de validación
-  const { limpiarDigitos, obtenerConfiguracionDoc } = await import("./core/validador-docs.js");
+  const {
+    aplicarEstadoVisualDocumento,
+    limpiarDigitos,
+    obtenerConfiguracionDoc
+  } = await import("./core/validador-docs.js");
+  const { validarTelefonoPeruano } = await import("./core/validador-contactos.js");
+
+  const inputRucProveedor = document.getElementById("ruc");
+  if (inputRucProveedor) {
+    const ayudaRucProveedor = document.querySelector('[data-help-for="ruc"]');
+    inputRucProveedor.addEventListener("input", () => {
+      aplicarEstadoVisualDocumento(inputRucProveedor, ayudaRucProveedor, "RUC");
+    });
+  }
+
+  const inputTelefono = document.getElementById("telefono");
+  if (inputTelefono) {
+    inputTelefono.addEventListener("input", () => {
+      const resultado = validarTelefonoPeruano(inputTelefono.value);
+      inputTelefono.setCustomValidity(resultado.mensaje);
+    });
+    const resultado = validarTelefonoPeruano(inputTelefono.value);
+    inputTelefono.setCustomValidity(resultado.mensaje);
+  }
 
   // -------------------------------------------------------------
   // 1. Dinamismo reactivo para DNI / RUC (Directorio de Clientes)
@@ -16,7 +39,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const ayudaDoc = document.getElementById("ayuda-documento");
 
   if (selectTipoDoc && inputNumeroDoc) {
-    function sincronizarTipoDocumento() {
+    function sincronizarTipoDocumento(validarValor = false) {
       const config = obtenerConfiguracionDoc(selectTipoDoc.value);
 
       // Reiniciar minLength primero a 0 para prevenir IndexSizeError en navegadores
@@ -24,19 +47,23 @@ document.addEventListener("DOMContentLoaded", async () => {
       inputNumeroDoc.maxLength = config.longitud;
       inputNumeroDoc.minLength = config.longitud;
       inputNumeroDoc.placeholder = config.placeholder;
+      inputNumeroDoc.setAttribute("data-valida", selectTipoDoc.value.toLowerCase());
 
       if (ayudaDoc) {
-        ayudaDoc.innerHTML = `<span class="text-emerald-700 font-medium">${config.mensajeAyuda}</span>`;
+        ayudaDoc.textContent = config.mensajeAyuda;
       }
 
       // Si al cambiar excede la longitud del nuevo tipo, recortar
       if (inputNumeroDoc.value.length > config.longitud) {
         inputNumeroDoc.value = inputNumeroDoc.value.slice(0, config.longitud);
       }
+      if (validarValor && inputNumeroDoc.value) {
+        aplicarEstadoVisualDocumento(inputNumeroDoc, ayudaDoc, selectTipoDoc.value);
+      }
     }
 
-    selectTipoDoc.addEventListener("change", sincronizarTipoDocumento);
-    selectTipoDoc.addEventListener("input", sincronizarTipoDocumento);
+    selectTipoDoc.addEventListener("change", () => sincronizarTipoDocumento(true));
+    selectTipoDoc.addEventListener("input", () => sincronizarTipoDocumento(true));
     sincronizarTipoDocumento();
 
     // Sanitización centralizada: admitir estrictamente dígitos numéricos
@@ -44,6 +71,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       const valorLimpio = limpiarDigitos(e.target.value);
       if (e.target.value !== valorLimpio) {
         e.target.value = valorLimpio;
+      }
+    });
+    inputNumeroDoc.addEventListener("input", () => {
+      if (inputNumeroDoc.value) {
+        aplicarEstadoVisualDocumento(inputNumeroDoc, ayudaDoc, selectTipoDoc.value);
       }
     });
   }

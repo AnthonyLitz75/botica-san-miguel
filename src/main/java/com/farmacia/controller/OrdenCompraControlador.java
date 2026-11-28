@@ -13,6 +13,7 @@ import jakarta.validation.Valid;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -161,7 +162,7 @@ public class OrdenCompraControlador {
                 model.addAttribute("minFechaVencimiento", servicio.fechaMinimaVencimientoRecepcion());
                 model.addAttribute("formulario", new RecepcionOrdenFormulario(
                         lineas.stream().map(linea -> new DetalleRecepcionFormulario(
-                                linea.idDetalleOrden(), "", null, null)).toList(), ""));
+                                linea.idDetalleOrden(), "", null, null)).toList(), "", UUID.randomUUID()));
                 return "ordenes-compra/recepcion";
         }
 

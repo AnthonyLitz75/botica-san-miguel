@@ -16,14 +16,18 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -47,6 +51,10 @@ class SalidaInventarioControladorTest {
 
     @Autowired
     private MockMvc mvc;
+
+    private MockHttpServletRequestBuilder postConClave(String path) {
+        return post(path).param("claveOperacion", UUID.randomUUID().toString());
+    }
 
     @MockitoBean
     private LoteServicio loteServicio;
@@ -114,7 +122,7 @@ class SalidaInventarioControladorTest {
     @Test
     @DisplayName("Escenario 4: POST /salidas/nueva sin CSRF es rechazado con 403 Forbidden")
     void guardarSalidaDirecta_sinCsrf_retorna403Forbidden() throws Exception {
-        mvc.perform(post("/salidas/nueva")
+        mvc.perform(postConClave("/salidas/nueva")
                         .with(user("almacen1").roles("ALMACENERO"))
                         .param("idLote", "5")
                         .param("cantidad", "2")
@@ -133,7 +141,7 @@ class SalidaInventarioControladorTest {
         when(loteServicio.listarDisponiblesConMedicamento()).thenReturn(List.of());
         when(prioridadServicio.identificarLotesPrioritarios(any())).thenReturn(Set.of());
 
-        mvc.perform(post("/salidas/nueva")
+        mvc.perform(postConClave("/salidas/nueva")
                         .with(user("almacen1").roles("ALMACENERO"))
                         .with(csrf())
                         .param("cantidad", "0")
@@ -142,6 +150,21 @@ class SalidaInventarioControladorTest {
                 .andExpect(view().name("salidas/formulario-directo"))
                 .andExpect(model().hasErrors())
                 .andExpect(model().attributeHasFieldErrors("formulario", "idLote", "cantidad", "motivo"));
+
+        verify(movimientoServicio, never()).registrarSalida(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("POST /salidas/nueva sin clave de operación no llama al servicio")
+    void guardarSalidaDirecta_sinClaveOperacion_rechazaFormulario() throws Exception {
+        mvc.perform(post("/salidas/nueva")
+                        .with(user("almacen1").roles("ALMACENERO"))
+                        .with(csrf())
+                        .param("idLote", "5")
+                        .param("cantidad", "2")
+                        .param("motivo", "Merma justificada"))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeHasFieldErrors("formulario", "claveOperacion"));
 
         verify(movimientoServicio, never()).registrarSalida(any(), any(), any());
     }
@@ -158,7 +181,7 @@ class SalidaInventarioControladorTest {
         when(movimientoServicio.registrarSalida(eq(5), eq("almacen1"), any()))
                 .thenThrow(new IllegalArgumentException("No hay existencias suficientes para registrar la salida"));
 
-        mvc.perform(post("/salidas/nueva")
+        mvc.perform(postConClave("/salidas/nueva")
                         .with(user("almacen1").roles("ALMACENERO"))
                         .with(csrf())
                         .param("idLote", "5")
@@ -180,7 +203,7 @@ class SalidaInventarioControladorTest {
         when(movimientoServicio.registrarSalida(eq(5), eq("almacen1"), any()))
                 .thenReturn(101);
 
-        mvc.perform(post("/salidas/nueva")
+        mvc.perform(postConClave("/salidas/nueva")
                         .with(user("almacen1").roles("ALMACENERO"))
                         .with(csrf())
                         .param("idLote", "5")
@@ -199,7 +222,7 @@ class SalidaInventarioControladorTest {
         when(movimientoServicio.registrarSalida(eq(5), eq("almacen1"), any()))
                 .thenReturn(101);
 
-        mvc.perform(post("/salidas/nueva")
+        mvc.perform(postConClave("/salidas/nueva")
                         .with(user("almacen1").roles("ALMACENERO"))
                         .with(csrf())
                         .header("X-Requested-With", "XMLHttpRequest")
@@ -248,13 +271,18 @@ class SalidaInventarioControladorTest {
         when(loteServicio.listarDisponiblesPorMedicamento(1)).thenReturn(List.of());
         when(prioridadServicio.identificarLotesPrioritarios(any())).thenReturn(Set.of());
 
-        mvc.perform(get("/lotes/5/salida")
+        var resultado = mvc.perform(get("/lotes/5/salida")
                         .param("motivo", "Baja por vencimiento")
                         .with(user("almacen1").roles("ALMACENERO")))
                 .andExpect(status().isOk())
                 .andExpect(view().name("salidas/formulario"))
-                .andExpect(model().attribute("formulario",
-                        new com.farmacia.dto.SalidaInventarioFormulario(null, "Baja por vencimiento")));
+                .andExpect(model().attributeExists("formulario"))
+                .andReturn();
+
+        var formulario = (com.farmacia.dto.SalidaInventarioFormulario) resultado.getModelAndView()
+                .getModel().get("formulario");
+        assertEquals("Baja por vencimiento", formulario.motivo());
+        assertNotNull(formulario.claveOperacion());
     }
 
     @Test
@@ -274,7 +302,7 @@ class SalidaInventarioControladorTest {
     @Test
     @DisplayName("CA-2.4: POST /lotes/{idLote}/salida con rol VENDEDOR retorna 403 Forbidden")
     void guardarPorLote_conRolVendedor_retorna403Forbidden() throws Exception {
-        mvc.perform(post("/lotes/5/salida")
+        mvc.perform(postConClave("/lotes/5/salida")
                         .with(user("vendedor1").roles("VENDEDOR"))
                         .with(csrf())
                         .param("cantidad", "1")
@@ -285,7 +313,7 @@ class SalidaInventarioControladorTest {
     @Test
     @DisplayName("CA-2.4: POST /lotes/{idLote}/salida con rol COMPRAS retorna 403 Forbidden")
     void guardarPorLote_conRolCompras_retorna403Forbidden() throws Exception {
-        mvc.perform(post("/lotes/5/salida")
+        mvc.perform(postConClave("/lotes/5/salida")
                         .with(user("compras1").roles("COMPRAS"))
                         .with(csrf())
                         .param("cantidad", "1")
@@ -314,7 +342,7 @@ class SalidaInventarioControladorTest {
     @Test
     @DisplayName("Escenario 10: POST /lotes/{idLote}/salida sin CSRF es rechazado con 403 Forbidden")
     void guardarPorLote_sinCsrf_retorna403Forbidden() throws Exception {
-        mvc.perform(post("/lotes/5/salida")
+        mvc.perform(postConClave("/lotes/5/salida")
                         .with(user("almacen1").roles("ALMACENERO"))
                         .param("cantidad", "2")
                         .param("motivo", "Ajuste de merma"))
@@ -337,7 +365,7 @@ class SalidaInventarioControladorTest {
         when(loteServicio.listarDisponiblesPorMedicamento(1)).thenReturn(List.of());
         when(prioridadServicio.identificarLotesPrioritarios(any())).thenReturn(Set.of());
 
-        mvc.perform(post("/lotes/5/salida")
+        mvc.perform(postConClave("/lotes/5/salida")
                         .with(user("almacen1").roles("ALMACENERO"))
                         .with(csrf())
                         .param("cantidad", "0")
@@ -367,7 +395,7 @@ class SalidaInventarioControladorTest {
         when(movimientoServicio.registrarSalida(eq(5), eq("almacen1"), any()))
                 .thenThrow(new IllegalArgumentException("No hay existencias suficientes para registrar la salida"));
 
-        mvc.perform(post("/lotes/5/salida")
+        mvc.perform(postConClave("/lotes/5/salida")
                         .with(user("almacen1").roles("ALMACENERO"))
                         .with(csrf())
                         .param("cantidad", "30")
@@ -396,7 +424,7 @@ class SalidaInventarioControladorTest {
         when(movimientoServicio.registrarSalida(eq(5), eq("almacen1"), any()))
                 .thenReturn(105);
 
-        mvc.perform(post("/lotes/5/salida")
+        mvc.perform(postConClave("/lotes/5/salida")
                         .with(user("almacen1").roles("ALMACENERO"))
                         .with(csrf())
                         .param("cantidad", "5")
@@ -422,7 +450,7 @@ class SalidaInventarioControladorTest {
         when(movimientoServicio.registrarSalida(eq(5), eq("almacen1"), any()))
                 .thenReturn(105);
 
-        mvc.perform(post("/lotes/5/salida")
+        mvc.perform(postConClave("/lotes/5/salida")
                         .with(user("almacen1").roles("ALMACENERO"))
                         .with(csrf())
                         .header("X-Requested-With", "XMLHttpRequest")
@@ -438,7 +466,7 @@ class SalidaInventarioControladorTest {
     @Test
     @DisplayName("Salidas directas y por lote via AJAX con errores de validación o negocio retornan 400 JSON")
     void salidasAjax_conErroresValidacionYNegocio_retornan400Json() throws Exception {
-        mvc.perform(post("/salidas/nueva")
+        mvc.perform(postConClave("/salidas/nueva")
                         .with(user("almacen1").roles("ALMACENERO"))
                         .with(csrf())
                         .header("X-Requested-With", "XMLHttpRequest")
@@ -450,7 +478,7 @@ class SalidaInventarioControladorTest {
         when(movimientoServicio.registrarSalida(eq(5), eq("almacen1"), any()))
                 .thenThrow(new IllegalArgumentException("Stock insuficiente en lote"));
 
-        mvc.perform(post("/salidas/nueva")
+        mvc.perform(postConClave("/salidas/nueva")
                         .with(user("almacen1").roles("ALMACENERO"))
                         .with(csrf())
                         .header("Accept", "application/json")
@@ -467,7 +495,7 @@ class SalidaInventarioControladorTest {
         when(loteServicio.listarDisponiblesPorMedicamento(1)).thenReturn(List.of());
         when(prioridadServicio.identificarLotesPrioritarios(any())).thenReturn(Set.of());
 
-        mvc.perform(post("/lotes/5/salida")
+        mvc.perform(postConClave("/lotes/5/salida")
                         .with(user("almacen1").roles("ALMACENERO"))
                         .with(csrf())
                         .header("X-Requested-With", "XMLHttpRequest")
@@ -476,7 +504,7 @@ class SalidaInventarioControladorTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errores").exists());
 
-        mvc.perform(post("/lotes/5/salida")
+        mvc.perform(postConClave("/lotes/5/salida")
                         .with(user("almacen1").roles("ALMACENERO"))
                         .with(csrf())
                         .header("X-Requested-With", "XMLHttpRequest")
@@ -497,14 +525,14 @@ class SalidaInventarioControladorTest {
         mvc.perform(get("/lotes/5/salida").with(user("almacen1").roles("ALMACENERO")))
                 .andExpect(status().isNotFound());
 
-        mvc.perform(post("/lotes/888/salida")
+        mvc.perform(postConClave("/lotes/888/salida")
                         .with(user("almacen1").roles("ALMACENERO"))
                         .with(csrf())
                         .param("cantidad", "1")
                         .param("motivo", "Merma"))
                 .andExpect(status().isNotFound());
 
-        mvc.perform(post("/lotes/5/salida")
+        mvc.perform(postConClave("/lotes/5/salida")
                         .with(user("almacen1").roles("ALMACENERO"))
                         .with(csrf())
                         .param("cantidad", "1")

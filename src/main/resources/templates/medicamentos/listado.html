@@ -243,20 +243,23 @@
                     <div>
                         <label for="modal-nombre-med">Nombre comercial <span class="req">*</span></label>
                         <div class="inp">
-                            <input id="modal-nombre-med" name="nombre" type="text" maxlength="150" autocomplete="off" placeholder="Ej. Paracetamol, Ibuprofeno..." required class="w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold">
+                            <input id="modal-nombre-med" name="nombre" type="text" maxlength="150" pattern="(?=.*\p{L}).+" title="El nombre debe incluir al menos una letra." autocomplete="off" placeholder="Ej. Paracetamol, Ibuprofeno..." required class="w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold">
                         </div>
+                        <div class="help">Debe incluir letras; no puede contener solo números.</div>
                     </div>
                     <div>
                         <label for="modal-concentracion-med">Concentración (opcional)</label>
                         <div class="inp">
-                            <input id="modal-concentracion-med" name="concentracion" type="text" maxlength="100" placeholder="Ej. 500 mg, 1 g, 200 mg/5ml" class="w-full bg-transparent border-0 outline-none text-sm text-ink font-medium">
+                            <input id="modal-concentracion-med" name="concentracion" type="text" maxlength="100" pattern="(?:\s*|(?=.*(?:\p{L}|%)).+)" title="Incluye unidades (mg, ml, UI) o el símbolo de porcentaje." placeholder="Ej. 500 mg, 1 g, 0.9%" class="w-full bg-transparent border-0 outline-none text-sm text-ink font-medium">
                         </div>
+                        <div class="help">Si la ingresas, incluye sus unidades (mg, ml, UI) o un porcentaje.</div>
                     </div>
                     <div>
                         <label for="modal-presentacion-med">Presentación <span class="req">*</span></label>
                         <div class="inp">
-                            <input id="modal-presentacion-med" name="presentacion" type="text" maxlength="100" placeholder="Ej. Caja de 100 tabletas" required class="w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold">
+                            <input id="modal-presentacion-med" name="presentacion" type="text" maxlength="100" pattern="(?=.*\p{L}).+" title="La presentación debe incluir al menos una letra." placeholder="Ej. Caja de 100 tabletas" required class="w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold">
                         </div>
+                        <div class="help">Describe el tipo de envase o contenido; no puede contener solo números.</div>
                     </div>
                     <div>
                         <label for="modal-unidad-med">Unidad de venta <span class="req">*</span></label>

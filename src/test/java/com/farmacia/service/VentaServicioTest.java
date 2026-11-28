@@ -28,6 +28,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -35,6 +36,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.nullable;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -72,7 +75,9 @@ class VentaServicioTest {
         servicio = new VentaServicio(usuarios, clientes, prioridad, lotes, ventas, movimientos, RELOJ, auditoria);
         when(usuarios.buscarPorNombreUsuario("vendedor")).thenReturn(Optional.of(usuario(7, "VENDEDOR")));
         when(ventas.siguienteNumeroComprobante()).thenReturn("B001-00000012");
-        when(ventas.insertar(eq(7), any(), any(), any(), any(), eq("B001-00000012"), any())).thenReturn(12);
+        when(ventas.buscarPorClaveConfirmacion(eq(7), any(UUID.class))).thenReturn(Optional.empty());
+        when(ventas.insertarIdempotente(eq(7), nullable(Integer.class), any(), any(), any(),
+                anyString(), any(), any(UUID.class))).thenReturn(Optional.of(12));
         when(movimientos.registrarSalidaPorVenta(7, 12, "Venta B001-00000012")).thenReturn(40);
     }
 
@@ -86,8 +91,9 @@ class VentaServicioTest {
 
         assertEquals(12, resultado.idVenta());
         assertEquals("B001-00000012", resultado.numeroComprobante());
-        verify(ventas).insertar(7, null, new BigDecimal("34.00"), new BigDecimal("0.00"),
-                new BigDecimal("34.00"), "B001-00000012", MetodoPago.EFECTIVO);
+        verify(ventas).insertarIdempotente(eq(7), eq(null), eq(new BigDecimal("34.00")),
+                eq(new BigDecimal("0.00")), eq(new BigDecimal("34.00")), eq("B001-00000012"),
+                eq(MetodoPago.EFECTIVO), any(UUID.class));
         verify(ventas).insertarDetalle(12, new DetalleVenta(3, 4, PRECIO, new BigDecimal("0.00"),
                 new BigDecimal("34.00")));
         verify(movimientos).registrarDetalle(40, 3, 4);
@@ -120,8 +126,9 @@ class VentaServicioTest {
 
         servicio.confirmar("vendedor", null, List.of(conDescuento));
 
-        verify(ventas).insertar(7, null, new BigDecimal("85.00"), new BigDecimal("5.00"),
-                new BigDecimal("80.00"), "B001-00000012", MetodoPago.EFECTIVO);
+        verify(ventas).insertarIdempotente(eq(7), eq(null), eq(new BigDecimal("85.00")),
+                eq(new BigDecimal("5.00")), eq(new BigDecimal("80.00")), eq("B001-00000012"),
+                eq(MetodoPago.EFECTIVO), any(UUID.class));
         verify(ventas).insertarDetalle(12, new DetalleVenta(3, 4, PRECIO, new BigDecimal("2.00"),
                 new BigDecimal("32.00")));
         verify(ventas).insertarDetalle(12, new DetalleVenta(9, 6, PRECIO, new BigDecimal("3.00"),
@@ -135,7 +142,7 @@ class VentaServicioTest {
                 new BigDecimal("9.00"), new BigDecimal("-0.50"), List.of());
 
         assertThrows(IllegalArgumentException.class, () -> servicio.confirmar("vendedor", null, List.of(invalida)));
-        verifyNoInteractions(lotes, ventas, movimientos);
+        verifyNoInteractions(lotes, movimientos);
     }
 
     @Test
@@ -147,7 +154,7 @@ class VentaServicioTest {
                 () -> servicio.confirmar("vendedor", null, List.of(linea(5, 4))));
 
         assertTrue(error.getMessage().contains("Paracetamol"), error.getMessage());
-        verifyNoInteractions(lotes, ventas, movimientos);
+        verifyNoInteractions(lotes, movimientos);
     }
 
     @Test
@@ -161,7 +168,8 @@ class VentaServicioTest {
                 () -> servicio.confirmar("vendedor", null, List.of(linea(5, 15))));
 
         assertEquals("El stock cambió; vuelve a preparar la venta", error.getMessage());
-        verify(ventas, never()).insertar(any(), any(), any(), any(), any(), any());
+        verify(ventas).insertarIdempotente(eq(7), nullable(Integer.class), any(), any(), any(),
+                anyString(), any(), any(UUID.class));
         verifyNoInteractions(movimientos);
     }
 
@@ -171,7 +179,7 @@ class VentaServicioTest {
         var error = assertThrows(IllegalArgumentException.class,
                 () -> servicio.confirmar("vendedor", null, List.of()));
         assertEquals("La venta no tiene productos", error.getMessage());
-        verifyNoInteractions(prioridad, lotes, ventas, movimientos);
+        verifyNoInteractions(prioridad, lotes, movimientos);
     }
 
     @Test
@@ -180,7 +188,7 @@ class VentaServicioTest {
         var error = assertThrows(IllegalArgumentException.class,
                 () -> servicio.confirmar("vendedor", null, null, List.of(linea(5, 4))));
         assertEquals("El método de pago es obligatorio", error.getMessage());
-        verifyNoInteractions(prioridad, lotes, ventas, movimientos);
+        verifyNoInteractions(prioridad, lotes, movimientos);
     }
 
     @Test
@@ -192,7 +200,7 @@ class VentaServicioTest {
                 () -> servicio.confirmar("vendedor", 99, List.of(linea(5, 4))));
 
         assertEquals("El cliente seleccionado no existe", error.getMessage());
-        verifyNoInteractions(prioridad, lotes, ventas, movimientos);
+        verifyNoInteractions(prioridad, lotes, movimientos);
     }
 
     @Test
@@ -206,7 +214,8 @@ class VentaServicioTest {
 
         servicio.confirmar("vendedor", 5, List.of(linea(5, 1)));
 
-        verify(ventas).insertar(eq(7), eq(5), any(), any(), any(), eq("B001-00000012"), eq(MetodoPago.EFECTIVO));
+        verify(ventas).insertarIdempotente(eq(7), eq(5), any(), any(), any(),
+                eq("B001-00000012"), eq(MetodoPago.EFECTIVO), any(UUID.class));
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.farmacia.controller;
 
 import com.farmacia.dto.ClienteFormulario;
+import com.farmacia.exception.ValidacionClienteException;
 import com.farmacia.exception.ValidacionContactoException;
 import com.farmacia.model.Cliente;
 import com.farmacia.model.ClienteResumenVista;
@@ -69,5 +70,16 @@ public class ClienteControlador {
         cuerpo.put("errores", ex.getErroresPorCampo());
         cuerpo.put("campos", ex.getErroresPorCampo());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(cuerpo);
+    }
+
+    @ExceptionHandler(ValidacionClienteException.class)
+    public ResponseEntity<Map<String, Object>> manejarErrorValidacion(ValidacionClienteException ex) {
+        Map<String, String> errores = Map.of(ex.getCampo(), ex.getMessage());
+        Map<String, Object> cuerpo = new LinkedHashMap<>();
+        cuerpo.put("error", "Datos del cliente inválidos");
+        cuerpo.put("mensaje", ex.getMessage());
+        cuerpo.put("errores", errores);
+        cuerpo.put("campos", errores);
+        return ResponseEntity.badRequest().body(cuerpo);
     }
 }

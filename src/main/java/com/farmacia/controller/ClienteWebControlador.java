@@ -1,6 +1,7 @@
 package com.farmacia.controller;
 
 import com.farmacia.dto.ClienteFormulario;
+import com.farmacia.exception.ValidacionClienteException;
 import com.farmacia.exception.ValidacionContactoException;
 import com.farmacia.model.Cliente;
 import com.farmacia.model.ClienteResumenVista;
@@ -91,6 +92,15 @@ public class ClienteWebControlador {
                     resultado.rejectValue(campo, campo + ".duplicado", msg));
             model.addAttribute("idCliente", null);
             return "clientes/formulario";
+        } catch (ValidacionClienteException excepcion) {
+            if (esAjax) {
+                return ResponseEntity.badRequest().body(Map.of("errores",
+                        Map.of(excepcion.getCampo(), excepcion.getMessage())));
+            }
+            resultado.rejectValue(excepcion.getCampo(), excepcion.getCampo() + ".invalido",
+                    excepcion.getMessage());
+            model.addAttribute("idCliente", null);
+            return "clientes/formulario";
         } catch (DuplicateKeyException | IllegalArgumentException excepcion) {
             if (esAjax) {
                 return ResponseEntity.badRequest().body(Map.of("error", excepcion.getMessage(),
@@ -150,6 +160,15 @@ public class ClienteWebControlador {
             }
             excepcion.getErroresPorCampo().forEach((campo, msg) ->
                     resultado.rejectValue(campo, campo + ".duplicado", msg));
+            model.addAttribute("idCliente", idCliente);
+            return "clientes/formulario";
+        } catch (ValidacionClienteException excepcion) {
+            if (esAjax) {
+                return ResponseEntity.badRequest().body(Map.of("errores",
+                        Map.of(excepcion.getCampo(), excepcion.getMessage())));
+            }
+            resultado.rejectValue(excepcion.getCampo(), excepcion.getCampo() + ".invalido",
+                    excepcion.getMessage());
             model.addAttribute("idCliente", idCliente);
             return "clientes/formulario";
         } catch (DuplicateKeyException | IllegalArgumentException excepcion) {

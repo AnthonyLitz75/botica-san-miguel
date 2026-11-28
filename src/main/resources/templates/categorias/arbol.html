@@ -35,6 +35,16 @@
 
             <!-- Contenido del Árbol -->
             <section class="inventario-resultados" aria-labelledby="titulo-arbol">
+                <form th:if="${puedeGestionarCategorias}" method="get" th:action="@{/categorias}" class="card pad mb-4 flex items-center gap-3">
+                    <label for="estadoCategoria" class="font-semibold text-ink">Mostrar categorías</label>
+                    <select id="estadoCategoria" name="estado" class="inp" style="max-width:220px">
+                        <option value="ACTIVAS" th:selected="${estadoFiltro == 'ACTIVAS'}">Activas</option>
+                        <option value="INACTIVAS" th:selected="${estadoFiltro == 'INACTIVAS'}">Inactivas</option>
+                        <option value="TODAS" th:selected="${estadoFiltro == 'TODAS'}">Todas</option>
+                    </select>
+                    <button type="submit" class="btn p">Filtrar</button>
+                </form>
+
                 <div class="sec" style="margin-top:0">
                     <h2 id="titulo-arbol">Categorías</h2>
                     <span class="cnt cantidad-resultados" th:text="${totalCategorias}">0</span>
@@ -52,9 +62,9 @@
                 </div>
 
                 <div class="card overflow-hidden" th:unless="${totalCategorias == 0}">
-                    <div th:each="nodo : ${arbol.recorrerEnProfundidad()}"
+                    <div th:each="nodo : ${arbolVisible.recorrerEnProfundidad()}"
                          class="tr"
-                         th:classappend="${(#lists.size(arbol.ruta(nodo.id())) == 1 ? 'l0' : (#lists.size(arbol.ruta(nodo.id())) == 2 ? 'l1' : 'l2')) + (categoriaResaltada != null and categoriaResaltada == nodo.id() ? ' categoria-resaltada' : '')}"
+                         th:classappend="${(#lists.size(arbolVisible.ruta(nodo.id())) == 1 ? 'l0' : (#lists.size(arbolVisible.ruta(nodo.id())) == 2 ? 'l1' : 'l2')) + (categoriaResaltada != null and categoriaResaltada == nodo.id() ? ' categoria-resaltada' : '')}"
                          th:attr="id=${'categoria-' + nodo.id()}">
                         
                         <span class="fi">
@@ -66,6 +76,12 @@
                                class="font-bold text-ink hover:text-pine-700 transition-colors"
                                th:text="${nodo.nombre()}"
                                title="Ver medicamentos de esta rama">Nombre</a>
+                            <span th:if="${puedeGestionarCategorias and idsContexto.contains(nodo.id())}"
+                                  class="badge t-amber text-[11px]">Contexto</span>
+                            <span th:if="${puedeGestionarCategorias and !idsContexto.contains(nodo.id())}"
+                                  class="badge text-[11px]"
+                                  th:classappend="${estadoCategoriaPorId.get(nodo.id()) ? 't-ok' : 't-rose'}"
+                                  th:text="${estadoCategoriaPorId.get(nodo.id()) ? 'Activa' : 'Inactiva'}">Estado</span>
                         </div>
 
                         <div class="cnt2">
@@ -80,8 +96,9 @@
                             </span>
                         </div>
 
-                        <div th:if="${puedeGestionarCategorias}" class="flex items-center gap-1.5 ml-2">
-                            <a class="ibtn boton-subcategoria"
+                        <div th:if="${puedeGestionarCategorias and !idsContexto.contains(nodo.id())}" class="flex items-center gap-1.5 ml-2">
+                            <a th:if="${estadoCategoriaPorId.get(nodo.id())}"
+                               class="ibtn boton-subcategoria"
                                th:href="@{/categorias/nueva(padreId=${nodo.id()})}"
                                title="Añadir subcategoría aquí"
                                aria-label="Añadir subcategoría"
@@ -106,8 +123,10 @@
                                         data-padre-id=${nodo.idPadre()}">
                                 <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
                             </a>
-                            <form th:action="@{/categorias/{id}/desactivar(id=${nodo.id()})}" method="post" class="inline"
+                            <form th:if="${estadoCategoriaPorId.get(nodo.id())}"
+                                  th:action="@{/categorias/{id}/desactivar(id=${nodo.id()})}" method="post" class="inline"
                                   style="margin:0;display:inline-flex;align-items:center;">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                                 <button type="submit" class="ibtn dng boton-icono accion-desactivar"
                                         title="Desactivar categoría"
                                         th:attr="aria-label=${'Desactivar ' + nodo.nombre()},
@@ -115,6 +134,16 @@
                                                  data-confirmar-mensaje='Dejará de aparecer en la estructura y en nuevos medicamentos. Solo se puede desactivar si no tiene subcategorías ni medicamentos asociados.',
                                                  data-confirmar-boton='Desactivar'">
                                     <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>
+                                </button>
+                            </form>
+                            <form th:unless="${estadoCategoriaPorId.get(nodo.id())}"
+                                  th:action="@{/categorias/{id}/activar(id=${nodo.id()})}" method="post" class="inline"
+                                  style="margin:0;display:inline-flex;align-items:center;">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                <button type="submit" class="ibtn boton-icono accion-activar"
+                                        title="Activar categoría"
+                                        th:attr="aria-label=${'Activar ' + nodo.nombre()}">
+                                    <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
                                 </button>
                             </form>
                         </div>
@@ -145,9 +174,9 @@
                     <div class="full">
                         <label for="modal-nombre-cat">Nombre de la categoría <span class="req">*</span></label>
                         <div class="inp">
-                            <input id="modal-nombre-cat" name="nombre" type="text" maxlength="100" autocomplete="off" placeholder="Ej. Analgésicos, Antibióticos..." required class="w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold">
+                            <input id="modal-nombre-cat" name="nombre" type="text" maxlength="100" pattern="(?=.*\p{L})(?!.*\p{Nd}{4,}).+" title="Incluye al menos una letra y evita cuatro o más números consecutivos." autocomplete="off" placeholder="Ej. Analgésicos, Antibióticos..." required class="w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold">
                         </div>
-                        <div class="help">Máximo 100 caracteres. Debe ser descriptivo.</div>
+                        <div class="help">Máximo 100 caracteres. Se permiten números en nombres como B12, pero no cuatro seguidos.</div>
                     </div>
                     <div class="full">
                         <label for="modal-padre-cat">Categoría principal (opcional)</label>

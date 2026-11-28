@@ -6,12 +6,15 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import com.farmacia.dto.MedicamentoFormulario;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class MedicamentoServicio {
 
     private static final String ENTIDAD = "MEDICAMENTO";
+    private static final Pattern CONTIENE_LETRA = Pattern.compile("\\p{L}");
+    private static final Pattern CONTIENE_UNIDAD_CONCENTRACION = Pattern.compile("[\\p{L}%]");
     private final MedicamentoRepositorio repositorio;
     private final AuditoriaServicio auditoria;
 
@@ -62,17 +65,37 @@ public class MedicamentoServicio {
 
     private MedicamentoFormulario limpiarDatos(
             MedicamentoFormulario formulario) {
+        String nombre = normalizarTexto(formulario.nombre());
+        String presentacion = normalizarTexto(formulario.presentacion());
+        String concentracion = formulario.concentracion() == null
+                ? null
+                : formulario.concentracion().strip();
+
+        if (!CONTIENE_LETRA.matcher(nombre).find()) {
+            throw new IllegalArgumentException("El nombre del medicamento debe incluir al menos una letra");
+        }
+        if (!CONTIENE_LETRA.matcher(presentacion).find()) {
+            throw new IllegalArgumentException("La presentación debe incluir al menos una letra");
+        }
+        if (concentracion != null
+                && !concentracion.isBlank()
+                && !CONTIENE_UNIDAD_CONCENTRACION.matcher(concentracion).find()) {
+            throw new IllegalArgumentException("La concentración debe incluir unidades o el símbolo de porcentaje");
+        }
+
         return new MedicamentoFormulario(
                 formulario.codigo().strip(),
-                formulario.nombre().strip(),
-                formulario.concentracion() == null
-                        ? null
-                        : formulario.concentracion().strip(),
-                formulario.presentacion().strip(),
+                nombre,
+                concentracion,
+                presentacion,
                 formulario.unidadControl().strip(),
                 formulario.precioVenta(),
                 formulario.stockMinimo(),
                 formulario.idCategoria());
+    }
+
+    private String normalizarTexto(String texto) {
+        return texto == null ? "" : texto.strip();
     }
 
     public Optional<Medicamento> buscarPorId(Integer id) {

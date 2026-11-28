@@ -23,7 +23,7 @@ public final class NormalizadorContacto {
 
     /**
      * Normaliza un teléfono: conserva solo dígitos numéricos (elimina espacios, guiones, paréntesis).
-     * Si contiene el prefijo de país "+51" con 11 dígitos, lo retira dejando los 9 dígitos nacionales.
+     * Si contiene el prefijo de país 51 seguido de 8 o 9 dígitos nacionales, lo retira.
      * Cadena vacía o en blanco pasa a NULL.
      */
     public static String normalizarTelefono(String telefono) {
@@ -34,7 +34,8 @@ public final class NormalizadorContacto {
         if (soloDigitos.isEmpty()) {
             return null;
         }
-        if (soloDigitos.length() == 11 && soloDigitos.startsWith("51")) {
+        if (soloDigitos.startsWith("51")
+                && (soloDigitos.length() == 10 || soloDigitos.length() == 11)) {
             soloDigitos = soloDigitos.substring(2);
         }
         return soloDigitos;

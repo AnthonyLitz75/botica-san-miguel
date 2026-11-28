@@ -15,6 +15,11 @@ import java.math.BigDecimal;
 import java.util.HashSet;
 import com.farmacia.dto.OrdenCompraFormulario;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Objects;
 import java.util.UUID;
 import com.farmacia.model.DetalleOrdenCompraVista;
 import com.farmacia.model.LineaRecepcionVista;
@@ -30,9 +35,13 @@ import java.util.stream.Collectors;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 public class OrdenCompraServicio {
+
+        private record ReclamacionRecepcion(Integer idMovimiento, boolean nueva) {}
 
         private final OrdenCompraRepositorio ordenRepositorio;
         private final DetalleOrdenCompraRepositorio detalleRepositorio;
@@ -44,6 +53,11 @@ public class OrdenCompraServicio {
         private final Clock clock;
 
         public static final int ORDENES_POR_PAGINA = 25;
+        private static final int MIN_OBSERVACION_PALABRAS = 10;
+        private static final String MENSAJE_OBSERVACIONES_INVALIDAS =
+                        "Las observaciones deben describir el pedido con al menos 10 palabras";
+        private static final Pattern PALABRA_CON_LETRA_UNICODE =
+                        Pattern.compile("[\\p{L}\\p{M}\\p{N}]*\\p{L}[\\p{L}\\p{M}\\p{N}]*");
 
         public record OrdenesPaginadas(List<OrdenCompraListadoVista> filas, int total, int pagina, int paginas) {}
         private final AuditoriaServicio auditoria;
@@ -102,6 +116,22 @@ public class OrdenCompraServicio {
 
         public List<DetalleOrdenCompra> listarDetalles(Integer idOrden) {
                 return detalleRepositorio.listarPorOrden(idOrden);
+        }
+
+        private void validarObservaciones(String observaciones) {
+                if (observaciones == null || observaciones.isBlank()) {
+                        return;
+                }
+
+                Matcher palabras = PALABRA_CON_LETRA_UNICODE.matcher(observaciones);
+                int cantidadPalabras = 0;
+                while (palabras.find() && cantidadPalabras < MIN_OBSERVACION_PALABRAS) {
+                        cantidadPalabras++;
+                }
+
+                if (cantidadPalabras < MIN_OBSERVACION_PALABRAS) {
+                        throw new IllegalArgumentException(MENSAJE_OBSERVACIONES_INVALIDAS);
+                }
         }
 
         private Integer validarUsuarioYProveedor(
@@ -211,15 +241,17 @@ public class OrdenCompraServicio {
                                         "Las observaciones admiten hasta 500 caracteres");
                 }
 
-                observaciones = observaciones == null || observaciones.isBlank()
-                                ? null
-                                : observaciones.strip();
-
                 Integer idUsuario = validarUsuarioYProveedor(
                                 nombreUsuario, formulario.idProveedor());
 
                 BigDecimal total = validarDetallesYCalcularTotal(
                                 formulario.detalles());
+
+                validarObservaciones(observaciones);
+
+                observaciones = observaciones == null || observaciones.isBlank()
+                                ? null
+                                : observaciones.strip();
 
                 String numeroOrden = "OC-" + UUID.randomUUID()
                                 .toString().replace("-", "").substring(0, 27);
@@ -255,53 +287,106 @@ public class OrdenCompraServicio {
                         RecepcionOrdenFormulario formulario) {
                 if (formulario == null || formulario.detalles() == null || formulario.detalles().isEmpty())
                         throw new IllegalArgumentException("Agrega al menos un producto recibido");
+                if (formulario.claveOperacion() == null)
+                        throw new IllegalArgumentException("La clave de la operación es obligatoria");
+                if (idOrden == null)
+                        throw new IllegalArgumentException("La orden de compra es obligatoria");
                 var usuario = validarUsuario(nombreUsuario, "ALMACENERO");
                 var orden = ordenRepositorio.buscarPorIdParaActualizar(idOrden)
                         .orElseThrow(() -> new IllegalArgumentException("Orden de compra no encontrada"));
+
+                var ids = new HashSet<Integer>();
+                for (DetalleRecepcionFormulario detalle : formulario.detalles()) {
+                        if (detalle == null || detalle.idDetalleOrden() == null || detalle.cantidad() == null
+                                || detalle.cantidad() <= 0 || detalle.numeroLote() == null
+                                || detalle.numeroLote().isBlank() || detalle.numeroLote().strip().length() > 50
+                                || detalle.fechaVencimiento() == null)
+                                throw new IllegalArgumentException("Revisa lote, vencimiento y cantidad recibida");
+                        if (!ids.add(detalle.idDetalleOrden()))
+                                throw new IllegalArgumentException("No repitas una línea de la orden");
+                }
+                List<DetalleRecepcionFormulario> detallesOrdenados = formulario.detalles().stream()
+                        .sorted(Comparator.comparing(DetalleRecepcionFormulario::idDetalleOrden))
+                        .toList();
+                String motivo = formulario.motivo() == null || formulario.motivo().isBlank()
+                        ? "Recepción de compra" : formulario.motivo().strip();
+                if (motivo.length() > 250) throw new IllegalArgumentException("El motivo admite hasta 250 caracteres");
+
+                List<String> camposHuella = new ArrayList<>();
+                for (DetalleRecepcionFormulario detalle : detallesOrdenados) {
+                        camposHuella.add(detalle.idDetalleOrden().toString());
+                        camposHuella.add(detalle.cantidad().toString());
+                        camposHuella.add(detalle.numeroLote().strip());
+                        camposHuella.add(detalle.fechaVencimiento().toString());
+                }
+                String huella = HuellaOperacionInventario.calcular(
+                        "RECEPCION", usuario.idUsuario(), idOrden, motivo, camposHuella);
+                ReclamacionRecepcion operacion = reclamarRecepcion(
+                        usuario.idUsuario(), idOrden, motivo, formulario.claveOperacion(), huella);
+                if (!operacion.nueva()) {
+                        return;
+                }
+
                 if (!orden.estado().equals("PENDIENTE") && !orden.estado().equals("PARCIALMENTE_RECIBIDA"))
                         throw new IllegalArgumentException("La orden no admite más recepciones");
 
                 Map<Integer, LineaRecepcionVista> lineas = detalleRepositorio.listarLineasRecepcion(idOrden)
                         .stream().collect(Collectors.toMap(LineaRecepcionVista::idDetalleOrden, Function.identity()));
-                var ids = new HashSet<Integer>();
                 int pendienteTotal = 0;
                 for (var linea : lineas.values()) {
                         if (linea.cantidadRecibida() < 0 || linea.cantidadPendiente() < 0)
                                 throw new IllegalStateException("La orden tiene cantidades recibidas inconsistentes");
                         pendienteTotal = Math.addExact(pendienteTotal, linea.cantidadPendiente());
                 }
-                for (DetalleRecepcionFormulario detalle : formulario.detalles()) {
-                        if (detalle == null || detalle.idDetalleOrden() == null || detalle.cantidad() == null
-                                || detalle.cantidad() <= 0 || detalle.numeroLote() == null
-                                || detalle.numeroLote().isBlank() || detalle.numeroLote().length() > 50
-                                || detalle.fechaVencimiento() == null
-                                || !detalle.fechaVencimiento().isAfter(LocalDate.now(clock)))
+                for (DetalleRecepcionFormulario detalle : detallesOrdenados) {
+                        if (!detalle.fechaVencimiento().isAfter(LocalDate.now(clock)))
                                 throw new IllegalArgumentException("Revisa lote, vencimiento y cantidad recibida");
-                        if (!ids.add(detalle.idDetalleOrden()))
-                                throw new IllegalArgumentException("No repitas una línea de la orden");
                         var linea = lineas.get(detalle.idDetalleOrden());
                         if (linea == null) throw new IllegalArgumentException("La línea no pertenece a esta orden");
                         if (detalle.cantidad() > linea.cantidadPendiente())
                                 throw new IllegalArgumentException("La cantidad supera lo pendiente para " + linea.nombre());
                         pendienteTotal -= detalle.cantidad();
                 }
-                String motivo = formulario.motivo() == null || formulario.motivo().isBlank()
-                        ? "Recepción de compra" : formulario.motivo().strip();
-                if (motivo.length() > 250) throw new IllegalArgumentException("El motivo admite hasta 250 caracteres");
-                int idMovimiento = movimientoRepositorio.registrarEntrada(usuario.idUsuario(), idOrden, motivo);
-                for (var detalle : formulario.detalles()) {
+                for (var detalle : detallesOrdenados) {
                         var linea = lineas.get(detalle.idDetalleOrden());
                         int idLote = loteRepositorio.registrarOIncrementar(linea.idMedicamento(),
                                 detalle.numeroLote().strip(), detalle.fechaVencimiento(), detalle.cantidad());
-                        movimientoRepositorio.registrarDetalleEntrada(idMovimiento, idLote,
+                        movimientoRepositorio.registrarDetalleEntrada(operacion.idMovimiento(), idLote,
                                 detalle.idDetalleOrden(), detalle.cantidad());
                 }
                 String estado = pendienteTotal == 0 ? "RECIBIDA" : "PARCIALMENTE_RECIBIDA";
                 if (ordenRepositorio.actualizarEstado(idOrden, estado) != 1)
                         throw new IllegalStateException("No se pudo actualizar el estado de la orden");
-                int unidades = formulario.detalles().stream().mapToInt(DetalleRecepcionFormulario::cantidad).sum();
+                int unidades = detallesOrdenados.stream().mapToInt(DetalleRecepcionFormulario::cantidad).sum();
                 auditoria.registrarCambio(AccionAuditoria.RECEPCION, "ORDEN_COMPRA", idOrden,
-                                "movimiento: " + idMovimiento + "; unidades: " + unidades + "; estado: " + estado);
+                                "movimiento: " + operacion.idMovimiento() + "; unidades: " + unidades + "; estado: " + estado);
+        }
+
+        private ReclamacionRecepcion reclamarRecepcion(
+                        Integer idUsuario,
+                        Integer idOrden,
+                        String motivo,
+                        UUID claveOperacion,
+                        String huella) {
+                Optional<Integer> idNuevo = movimientoRepositorio.registrarOperacionIdempotente(
+                        idUsuario, idOrden, "ENTRADA", motivo, claveOperacion, huella);
+                if (idNuevo.isPresent()) {
+                        return new ReclamacionRecepcion(idNuevo.get(), true);
+                }
+
+                var existente = movimientoRepositorio.buscarPorClaveOperacion(claveOperacion)
+                        .orElseThrow(() -> new IllegalStateException(
+                                "No se pudo recuperar la recepción idempotente reclamada"));
+                if (!Objects.equals(existente.idUsuario(), idUsuario)
+                        || !Objects.equals(existente.idOrden(), idOrden)
+                        || !Objects.equals(existente.tipo(), "ENTRADA")
+                        || !Objects.equals(existente.motivo(), motivo)
+                        || !Objects.equals(existente.huella(), huella)) {
+                        throw new ResponseStatusException(
+                                HttpStatus.CONFLICT,
+                                "La clave de operación ya fue utilizada con otros datos");
+                }
+                return new ReclamacionRecepcion(existente.idMovimiento(), false);
         }
 
         @Transactional(rollbackFor = Exception.class)

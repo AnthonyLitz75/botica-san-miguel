@@ -2,11 +2,15 @@ package com.farmacia.service;
 
 import com.farmacia.dto.ProveedorFormulario;
 import com.farmacia.exception.ValidacionContactoException;
+import com.farmacia.exception.ValidacionProveedorException;
 import com.farmacia.model.Proveedor;
 import com.farmacia.repository.ProveedorRepositorio;
 import com.farmacia.util.NormalizadorContacto;
+import com.farmacia.util.ValidadorRucPeruano;
+import com.farmacia.util.ValidadorTelefonoPeruano;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -16,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ProveedorServicio {
 
     private static final String ENTIDAD = "PROVEEDOR";
+    private static final Pattern CONTIENE_LETRA = Pattern.compile(".*\\p{L}.*", Pattern.DOTALL);
     private final ProveedorRepositorio repositorio;
     private final AuditoriaServicio auditoria;
 
@@ -31,6 +36,7 @@ public class ProveedorServicio {
     @Transactional(rollbackFor = Exception.class)
     public void guardar(ProveedorFormulario formulario) {
         ProveedorFormulario limpio = limpiarDatos(formulario);
+        validarRuc(limpio.ruc());
         ValidadorUnicidadContacto.validar(
                 repositorio::buscarTitularPorCorreo,
                 repositorio::buscarTitularPorTelefono,
@@ -61,6 +67,8 @@ public class ProveedorServicio {
     @Transactional(rollbackFor = Exception.class)
     public boolean actualizar(Integer id, ProveedorFormulario formulario) {
         ProveedorFormulario limpio = limpiarDatos(formulario);
+        Optional<Proveedor> anterior = repositorio.buscarPorId(id);
+        validarRuc(limpio.ruc());
         ValidadorUnicidadContacto.validar(
                 repositorio::buscarTitularPorCorreo,
                 repositorio::buscarTitularPorTelefono,
@@ -69,7 +77,6 @@ public class ProveedorServicio {
                 id);
 
         try {
-            var anterior = repositorio.buscarPorId(id);
             int filasActualizadas = repositorio.actualizar(id, limpio);
             if (filasActualizadas == 1) {
                 String detalle = anterior.map(a -> new DiferenciaCampos()
@@ -94,12 +101,50 @@ public class ProveedorServicio {
     }
 
     private ProveedorFormulario limpiarDatos(ProveedorFormulario formulario) {
+        if (formulario == null) {
+            throw new IllegalArgumentException("El formulario del proveedor es obligatorio");
+        }
+        String razonSocial = formulario.razonSocial() == null ? "" : formulario.razonSocial().strip();
+        if (razonSocial.isBlank() || !CONTIENE_LETRA.matcher(razonSocial).matches()) {
+            throw new ValidacionProveedorException("razonSocial",
+                    "La razón social debe contener al menos una letra");
+        }
+        String direccion = limpiarOpcional(formulario.direccion());
+        if (direccion != null && !CONTIENE_LETRA.matcher(direccion).matches()) {
+            throw new ValidacionProveedorException("direccion",
+                    "La dirección debe contener al menos una letra");
+        }
+
         return new ProveedorFormulario(
-                formulario.ruc().strip(),
-                formulario.razonSocial().strip(),
-                NormalizadorContacto.normalizarTelefono(formulario.telefono()),
+                formulario.ruc() == null ? "" : formulario.ruc().strip(),
+                razonSocial,
+                normalizarTelefonoValidado(formulario.telefono()),
                 NormalizadorContacto.normalizarCorreo(formulario.correo()),
-                limpiarOpcional(formulario.direccion()));
+                direccion);
+    }
+
+    private String normalizarTelefonoValidado(String telefono) {
+        if (telefono == null || telefono.isBlank()) {
+            return null;
+        }
+        if (!ValidadorTelefonoPeruano.tieneFormatoPermitido(telefono)) {
+            throw new ValidacionProveedorException("telefono",
+                    "El teléfono solo debe usar dígitos, separadores y el prefijo +51");
+        }
+
+        String telefonoNormalizado = NormalizadorContacto.normalizarTelefono(telefono);
+        if (!ValidadorTelefonoPeruano.esValido(telefono)) {
+            throw new ValidacionProveedorException("telefono",
+                    "El teléfono debe tener 8 o 9 dígitos nacionales; puedes incluir el prefijo +51");
+        }
+        return telefonoNormalizado;
+    }
+
+    private void validarRuc(String ruc) {
+        if (!ValidadorRucPeruano.esValido(ruc)) {
+            throw new ValidacionProveedorException("ruc",
+                    "El RUC no es válido; revisa el prefijo y el dígito de control");
+        }
     }
 
     private String limpiarOpcional(String valor) {

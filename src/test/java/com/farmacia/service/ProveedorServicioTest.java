@@ -1,6 +1,7 @@
 package com.farmacia.service;
 
 import com.farmacia.dto.ProveedorFormulario;
+import com.farmacia.exception.ValidacionProveedorException;
 import com.farmacia.model.Proveedor;
 import com.farmacia.repository.ProveedorRepositorio;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -29,6 +31,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -68,7 +71,7 @@ class ProveedorServicioTest {
         @DisplayName("Delega en repositorio.listarActivos y retorna la lista obtenida")
         void listarActivos_conProveedores_retornaListaDeRepositorio() {
             // Arrange
-            var prov1 = crearProveedor(1, "20100000001", "Drogueria Central SAC", true);
+            var prov1 = crearProveedor(1, "20100070970", "Drogueria Central SAC", true);
             var prov2 = crearProveedor(2, "20100000002", "Distribuidora Lima SA", true);
             when(repositorio.listarActivos()).thenReturn(List.of(prov1, prov2));
 
@@ -111,7 +114,7 @@ class ProveedorServicioTest {
         void guardar_conEspaciosExterioresEnObligatorios_recortaEspacios() {
             // Arrange
             var formulario = new ProveedorFormulario(
-                    "  20123456789  ",
+                    "  20100070970  ",
                     "   Drogueria San Martin SAC   ",
                     "014567890",
                     "info@sanmartin.pe",
@@ -124,7 +127,7 @@ class ProveedorServicioTest {
             // Assert
             verify(repositorio).guardar(captor.capture());
             ProveedorFormulario sanitizado = captor.getValue();
-            assertEquals("20123456789", sanitizado.ruc());
+            assertEquals("20100070970", sanitizado.ruc());
             assertEquals("Drogueria San Martin SAC", sanitizado.razonSocial());
             assertEquals("014567890", sanitizado.telefono());
             assertEquals("info@sanmartin.pe", sanitizado.correo());
@@ -136,7 +139,7 @@ class ProveedorServicioTest {
         void guardar_conEspaciosExterioresEnOpcionales_recortaEspacios() {
             // Arrange
             var formulario = new ProveedorFormulario(
-                    "20123456789",
+                    "20100070970",
                     "Drogueria Central SAC",
                     "  987654321  ",
                     "  ventas@central.pe  ",
@@ -159,7 +162,7 @@ class ProveedorServicioTest {
         void guardar_conCamposOpcionalesVacios_convierteANull() {
             // Arrange
             var formulario = new ProveedorFormulario(
-                    "20123456789",
+                    "20100070970",
                     "Drogueria Central SAC",
                     "",
                     "",
@@ -182,7 +185,7 @@ class ProveedorServicioTest {
         void guardar_conCamposOpcionalesSoloEspacios_convierteANull() {
             // Arrange
             var formulario = new ProveedorFormulario(
-                    "20123456789",
+                    "20100070970",
                     "Drogueria Central SAC",
                     "    ",
                     " \t \n ",
@@ -205,7 +208,7 @@ class ProveedorServicioTest {
         void guardar_conCamposOpcionalesNulos_conservaNull() {
             // Arrange
             var formulario = new ProveedorFormulario(
-                    "20123456789",
+                    "20100070970",
                     "Drogueria Central SAC",
                     null,
                     null,
@@ -218,11 +221,72 @@ class ProveedorServicioTest {
             // Assert
             verify(repositorio).guardar(captor.capture());
             ProveedorFormulario sanitizado = captor.getValue();
-            assertEquals("20123456789", sanitizado.ruc());
+            assertEquals("20100070970", sanitizado.ruc());
             assertEquals("Drogueria Central SAC", sanitizado.razonSocial());
             assertNull(sanitizado.telefono());
             assertNull(sanitizado.correo());
             assertNull(sanitizado.direccion());
+        }
+
+        @Test
+        @DisplayName("Rechaza nombres comerciales sin letras antes de persistir")
+        void guardar_rechazaRazonSocialSinLetras() {
+            var formulario = new ProveedorFormulario("20100070970", "123456789", null, null, null);
+
+            var excepcion = org.junit.jupiter.api.Assertions.assertThrows(
+                    ValidacionProveedorException.class, () -> servicio.guardar(formulario));
+
+            assertEquals("razonSocial", excepcion.getCampo());
+            verify(repositorio, org.mockito.Mockito.never()).guardar(any());
+        }
+
+        @Test
+        @DisplayName("Rechaza dirección con solo números")
+        void guardar_rechazaDireccionSinLetras() {
+            var formulario = new ProveedorFormulario("20100070970", "Distribuidora Andina", null, null, "123456789");
+
+            var excepcion = org.junit.jupiter.api.Assertions.assertThrows(
+                    ValidacionProveedorException.class, () -> servicio.guardar(formulario));
+
+            assertEquals("direccion", excepcion.getCampo());
+            verify(repositorio, org.mockito.Mockito.never()).guardar(any());
+        }
+
+        @Test
+        @DisplayName("Rechaza RUC con dígito de control incorrecto")
+        void guardar_rechazaRucInvalido() {
+            var formulario = new ProveedorFormulario("20123456789", "Distribuidora Andina", null, null, null);
+
+            var excepcion = org.junit.jupiter.api.Assertions.assertThrows(
+                    ValidacionProveedorException.class, () -> servicio.guardar(formulario));
+
+            assertEquals("ruc", excepcion.getCampo());
+            verify(repositorio, org.mockito.Mockito.never()).guardar(any());
+        }
+
+        @Test
+        @DisplayName("Rechaza teléfono fuera del rango nacional de 8 a 9 dígitos")
+        void guardar_rechazaTelefonoDemasiadoLargo() {
+            var formulario = new ProveedorFormulario("20100070970", "Distribuidora Andina", "1234567890123", null, null);
+
+            var excepcion = org.junit.jupiter.api.Assertions.assertThrows(
+                    ValidacionProveedorException.class, () -> servicio.guardar(formulario));
+
+            assertEquals("telefono", excepcion.getCampo());
+            verify(repositorio, org.mockito.Mockito.never()).guardar(any());
+        }
+
+        @Test
+        @DisplayName("Normaliza teléfono peruano con +51 y conserva sus 8 dígitos nacionales")
+        void guardar_aceptaTelefonoNacionalDeOchoDigitosConPrefijo() {
+            var formulario = new ProveedorFormulario("20100070970", "Distribuidora Andina",
+                    "+51 1 234 5678", null, null);
+            var captor = ArgumentCaptor.forClass(ProveedorFormulario.class);
+
+            servicio.guardar(formulario);
+
+            verify(repositorio).guardar(captor.capture());
+            assertEquals("12345678", captor.getValue().telefono());
         }
     }
 
@@ -276,7 +340,7 @@ class ProveedorServicioTest {
         void actualizar_cuandoActualizaUnaFila_retornaTrue() {
             // Arrange
             var formulario = new ProveedorFormulario(
-                    "20100000001",
+                    "20100070970",
                     "Drogueria Modificada SAC",
                     "014567899",
                     "nuevo@correo.pe",
@@ -296,7 +360,7 @@ class ProveedorServicioTest {
         void actualizar_cuandoActualizaCeroFilas_retornaFalse() {
             // Arrange
             var formulario = new ProveedorFormulario(
-                    "20100000001",
+                    "20100070970",
                     "Drogueria Modificada SAC",
                     null,
                     null,
@@ -316,7 +380,7 @@ class ProveedorServicioTest {
         void actualizar_sanitizaDatosYNormalizaOpcionales() {
             // Arrange
             var formulario = new ProveedorFormulario(
-                    "   20100000001   ",
+                    "   20100070970   ",
                     "   Razon Social Modificada   ",
                     "   ",
                     "   correo@test.pe   ",
@@ -331,11 +395,24 @@ class ProveedorServicioTest {
             assertTrue(resultado);
             verify(repositorio).actualizar(eq(5), captor.capture());
             ProveedorFormulario sanitizado = captor.getValue();
-            assertEquals("20100000001", sanitizado.ruc());
+            assertEquals("20100070970", sanitizado.ruc());
             assertEquals("Razon Social Modificada", sanitizado.razonSocial());
             assertNull(sanitizado.telefono());
             assertEquals("correo@test.pe", sanitizado.correo());
             assertNull(sanitizado.direccion());
+        }
+
+        @Test
+        @DisplayName("Rechaza conservar un RUC legado inválido al editar otros campos")
+        void actualizar_rechazaRucLegadoInvalidoAunqueNoCambie() {
+            when(repositorio.buscarPorId(7)).thenReturn(Optional.of(
+                    new Proveedor(7, "20111111111", "Distribuidora Andina", "987654321", null, null, true)));
+
+            assertThrows(ValidacionProveedorException.class, () -> servicio.actualizar(7,
+                    new ProveedorFormulario("20111111111", "Distribuidora Andina Actualizada",
+                            "987654321", null, null)));
+
+            verify(repositorio, never()).actualizar(eq(7), any(ProveedorFormulario.class));
         }
     }
 
@@ -422,7 +499,7 @@ class ProveedorServicioTest {
         @DisplayName("Consulta proveedores con activo = true")
         void listarPorEstado_conActivoTrue_retornaListaDeRepositorio() {
             // Arrange
-            var provActivo = crearProveedor(1, "20100000001", "Drogueria Activa", true);
+            var provActivo = crearProveedor(1, "20100070970", "Drogueria Activa", true);
             when(repositorio.listarPorEstado(true)).thenReturn(List.of(provActivo));
 
             // Act
@@ -477,7 +554,7 @@ class ProveedorServicioTest {
         @DisplayName("Normaliza texto con strip y propaga parámetros al repositorio")
         void buscarPorEstado_conTextoConEspacios_aplicaStripYPropaga() {
             // Arrange
-            var prov = crearProveedor(1, "20100000001", "Drogueria Central SAC", true);
+            var prov = crearProveedor(1, "20100070970", "Drogueria Central SAC", true);
             when(repositorio.buscarPorEstado("drogueria", true)).thenReturn(List.of(prov));
 
             // Act
@@ -493,7 +570,7 @@ class ProveedorServicioTest {
         @DisplayName("Normaliza texto nulo convirtiéndolo a cadena vacía")
         void buscarPorEstado_conTextoNulo_convierteACadenaVacia() {
             // Arrange
-            var prov = crearProveedor(1, "20100000001", "Drogueria Central SAC", true);
+            var prov = crearProveedor(1, "20100070970", "Drogueria Central SAC", true);
             when(repositorio.buscarPorEstado("", true)).thenReturn(List.of(prov));
 
             // Act

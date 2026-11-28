@@ -18,7 +18,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -101,6 +104,23 @@ class FormulariosConservanValoresTest {
                 .andExpect(content().string(containsString("Entrega el lunes temprano")))
                 .andExpect(content().string(containsString("aria-describedby=\"error-cantidad\"")))
                 .andExpect(content().string(containsString("id=\"error-cantidad\"")));
+    }
+
+    @Test
+    @DisplayName("Orden de compra: observaciones numéricas conserva el texto y muestra el error")
+    void ordenCompra_observacionesInvalidas_conservaTextoYMuestraError() throws Exception {
+        when(ordenCompraServicio.guardar(eq("compras"), any()))
+                .thenThrow(new IllegalArgumentException(
+                        "Las observaciones deben describir el pedido con al menos 10 palabras"));
+
+        mvc.perform(post("/ordenes-compra").with(user("compras").roles("COMPRAS")).with(csrf())
+                        .param("idProveedor", "3").param("detalles[0].idMedicamento", "4")
+                        .param("detalles[0].cantidadSolicitada", "2").param("detalles[0].costoUnitario", "2.50")
+                        .param("observaciones", "123456789"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("123456789")))
+                .andExpect(content().string(containsString(
+                        "Las observaciones deben describir el pedido con al menos 10 palabras")));
     }
 
     @Test

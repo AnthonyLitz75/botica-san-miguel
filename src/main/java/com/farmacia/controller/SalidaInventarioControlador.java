@@ -15,6 +15,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -53,7 +54,7 @@ public class SalidaInventarioControlador {
         @GetMapping("/salidas/nueva")
         public String nuevaSalidaDirecta(Model model) {
                 cargarLotesDisponibles(model);
-                model.addAttribute("formulario", new SalidaDirectaFormulario(null, null, ""));
+                model.addAttribute("formulario", new SalidaDirectaFormulario(null, null, "", UUID.randomUUID()));
                 return "salidas/formulario-directo";
         }
 
@@ -88,7 +89,8 @@ public class SalidaInventarioControlador {
                         Integer idMovimiento = movimientoServicio.registrarSalida(
                                         formulario.idLote(),
                                         autenticacion.getName(),
-                                        new SalidaInventarioFormulario(formulario.cantidad(), formulario.motivo()));
+                                        new SalidaInventarioFormulario(
+                                                        formulario.cantidad(), formulario.motivo(), formulario.claveOperacion()));
 
                         String destino = "/movimientos/" + idMovimiento;
                         String mensajeExito = "Salida registrada correctamente.";
@@ -133,7 +135,7 @@ public class SalidaInventarioControlador {
                 model.addAttribute("lotePrioritario", esLotePrioritario(lote.idLote(), lote.idMedicamento()));
                 model.addAttribute(
                                 "formulario",
-                                new SalidaInventarioFormulario(null, motivoInicial));
+                                new SalidaInventarioFormulario(null, motivoInicial, UUID.randomUUID()));
 
                 return "salidas/formulario";
         }

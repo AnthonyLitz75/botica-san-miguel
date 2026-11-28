@@ -269,12 +269,15 @@ public class UsuarioServicio {
         if (nombre == null || nombre.isBlank() || nombre.length() > 100) {
             throw new IllegalArgumentException("El nombre es obligatorio y debe tener como máximo 100 caracteres");
         }
+        if (nombre.codePoints().noneMatch(Character::isLetter)) {
+            throw new IllegalArgumentException("El nombre debe contener al menos una letra");
+        }
     }
 
     private void validarNombreUsuario(String nombreUsuario) {
-        if (nombreUsuario == null || !nombreUsuario.matches("^[a-zA-Z0-9._-]{4,50}$")) {
+        if (nombreUsuario == null || !nombreUsuario.matches("^(?=.*[a-zA-Z])[a-zA-Z0-9._-]{4,50}$")) {
             throw new IllegalArgumentException(
-                    "El nombre de usuario debe tener entre 4 y 50 caracteres (alfanuméricos, '.', '_' o '-')");
+                    "El nombre de usuario debe tener entre 4 y 50 caracteres permitidos e incluir al menos una letra");
         }
     }
 

@@ -16,12 +16,14 @@ import com.farmacia.service.UsuarioDetallesServicio;
 import com.farmacia.service.UsuarioServicio;
 import com.farmacia.service.VentaServicio;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -37,7 +39,9 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 
 /**
  * Spec 013 (CA-1.2, CA-1.3): matriz de rutas web × roles según la sección Roles del README.
@@ -167,6 +171,29 @@ class MatrizRutasTest {
                 ruta("POST", "/categorias/1/desactivar", A));
     }
 
+    /** Rutas REST y permisos definidos por la cadena stateless de {@code /api/**}. */
+    static Stream<Arguments> rutasApi() {
+        return Stream.of(
+                ruta("GET", "/api/medicamentos", A, V, L, C),
+                ruta("GET", "/api/medicamentos/1", A, V, L, C),
+                ruta("POST", "/api/medicamentos", A),
+                ruta("PUT", "/api/medicamentos/1", A),
+                ruta("DELETE", "/api/medicamentos/1", A),
+                ruta("GET", "/api/clientes", A, V),
+                ruta("GET", "/api/clientes/1", A, V),
+                ruta("POST", "/api/clientes", A, V),
+                ruta("PUT", "/api/clientes/1", A, V),
+                ruta("GET", "/api/alertas", A, V, L, C),
+                ruta("GET", "/api/alertas/stock", A, V, L, C),
+                ruta("GET", "/api/alertas/reposicion", A, V, L, C),
+                ruta("GET", "/api/alertas/vencidos", A, V, L, C),
+                ruta("GET", "/api/alertas/por-vencer", A, V, L, C),
+                // La política denyAll también debe cubrir métodos y recursos no declarados.
+                ruta("DELETE", "/api/clientes/1"),
+                ruta("POST", "/api/alertas"),
+                ruta("GET", "/api/recurso-no-declarado"));
+    }
+
     @ParameterizedTest(name = "{0} {1} → permitido a {2}")
     @MethodSource("rutas")
     @DisplayName("Cada rol recibe exactamente los permisos de la matriz")
@@ -180,6 +207,30 @@ class MatrizRutasTest {
                 assertEquals(403, resultado.estado(), rol + " no debería poder usar " + metodo + " " + ruta);
             }
         }
+    }
+
+    @ParameterizedTest(name = "{0} {1} → permitido a {2}")
+    @MethodSource("rutasApi")
+    @DisplayName("Cada rol recibe exactamente los permisos de la matriz REST")
+    void cadaRolRecibeLosPermisosApi(String metodo, String ruta, Set<String> permitidos) throws Exception {
+        for (String rol : ROLES) {
+            var resultado = ejecutar(peticion(metodo, ruta).with(user("u-" + rol).roles(rol)));
+            if (permitidos.contains(rol)) {
+                assertTrue(resultado.paso(), rol + " debería poder usar " + metodo + " " + ruta
+                        + " pero recibió " + resultado.estado() + " " + resultado.destino());
+            } else {
+                assertEquals(403, resultado.estado(), rol + " no debería poder usar " + metodo + " " + ruta);
+            }
+        }
+    }
+
+    @ParameterizedTest(name = "{0} {1} sin credenciales")
+    @MethodSource("rutasApi")
+    @DisplayName("La API requiere autenticación HTTP Basic y devuelve 401 sin credenciales")
+    void apiSinCredencialesDevuelveUnauthorized(String metodo, String ruta, Set<String> permitidos)
+            throws Exception {
+        var resultado = ejecutar(peticion(metodo, ruta));
+        assertEquals(401, resultado.estado(), metodo + " " + ruta);
     }
 
     @ParameterizedTest(name = "{0} {1} sin sesión")
@@ -198,6 +249,15 @@ class MatrizRutasTest {
         assertEquals(200, ejecutar(peticion("GET", "/login")).estado());
         assertNotEquals(302, ejecutar(peticion("GET", "/css/estilos.css")).estado());
         assertNotEquals(403, ejecutar(peticion("GET", "/css/estilos.css")).estado());
+    }
+
+    @Test
+    @DisplayName("El origen externo no recibe permisos CORS")
+    void externalOriginPreflightDoesNotReceiveCorsAccessControlHeaders() throws Exception {
+        mvc.perform(options("/api/medicamentos")
+                        .header(HttpHeaders.ORIGIN, "https://cliente-externo.example")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, HttpMethod.GET.name()))
+                .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN));
     }
 
     private static Arguments ruta(String metodo, String ruta, String... permitidos) {

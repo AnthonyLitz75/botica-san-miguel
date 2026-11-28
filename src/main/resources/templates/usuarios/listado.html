@@ -232,16 +232,17 @@
                     <div class="full">
                         <label for="modal-nombre-user">Nombre completo <span class="req">*</span></label>
                         <div class="inp">
-                            <input id="modal-nombre-user" name="nombre" type="text" maxlength="100" autocomplete="name" placeholder="Ej. Carlos Mendoza Ramos" required class="w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold">
+                            <input id="modal-nombre-user" name="nombre" type="text" maxlength="100" autocomplete="name" placeholder="Ej. Carlos Mendoza Ramos" pattern=".*\p{L}.*" title="El nombre completo debe incluir al menos una letra." required class="w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold">
                         </div>
+                        <div class="help">Ingresa un nombre con al menos una letra; se aceptan nombres de una sola palabra y letras con tilde.</div>
                     </div>
                     <div>
                         <label for="modal-nombreUsuario">Nombre de usuario <span class="req">*</span></label>
                         <div class="inp">
                             <svg class="ico text-ink-3" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="7" r="4"/><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/></svg>
-                            <input id="modal-nombreUsuario" name="nombreUsuario" type="text" maxlength="50" autocomplete="username" placeholder="Ej. cmendoza" required class="w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold font-mono">
+                            <input id="modal-nombreUsuario" name="nombreUsuario" type="text" maxlength="50" autocomplete="username" pattern="(?=.*[A-Za-z])[A-Za-z0-9._-]{4,50}" title="Debe tener entre 4 y 50 caracteres permitidos e incluir al menos una letra." placeholder="Ej. cmendoza" required class="w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold font-mono">
                         </div>
-                        <div class="help">De 4 a 50 caracteres. Letras, números, puntos o guiones, sin espacios.</div>
+                        <div class="help">De 4 a 50 caracteres. Debe incluir letras; se permiten números, puntos, guiones y guiones bajos, sin espacios.</div>
                     </div>
                     <div>
                         <label for="modal-rol-user">Rol <span class="req">*</span></label>

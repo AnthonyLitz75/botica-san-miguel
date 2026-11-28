@@ -51,6 +51,9 @@ WORKDIR /app
 RUN addgroup --system spring && adduser --system --ingroup spring spring
 USER spring:spring
 
+# Activar por defecto la configuración segura de producción
+ENV SPRING_PROFILES_ACTIVE=prod
+
 # Copiar el JAR generado desde la etapa de compilación
 COPY --from=builder /app/target/farmacia-aed-0.0.1-SNAPSHOT.jar app.jar
 

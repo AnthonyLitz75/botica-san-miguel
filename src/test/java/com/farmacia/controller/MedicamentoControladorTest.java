@@ -31,6 +31,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -203,6 +204,49 @@ class MedicamentoControladorTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("medicamentos/formulario"))
                 .andExpect(model().attributeHasFieldErrors("formulario", "codigo", "nombre", "presentacion", "unidadControl", "precioVenta", "stockMinimo"));
+
+        verify(servicio, never()).guardar(any());
+    }
+
+    @Test
+    @DisplayName("POST /medicamentos rechaza texto numérico en nombre, concentración y presentación")
+    void guardar_conCamposDescriptivosSoloNumericos_retornaErroresDeValidacion() throws Exception {
+        mvc.perform(post("/medicamentos")
+                .with(user("admin").roles("ADMINISTRADOR"))
+                .with(csrf())
+                .param("codigo", "23312321")
+                .param("nombre", "32313213123")
+                .param("concentracion", "312321321")
+                .param("presentacion", "32313123123")
+                .param("unidadControl", "CAJA")
+                .param("precioVenta", "44.00")
+                .param("stockMinimo", "5"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("medicamentos/formulario"))
+                .andExpect(model().attributeHasFieldErrors(
+                        "formulario", "nombre", "concentracion", "presentacion"));
+
+        verify(servicio, never()).guardar(any());
+    }
+
+    @Test
+    @DisplayName("POST /medicamentos vía AJAX informa errores de campos descriptivos numéricos")
+    void guardar_ajaxConCamposDescriptivosSoloNumericos_retornaErroresPorCampo() throws Exception {
+        mvc.perform(post("/medicamentos")
+                .with(user("admin").roles("ADMINISTRADOR"))
+                .with(csrf())
+                .header("X-Requested-With", "XMLHttpRequest")
+                .param("codigo", "23312321")
+                .param("nombre", "32313213123")
+                .param("concentracion", "312321321")
+                .param("presentacion", "32313123123")
+                .param("unidadControl", "CAJA")
+                .param("precioVenta", "44.00")
+                .param("stockMinimo", "5"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.nombre").exists())
+                .andExpect(jsonPath("$.errores.concentracion").exists())
+                .andExpect(jsonPath("$.errores.presentacion").exists());
 
         verify(servicio, never()).guardar(any());
     }
