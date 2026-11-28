@@ -1,6 +1,7 @@
 package com.farmacia.service;
 
 import com.farmacia.estructuras.ArbolCategorias;
+import com.farmacia.exception.ValidacionCategoriaException;
 import com.farmacia.model.Categoria;
 import com.farmacia.repository.CategoriaRepositorio;
 import com.farmacia.repository.MedicamentoRepositorio;
@@ -14,6 +15,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Queue;
+import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +24,9 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class CategoriaServicio {
+
+    private static final Pattern CONTIENE_LETRA = Pattern.compile("\\p{L}");
+    private static final Pattern SECUENCIA_NUMERICA_LARGA = Pattern.compile("\\p{Nd}{4,}");
 
     private final CategoriaRepositorio categoriaRepositorio;
     private final AuditoriaServicio auditoriaServicio;
@@ -91,20 +96,23 @@ public class CategoriaServicio {
      */
     @Transactional(rollbackFor = Exception.class)
     public Integer crear(String nombre, Integer idPadre) {
-        validarNombre(nombre);
+        String nombreNormalizado = normalizarNombre(nombre);
+        validarNombre(nombreNormalizado);
 
         if (idPadre != null) {
             Categoria padre = categoriaRepositorio.buscarPorId(idPadre)
-                    .orElseThrow(() -> new IllegalArgumentException("La categoría padre no existe: " + idPadre));
+                    .orElseThrow(() -> new ValidacionCategoriaException(
+                            "idPadre", "La categoría padre seleccionada no existe"));
             if (!padre.activo()) {
-                throw new IllegalArgumentException("La categoría padre no se encuentra activa");
+                throw new ValidacionCategoriaException(
+                        "idPadre", "La categoría padre seleccionada no se encuentra activa");
             }
         }
 
-        validarUnicidadNombre(idPadre, nombre, null);
+        validarUnicidadNombre(idPadre, nombreNormalizado, null);
 
-        Integer id = categoriaRepositorio.guardar(nombre, idPadre);
-        String detalle = "nombre: " + nombre.trim() + (idPadre != null ? "; padre: " + idPadre : "; raíz");
+        Integer id = categoriaRepositorio.guardar(nombreNormalizado, idPadre);
+        String detalle = "nombre: " + nombreNormalizado + (idPadre != null ? "; padre: " + idPadre : "; raíz");
         auditoriaServicio.registrarCambio(AccionAuditoria.CREAR, "CATEGORIA", id, detalle);
         return id;
     }
@@ -115,32 +123,38 @@ public class CategoriaServicio {
     @Transactional(rollbackFor = Exception.class)
     public void actualizar(Integer id, String nombre, Integer nuevoIdPadre) {
         Objects.requireNonNull(id, "El id de categoría no puede ser nulo");
-        validarNombre(nombre);
+        String nombreNormalizado = normalizarNombre(nombre);
+        validarNombre(nombreNormalizado);
 
         Categoria actual = categoriaRepositorio.buscarPorId(id)
                 .orElseThrow(() -> new IllegalArgumentException("Categoría no encontrada con id: " + id));
 
         if (nuevoIdPadre != null) {
             if (nuevoIdPadre.equals(id)) {
-                throw new IllegalArgumentException("Una categoría no puede ser padre de sí misma");
+                throw new ValidacionCategoriaException(
+                        "idPadre", "Una categoría no puede ser su propia categoría padre");
             }
             Categoria nuevoPadre = categoriaRepositorio.buscarPorId(nuevoIdPadre)
-                    .orElseThrow(() -> new IllegalArgumentException("La categoría padre no existe: " + nuevoIdPadre));
+                    .orElseThrow(() -> new ValidacionCategoriaException(
+                            "idPadre", "La categoría padre seleccionada no existe"));
             if (!nuevoPadre.activo()) {
-                throw new IllegalArgumentException("La categoría padre no se encuentra activa");
+                throw new ValidacionCategoriaException(
+                        "idPadre", "La categoría padre seleccionada no se encuentra activa");
             }
 
             // Detección y prevención de ciclos mediante el árbol en memoria
             ArbolCategorias arbolActual = arbol();
             if (arbolActual.contiene(id) && arbolActual.descendientesIds(id).contains(nuevoIdPadre)) {
-                throw new IllegalArgumentException("No se puede mover la categoría a uno de sus descendientes para evitar ciclos");
+                throw new ValidacionCategoriaException(
+                        "idPadre",
+                        "No se puede mover la categoría a uno de sus descendientes para evitar ciclos");
             }
         }
 
-        validarUnicidadNombre(nuevoIdPadre, nombre, id);
+        validarUnicidadNombre(nuevoIdPadre, nombreNormalizado, id);
 
-        categoriaRepositorio.actualizar(id, nombre, nuevoIdPadre);
-        String detalle = "nombre: " + nombre.trim() + "; padre: " + (nuevoIdPadre != null ? nuevoIdPadre : "raíz");
+        categoriaRepositorio.actualizar(id, nombreNormalizado, nuevoIdPadre);
+        String detalle = "nombre: " + nombreNormalizado + "; padre: " + (nuevoIdPadre != null ? nuevoIdPadre : "raíz");
         auditoriaServicio.registrarCambio(AccionAuditoria.EDITAR, "CATEGORIA", id, detalle);
     }
 
@@ -168,16 +182,31 @@ public class CategoriaServicio {
         auditoriaServicio.registrarCambio(AccionAuditoria.DESACTIVAR, "CATEGORIA", id, "nombre: " + actual.nombre());
     }
 
+    private String normalizarNombre(String nombre) {
+        return nombre == null ? "" : nombre.strip().replaceAll("(?U)\\s+", " ");
+    }
+
     private void validarNombre(String nombre) {
-        if (nombre == null || nombre.isBlank()) {
-            throw new IllegalArgumentException("El nombre de la categoría no puede estar vacío");
+        if (nombre.isBlank()) {
+            throw new ValidacionCategoriaException("nombre", "El nombre de la categoría es obligatorio");
+        }
+        if (nombre.length() > 100) {
+            throw new ValidacionCategoriaException("nombre", "El nombre no puede superar los 100 caracteres");
+        }
+        if (!CONTIENE_LETRA.matcher(nombre).find()) {
+            throw new ValidacionCategoriaException("nombre", "El nombre debe contener al menos una letra");
+        }
+        if (SECUENCIA_NUMERICA_LARGA.matcher(nombre).find()) {
+            throw new ValidacionCategoriaException(
+                    "nombre", "No se permiten cuatro o más números consecutivos");
         }
     }
 
     private void validarUnicidadNombre(Integer idPadre, String nombre, Integer idExcluir) {
         Optional<Categoria> existente = categoriaRepositorio.buscarPorPadreYNombre(idPadre, nombre);
         if (existente.isPresent() && !existente.get().idCategoria().equals(idExcluir)) {
-            throw new IllegalArgumentException("Ya existe una categoría con el nombre '" + nombre.trim() + "' en este nivel");
+            throw new ValidacionCategoriaException(
+                    "nombre", "Ya existe una categoría con el nombre '" + nombre + "' en este nivel");
         }
     }
 

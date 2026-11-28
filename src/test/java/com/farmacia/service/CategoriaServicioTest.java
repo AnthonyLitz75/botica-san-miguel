@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.farmacia.estructuras.ArbolCategorias;
+import com.farmacia.exception.ValidacionCategoriaException;
 import com.farmacia.model.Categoria;
 import com.farmacia.repository.CategoriaRepositorio;
 import java.util.List;
@@ -90,6 +91,7 @@ class CategoriaServicioTest {
         var ex = assertThrows(IllegalArgumentException.class,
                 () -> categoriaServicio.actualizar(1, "Analgésicos", 3));
         assertEquals("No se puede mover la categoría a uno de sus descendientes para evitar ciclos", ex.getMessage());
+        assertEquals("idPadre", ((ValidacionCategoriaException) ex).getCampo());
 
         verify(categoriaRepositorio, never()).actualizar(anyInt(), anyString(), any());
     }
