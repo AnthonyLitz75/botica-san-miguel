@@ -2,6 +2,7 @@ package com.farmacia.controller;
 
 import com.farmacia.dto.CategoriaFormulario;
 import com.farmacia.estructuras.ArbolCategorias;
+import com.farmacia.exception.ValidacionCategoriaException;
 import com.farmacia.model.Categoria;
 import com.farmacia.service.CategoriaServicio;
 import com.farmacia.util.AvisoFlash;
@@ -106,6 +107,14 @@ public class CategoriaControlador {
             }
             redirectAttributes.addFlashAttribute("mensajeExito", "Categoría '" + formulario.nombre() + "' registrada exitosamente.");
             return "redirect:/categorias";
+        } catch (ValidacionCategoriaException e) {
+            bindingResult.rejectValue(e.getCampo(), "categoria.invalida", e.getMessage());
+            if (esAjax) {
+                return ResponseEntity.badRequest().body(Map.of("errores", Map.of(e.getCampo(), e.getMessage())));
+            }
+            model.addAttribute("padresDisponibles", categoriaServicio.listarActivas());
+            model.addAttribute("esEdicion", false);
+            return "categorias/formulario";
         } catch (IllegalArgumentException e) {
             if (esAjax) {
                 return ResponseEntity.badRequest().body(Map.of("errores", Map.of("nombre", e.getMessage())));
@@ -178,6 +187,13 @@ public class CategoriaControlador {
             }
             redirectAttributes.addFlashAttribute("mensajeExito", "Categoría '" + formulario.nombre() + "' actualizada correctamente.");
             return "redirect:/categorias";
+        } catch (ValidacionCategoriaException e) {
+            bindingResult.rejectValue(e.getCampo(), "categoria.invalida", e.getMessage());
+            if (esAjax) {
+                return ResponseEntity.badRequest().body(Map.of("errores", Map.of(e.getCampo(), e.getMessage())));
+            }
+            prepararModeloEdicion(id, model);
+            return "categorias/formulario";
         } catch (IllegalArgumentException e) {
             if (esAjax) {
                 return ResponseEntity.badRequest().body(Map.of("errores", Map.of("nombre", e.getMessage())));

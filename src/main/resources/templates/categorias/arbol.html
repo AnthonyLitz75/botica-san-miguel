@@ -145,9 +145,9 @@
                     <div class="full">
                         <label for="modal-nombre-cat">Nombre de la categoría <span class="req">*</span></label>
                         <div class="inp">
-                            <input id="modal-nombre-cat" name="nombre" type="text" maxlength="100" autocomplete="off" placeholder="Ej. Analgésicos, Antibióticos..." required class="w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold">
+                            <input id="modal-nombre-cat" name="nombre" type="text" maxlength="100" pattern="(?=.*\p{L})(?!.*\p{Nd}{4,}).+" title="Incluye al menos una letra y evita cuatro o más números consecutivos." autocomplete="off" placeholder="Ej. Analgésicos, Antibióticos..." required class="w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold">
                         </div>
-                        <div class="help">Máximo 100 caracteres. Debe ser descriptivo.</div>
+                        <div class="help">Máximo 100 caracteres. Se permiten números en nombres como B12, pero no cuatro seguidos.</div>
                     </div>
                     <div class="full">
                         <label for="modal-padre-cat">Categoría principal (opcional)</label>

@@ -36,8 +36,7 @@
                 <form th:action="${esEdicion ? '/categorias/' + categoriaId + '/editar' : '/categorias/nueva'}"
                       th:object="${formulario}"
                       method="post"
-                      class="card overflow-hidden"
-                      novalidate>
+                      class="card overflow-hidden">
 
                     <div class="mh flex items-start gap-3.5 p-6 border-b border-line">
                         <div class="fi2 w-11 h-11 rounded-xl bg-pine-50 text-pine-700 grid place-items-center flex-none">
@@ -57,18 +56,25 @@
                                        id="nombre"
                                        th:field="*{nombre}"
                                        maxlength="100"
+                                       pattern="(?=.*\p{L})(?!.*\p{Nd}{4,}).+"
+                                       title="Incluye al menos una letra y evita cuatro o más números consecutivos."
+                                       aria-describedby="ayuda-nombre"
                                        placeholder="Ej. Analgésicos, AINEs, Antibióticos"
                                        class="w-full bg-transparent border-0 outline-none text-ink text-sm font-semibold"
                                        required>
                             </div>
+                            <p id="ayuda-nombre" class="help mt-1 text-xs text-ink-3">
+                                Máximo 100 caracteres. Se permiten números en nombres como B12, pero no cuatro seguidos.
+                            </p>
                             <p class="help e mt-1 text-xs text-rose font-medium" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}">Error en nombre</p>
                         </div>
 
                         <div>
                             <label for="idPadre" class="text-xs font-bold text-ink-2 mb-1.5 block">Categoría principal (opcional)</label>
-                            <div class="inp">
+                            <div class="inp" th:classappend="${#fields.hasErrors('idPadre')} ? 'err' : ''">
                                 <select id="idPadre"
                                         th:field="*{idPadre}"
+                                        th:attr="aria-describedby=${#fields.hasErrors('idPadre') ? 'ayuda-padre error-idPadre' : 'ayuda-padre'}"
                                         class="w-full bg-transparent border-0 outline-none text-ink text-sm font-semibold cursor-pointer">
                                     <option value="">— Ninguna (será una categoría principal) —</option>
                                     <option th:each="padre : ${padresDisponibles}"
@@ -76,9 +82,10 @@
                                             th:text="${padre.nombre()}">Categoría</option>
                                 </select>
                             </div>
-                            <span class="text-xs text-ink-3 mt-1.5 block">
+                            <span id="ayuda-padre" class="text-xs text-ink-3 mt-1.5 block">
                                 Déjalo vacío si es un grupo principal.
                             </span>
+                            <p id="error-idPadre" class="help e mt-1 text-xs text-rose font-medium" th:if="${#fields.hasErrors('idPadre')}" th:errors="*{idPadre}">Error en categoría principal</p>
                         </div>
                     </div>
 

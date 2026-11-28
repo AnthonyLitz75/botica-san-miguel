@@ -24,6 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.farmacia.config.SeguridadConfiguracion;
 import com.farmacia.estructuras.ArbolCategorias;
+import com.farmacia.exception.ValidacionCategoriaException;
 import com.farmacia.model.Categoria;
 import com.farmacia.service.CategoriaServicio;
 import com.farmacia.service.UsuarioDetallesServicio;
@@ -152,6 +153,78 @@ class CategoriaControladorTest {
                 .andExpect(model().hasErrors());
 
         verify(categoriaServicio, never()).crear(anyString(), any());
+    }
+
+    @Test
+    @DisplayName("Los formularios de categoría muestran la validación del nombre")
+    void formulariosCategoria_muestranReglasDelNombre() throws Exception {
+        when(categoriaServicio.listarActivas()).thenReturn(List.of());
+        mvc.perform(get("/categorias/nueva").with(user("admin").roles("ADMINISTRADOR")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(
+                        "pattern=\"(?=.*\\p{L})(?!.*\\p{Nd}{4,}).+\"")))
+                .andExpect(content().string(not(containsString("novalidate"))));
+
+        prepararArbolConUnaCategoria();
+        mvc.perform(get("/categorias").with(user("admin").roles("ADMINISTRADOR")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(
+                        "pattern=\"(?=.*\\p{L})(?!.*\\p{Nd}{4,}).+\"")));
+    }
+
+    @Test
+    @DisplayName("Los errores de categoría padre se asignan al campo idPadre")
+    void postNuevaCategoria_errorDePadre_mapeaCampoEnHtmlYAajax() throws Exception {
+        doThrow(new ValidacionCategoriaException("idPadre", "La categoría padre seleccionada no existe"))
+                .when(categoriaServicio).crear("Antibióticos", 99);
+
+        mvc.perform(post("/categorias/nueva")
+                        .with(user("admin").roles("ADMINISTRADOR"))
+                        .with(csrf())
+                        .param("nombre", "Antibióticos")
+                        .param("idPadre", "99"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("categorias/formulario"))
+                .andExpect(model().attributeHasFieldErrors("formulario", "idPadre"))
+                .andExpect(content().string(containsString("La categoría padre seleccionada no existe")));
+
+        mvc.perform(post("/categorias/nueva")
+                        .with(user("admin").roles("ADMINISTRADOR"))
+                        .with(csrf())
+                        .header("X-Requested-With", "XMLHttpRequest")
+                        .param("nombre", "Antibióticos")
+                        .param("idPadre", "99"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.idPadre")
+                        .value("La categoría padre seleccionada no existe"));
+    }
+
+    @Test
+    @DisplayName("Los errores de categoría padre también se asignan al editar")
+    void postEditarCategoria_errorDePadre_mapeaCampoEnHtmlYAajax() throws Exception {
+        doThrow(new ValidacionCategoriaException("idPadre", "La categoría padre seleccionada no existe"))
+                .when(categoriaServicio).actualizar(1, "Antibióticos", 99);
+        prepararArbolConUnaCategoria();
+
+        mvc.perform(post("/categorias/1/editar")
+                        .with(user("admin").roles("ADMINISTRADOR"))
+                        .with(csrf())
+                        .param("nombre", "Antibióticos")
+                        .param("idPadre", "99"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("categorias/formulario"))
+                .andExpect(model().attributeHasFieldErrors("formulario", "idPadre"))
+                .andExpect(content().string(containsString("La categoría padre seleccionada no existe")));
+
+        mvc.perform(post("/categorias/1/editar")
+                        .with(user("admin").roles("ADMINISTRADOR"))
+                        .with(csrf())
+                        .header("X-Requested-With", "XMLHttpRequest")
+                        .param("nombre", "Antibióticos")
+                        .param("idPadre", "99"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.idPadre")
+                        .value("La categoría padre seleccionada no existe"));
     }
 
     @Test
