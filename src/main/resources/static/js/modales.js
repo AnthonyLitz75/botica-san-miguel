@@ -5,8 +5,8 @@
  */
 document.addEventListener("DOMContentLoaded", async () => {
   // Carga modular dinámica tolerante a fallos
-  let aplicarEstadoVisualDocumento = () => {};
-  let validarTelefonoPeruano = () => ({ valido: true, mensaje: "" });
+  let aplicarEstadoVisualDocumento = (_input, _contenedorHelp, _tipo) => {};
+  let validarTelefonoPeruano = (_valor) => ({ valido: true, mensaje: "" });
 
   try {
     const modDocs = await import("./core/validador-docs.js");

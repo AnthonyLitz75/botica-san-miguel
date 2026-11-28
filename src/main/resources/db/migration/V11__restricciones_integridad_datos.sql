@@ -28,12 +28,12 @@ $$;
 UPDATE cliente
 SET correo = NULLIF(lower(btrim(correo)), '')
 WHERE correo IS NOT NULL
-  AND (correo = '' OR correo <> lower(btrim(correo)));
+  AND (length(correo) = 0 OR correo <> lower(btrim(correo)));
 
 UPDATE proveedor
 SET correo = NULLIF(lower(btrim(correo)), '')
 WHERE correo IS NOT NULL
-  AND (correo = '' OR correo <> lower(btrim(correo)));
+  AND (length(correo) = 0 OR correo <> lower(btrim(correo)));
 
 -- 2.2 Limpiar teléfonos: quitar espacios, guiones y prefijo +51/51; si no queda en 8-9 dígitos, pasar a NULL
 UPDATE cliente
@@ -65,7 +65,7 @@ SET tipo_documento = upper(btrim(tipo_documento)),
 WHERE tipo_documento <> upper(btrim(tipo_documento))
    OR numero_documento ~ '[^0-9]';
 
--- 2.4 Corregir documentos inválidos en cliente (id_cliente=12 u otros de prueba) con DNI válido de 8 dígitos
+-- 2.4 Corregir documentos inválidos en cliente con DNI válido de 8 dígitos
 UPDATE cliente
 SET tipo_documento = 'DNI',
     numero_documento = lpad((10000000 + id_cliente)::TEXT, 8, '0')
@@ -80,7 +80,7 @@ SET ruc = regexp_replace(btrim(ruc), '[^0-9]', '', 'g')
 WHERE ruc IS NOT NULL
   AND ruc ~ '[^0-9]';
 
--- 2.6 Corregir RUCs inválidos en proveedor (id_proveedor=2..6 u otros de prueba) calculando dígito verificador SUNAT
+-- 2.6 Corregir RUCs inválidos en proveedor calculando dígito verificador SUNAT
 UPDATE proveedor p
 SET ruc = sub.ruc_corregido
 FROM (
@@ -134,14 +134,14 @@ BEGIN
         SELECT format('cliente.correo.id_cliente=%s', id_cliente)
         FROM cliente
         WHERE correo IS NOT NULL
-          AND (correo = '' OR correo <> lower(btrim(correo)))
+          AND (length(correo) = 0 OR correo <> lower(btrim(correo)))
 
         UNION ALL
 
         SELECT format('proveedor.correo.id_proveedor=%s', id_proveedor)
         FROM proveedor
         WHERE correo IS NOT NULL
-          AND (correo = '' OR correo <> lower(btrim(correo)))
+          AND (length(correo) = 0 OR correo <> lower(btrim(correo)))
 
         UNION ALL
 
@@ -167,22 +167,26 @@ BEGIN
 END;
 $$;
 
--- 4. Aplicación de restricciones de integridad
+-- 4. Aplicación de restricciones de integridad (idempotente)
 ALTER TABLE proveedor
+    DROP CONSTRAINT IF EXISTS chk_proveedor_ruc_valido,
     ADD CONSTRAINT chk_proveedor_ruc_valido
     CHECK (fn_ruc_peruano_valido(ruc));
 
 ALTER TABLE cliente
+    DROP CONSTRAINT IF EXISTS chk_cliente_documento_valido,
     ADD CONSTRAINT chk_cliente_documento_valido
     CHECK (
         (tipo_documento = 'DNI' AND numero_documento ~ '^[0-9]{8}$')
         OR (tipo_documento = 'RUC' AND fn_ruc_peruano_valido(numero_documento))
     ),
+    DROP CONSTRAINT IF EXISTS chk_cliente_correo_normalizado,
     ADD CONSTRAINT chk_cliente_correo_normalizado
     CHECK (
         correo IS NULL
-        OR (correo <> '' AND correo = lower(btrim(correo)))
+        OR (length(correo) > 0 AND correo = lower(btrim(correo)))
     ),
+    DROP CONSTRAINT IF EXISTS chk_cliente_telefono_normalizado,
     ADD CONSTRAINT chk_cliente_telefono_normalizado
     CHECK (
         telefono IS NULL
@@ -190,11 +194,13 @@ ALTER TABLE cliente
     );
 
 ALTER TABLE proveedor
+    DROP CONSTRAINT IF EXISTS chk_proveedor_correo_normalizado,
     ADD CONSTRAINT chk_proveedor_correo_normalizado
     CHECK (
         correo IS NULL
-        OR (correo <> '' AND correo = lower(btrim(correo)))
+        OR (length(correo) > 0 AND correo = lower(btrim(correo)))
     ),
+    DROP CONSTRAINT IF EXISTS chk_proveedor_telefono_normalizado,
     ADD CONSTRAINT chk_proveedor_telefono_normalizado
     CHECK (
         telefono IS NULL
