@@ -50,11 +50,7 @@ public class NavegacionCompartida {
                                         || rol.equals("ROLE_ALMACENERO") || rol.equals("ROLE_VENDEDOR"));
                 modelo.addAttribute("puedeConsultarAlertas", puedeConsultarAlertas);
                 if (puedeConsultarAlertas && alertaInventarioServicio != null) {
-                        try {
-                                modelo.addAttribute("totalAlertas", alertaInventarioServicio.totalAlertasActivas());
-                        } catch (Exception e) {
-                                modelo.addAttribute("totalAlertas", 0);
-                        }
+                        modelo.addAttribute("totalAlertas", alertaInventarioServicio.totalAlertasActivas());
                 }
                 modelo.addAttribute("puedeConsultarClientes", roles.contains("ROLE_ADMINISTRADOR")
                                 || roles.contains("ROLE_VENDEDOR"));

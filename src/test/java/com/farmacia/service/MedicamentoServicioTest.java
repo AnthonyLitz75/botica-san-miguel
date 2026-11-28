@@ -23,10 +23,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -245,6 +247,45 @@ class MedicamentoServicioTest {
             assertEquals(30, enviado.stockMinimo());
 
             verifyNoMoreInteractions(repositorio);
+        }
+
+        @Test
+        @DisplayName("Rechaza un nombre compuesto solo por números antes de persistir")
+        void rechazaNombreSoloNumeros() {
+            MedicamentoFormulario entrada = crearFormulario(
+                    "23312321", "32313213123", "500 mg", "Caja x 10 tabletas",
+                    "CAJA", new BigDecimal("44.00"), 5);
+
+            assertThrows(IllegalArgumentException.class, () -> servicio.guardar(entrada));
+            verify(repositorio, never()).guardar(any());
+        }
+
+        @Test
+        @DisplayName("Rechaza una presentación compuesta solo por números antes de persistir")
+        void rechazaPresentacionSoloNumeros() {
+            MedicamentoFormulario entrada = crearFormulario(
+                    "23312321", "Paracetamol", "500 mg", "32313213123",
+                    "CAJA", new BigDecimal("44.00"), 5);
+
+            assertThrows(IllegalArgumentException.class, () -> servicio.guardar(entrada));
+            verify(repositorio, never()).guardar(any());
+        }
+
+        @Test
+        @DisplayName("Rechaza concentración solo numérica y permite porcentajes y códigos numéricos")
+        void validaConcentracionPeroConservaCodigoNumericoYPorcentaje() {
+            MedicamentoFormulario concentracionInvalida = crearFormulario(
+                    "23312321", "Paracetamol", "312321321", "Caja x 10 tabletas",
+                    "CAJA", new BigDecimal("44.00"), 5);
+            assertThrows(IllegalArgumentException.class, () -> servicio.guardar(concentracionInvalida));
+            verify(repositorio, never()).guardar(any());
+
+            MedicamentoFormulario porcentajeValido = crearFormulario(
+                    "23312321", "Paracetamol", "0.9%", "Caja x 10 tabletas",
+                    "CAJA", new BigDecimal("44.00"), 5);
+            when(repositorio.guardar(any(MedicamentoFormulario.class))).thenReturn(30);
+
+            assertEquals(30, servicio.guardar(porcentajeValido));
         }
     }
 

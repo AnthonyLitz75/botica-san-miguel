@@ -65,7 +65,9 @@ class CategoriaControladorTest {
         ArbolCategorias arbol = new ArbolCategorias();
         arbol.insertar(1, "Analgésicos", null);
         when(categoriaServicio.arbol()).thenReturn(arbol);
+        when(categoriaServicio.arbolCompleto()).thenReturn(arbol);
         when(categoriaServicio.listarActivas()).thenReturn(List.of(new Categoria(1, "Analgésicos", null, true)));
+        when(categoriaServicio.listarTodas()).thenReturn(List.of(new Categoria(1, "Analgésicos", null, true)));
 
         mvc.perform(get("/categorias").with(user("admin").roles("ADMINISTRADOR")))
                 .andExpect(status().isOk())
@@ -110,7 +112,116 @@ class CategoriaControladorTest {
         ArbolCategorias arbol = new ArbolCategorias();
         arbol.insertar(1, "Analgésicos", null);
         when(categoriaServicio.arbol()).thenReturn(arbol);
+        when(categoriaServicio.arbolCompleto()).thenReturn(arbol);
         when(categoriaServicio.listarActivas()).thenReturn(List.of(new Categoria(1, "Analgésicos", null, true)));
+        when(categoriaServicio.listarTodas()).thenReturn(List.of(new Categoria(1, "Analgésicos", null, true)));
+    }
+
+    private void prepararArbolConCategoriaInactiva() {
+        Categoria activa = new Categoria(1, "Analgésicos", null, true);
+        Categoria inactiva = new Categoria(2, "AINEs", 1, false);
+        ArbolCategorias arbolActivas = new ArbolCategorias();
+        arbolActivas.insertar(1, "Analgésicos", null);
+        ArbolCategorias arbolCompleto = new ArbolCategorias();
+        arbolCompleto.insertar(1, "Analgésicos", null);
+        arbolCompleto.insertar(2, "AINEs", 1);
+        when(categoriaServicio.arbol()).thenReturn(arbolActivas);
+        when(categoriaServicio.arbolCompleto()).thenReturn(arbolCompleto);
+        when(categoriaServicio.listarActivas()).thenReturn(List.of(activa));
+        when(categoriaServicio.listarTodas()).thenReturn(List.of(activa, inactiva));
+    }
+
+    @Test
+    @DisplayName("El filtro predeterminado muestra solo categorías activas y se ofrece a administradores")
+    void getCategorias_filtroPredeterminadoMuestraActivas() throws Exception {
+        prepararArbolConCategoriaInactiva();
+
+        mvc.perform(get("/categorias").with(user("admin").roles("ADMINISTRADOR")))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("estadoFiltro", "ACTIVAS"))
+                .andExpect(model().attribute("totalCategorias", 1))
+                .andExpect(content().string(containsString("id=\"estadoCategoria\"")))
+                .andExpect(content().string(containsString("id=\"categoria-1\"")))
+                .andExpect(content().string(not(containsString("id=\"categoria-2\""))));
+    }
+
+    @Test
+    @DisplayName("El filtro de inactivas conserva antecesoras activas como contexto")
+    void getCategorias_inactivasConservaAntecesorasDeContexto() throws Exception {
+        prepararArbolConCategoriaInactiva();
+
+        mvc.perform(get("/categorias").param("estado", "INACTIVAS")
+                        .with(user("admin").roles("ADMINISTRADOR")))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("estadoFiltro", "INACTIVAS"))
+                .andExpect(model().attribute("totalCategorias", 1))
+                .andExpect(content().string(containsString("id=\"categoria-1\"")))
+                .andExpect(content().string(containsString("id=\"categoria-2\"")))
+                .andExpect(content().string(containsString("Contexto")))
+                .andExpect(content().string(containsString("action=\"/categorias/2/activar\"")))
+                .andExpect(content().string(not(containsString("data-padre-id=\"2\""))))
+                .andExpect(content().string(not(containsString("action=\"/categorias/1/desactivar\""))));
+    }
+
+    @Test
+    @DisplayName("El filtro Todas muestra activas e inactivas y cuenta ambas")
+    void getCategorias_todasMuestraAmbosEstados() throws Exception {
+        prepararArbolConCategoriaInactiva();
+
+        mvc.perform(get("/categorias").param("estado", "TODAS")
+                        .with(user("admin").roles("ADMINISTRADOR")))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("estadoFiltro", "TODAS"))
+                .andExpect(model().attribute("totalCategorias", 2))
+                .andExpect(content().string(containsString("id=\"categoria-1\"")))
+                .andExpect(content().string(containsString("id=\"categoria-2\"")))
+                .andExpect(content().string(containsString("action=\"/categorias/1/desactivar\"")))
+                .andExpect(content().string(containsString("action=\"/categorias/2/activar\"")));
+    }
+
+    @Test
+    @DisplayName("Un usuario de solo lectura no obtiene categorías inactivas aunque fuerce el filtro")
+    void getCategorias_usuarioLecturaIgnoraFiltroInactivas() throws Exception {
+        prepararArbolConCategoriaInactiva();
+
+        mvc.perform(get("/categorias").param("estado", "INACTIVAS")
+                        .with(user("vendedor").roles("VENDEDOR")))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("estadoFiltro", "ACTIVAS"))
+                .andExpect(model().attribute("totalCategorias", 1))
+                .andExpect(content().string(not(containsString("id=\"estadoCategoria\""))))
+                .andExpect(content().string(containsString("id=\"categoria-1\"")))
+                .andExpect(content().string(not(containsString("id=\"categoria-2\""))));
+
+        verify(categoriaServicio, never()).arbolCompleto();
+        verify(categoriaServicio, never()).listarTodas();
+    }
+
+    @Test
+    @DisplayName("POST /categorias/{id}/activar reactiva y redirige al filtro activo")
+    void postActivarCategoria_reactivaYRedirige() throws Exception {
+        mvc.perform(post("/categorias/2/activar")
+                        .with(user("admin").roles("ADMINISTRADOR"))
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/categorias?estado=ACTIVAS&resaltar=2"))
+                .andExpect(flash().attributeExists("mensajeExito"));
+
+        verify(categoriaServicio).activar(2);
+    }
+
+    @Test
+    @DisplayName("POST /categorias/{id}/activar informa el error y vuelve a inactivas")
+    void postActivarCategoria_conPadreInactivoInformaError() throws Exception {
+        doThrow(new IllegalArgumentException("Primero debe activar la categoría padre"))
+                .when(categoriaServicio).activar(2);
+
+        mvc.perform(post("/categorias/2/activar")
+                        .with(user("admin").roles("ADMINISTRADOR"))
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/categorias?estado=INACTIVAS"))
+                .andExpect(flash().attribute("mensajeError", "Primero debe activar la categoría padre"));
     }
 
     @Test

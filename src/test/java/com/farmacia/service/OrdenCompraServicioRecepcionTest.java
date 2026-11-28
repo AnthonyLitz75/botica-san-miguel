@@ -15,6 +15,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -41,6 +42,9 @@ class OrdenCompraServicioRecepcionTest {
         medicamentos = mock(MedicamentoRepositorio.class);
         lotes = mock(LoteRepositorio.class);
         movimientos = mock(MovimientoInventarioRepositorio.class);
+        when(movimientos.registrarOperacionIdempotente(
+                anyInt(), any(), anyString(), anyString(), any(UUID.class), anyString()))
+                .thenReturn(Optional.of(31));
         servicio = new OrdenCompraServicio(ordenes, detalles, usuarios, proveedores, medicamentos,
                 lotes, movimientos, java.time.Clock.systemDefaultZone(), auditoria);
     }
@@ -48,7 +52,6 @@ class OrdenCompraServicioRecepcionTest {
     @Test
     void registraRecepcionParcialYActualizaEstado() {
         prepararOrden("PENDIENTE", 20, 0);
-        when(movimientos.registrarEntrada(7, 9, "Recepción de compra")).thenReturn(31);
         when(ordenes.actualizarEstado(eq(9), anyString())).thenReturn(1);
         when(lotes.registrarOIncrementar(12, "L-2026", LocalDate.now().plusMonths(12), 8)).thenReturn(55);
 
@@ -61,7 +64,6 @@ class OrdenCompraServicioRecepcionTest {
     @Test
     void completaOrdenCuandoSeRecibeElSaldo() {
         prepararOrden("PARCIALMENTE_RECIBIDA", 20, 12);
-        when(movimientos.registrarEntrada(7, 9, "Recepción de compra")).thenReturn(31);
         when(lotes.registrarOIncrementar(12, "L-2026", LocalDate.now().plusMonths(12), 8)).thenReturn(55);
         when(ordenes.actualizarEstado(9, "RECIBIDA")).thenReturn(1);
 
@@ -77,7 +79,8 @@ class OrdenCompraServicioRecepcionTest {
         assertThrows(IllegalArgumentException.class,
                 () -> servicio.registrarRecepcion(9, "almacen", formulario(6)));
 
-        verifyNoInteractions(movimientos, lotes);
+        verifyNoInteractions(lotes);
+        verify(movimientos, never()).registrarDetalleEntrada(anyInt(), anyInt(), anyInt(), anyInt());
     }
 
     @Test
@@ -86,8 +89,10 @@ class OrdenCompraServicioRecepcionTest {
         var ajena = new DetalleRecepcionFormulario(999, "L-2026", LocalDate.now().plusMonths(12), 2);
 
         assertThrows(IllegalArgumentException.class,
-                () -> servicio.registrarRecepcion(9, "almacen", new RecepcionOrdenFormulario(List.of(ajena), null)));
-        verifyNoInteractions(movimientos, lotes);
+                () -> servicio.registrarRecepcion(9, "almacen",
+                        new RecepcionOrdenFormulario(List.of(ajena), null, UUID.randomUUID())));
+        verifyNoInteractions(lotes);
+        verify(movimientos, never()).registrarDetalleEntrada(anyInt(), anyInt(), anyInt(), anyInt());
     }
 
     @Test
@@ -97,6 +102,20 @@ class OrdenCompraServicioRecepcionTest {
 
         assertThrows(AccessDeniedException.class,
                 () -> servicio.registrarRecepcion(9, "compras", formulario(2)));
+    }
+
+    @Test
+    void rechazaRecepcionSinClaveAntesDeConsultarOrden() {
+        var form = new RecepcionOrdenFormulario(
+                List.of(new DetalleRecepcionFormulario(
+                        101, "L-2026", LocalDate.now().plusMonths(12), 2)),
+                null,
+                null);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> servicio.registrarRecepcion(9, "almacen", form));
+
+        verifyNoInteractions(movimientos, lotes, ordenes);
     }
 
     @Test
@@ -125,14 +144,14 @@ class OrdenCompraServicioRecepcionTest {
 
         assertEquals(LocalDate.of(2026, 11, 11), conReloj.fechaMinimaVencimientoRecepcion());
         var venceHoy = new RecepcionOrdenFormulario(List.of(new DetalleRecepcionFormulario(
-                101, "L-2026", LocalDate.of(2026, 11, 10), 2)), null);
+                101, "L-2026", LocalDate.of(2026, 11, 10), 2)), null, UUID.randomUUID());
         assertThrows(IllegalArgumentException.class, () -> conReloj.registrarRecepcion(9, "almacen", venceHoy));
-        verify(movimientos, never()).registrarEntrada(anyInt(), anyInt(), anyString());
+        verify(movimientos, never()).registrarDetalleEntrada(anyInt(), anyInt(), anyInt(), anyInt());
     }
 
     private RecepcionOrdenFormulario formulario(int cantidad) {
         return new RecepcionOrdenFormulario(List.of(new DetalleRecepcionFormulario(
-                101, "L-2026", LocalDate.now().plusMonths(12), cantidad)), null);
+                101, "L-2026", LocalDate.now().plusMonths(12), cantidad)), null, UUID.randomUUID());
     }
 
     private void prepararOrden(String estado, int solicitada, int recibida) {

@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Size;
 public record UsuarioFormulario(
         @NotBlank(message = "El nombre es obligatorio")
         @Size(max = 100, message = "El nombre admite hasta 100 caracteres")
+        @Pattern(regexp = ".*\\p{L}.*", message = "El nombre debe contener al menos una letra")
         String nombre,
 
         @NotBlank(message = "El nombre de usuario es obligatorio")

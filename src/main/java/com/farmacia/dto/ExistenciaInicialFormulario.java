@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Size;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 public record ExistenciaInicialFormulario(
         @NotNull(message = "Selecciona un medicamento")
@@ -30,7 +31,10 @@ public record ExistenciaInicialFormulario(
         @Size(max = 250, message = "El motivo admite hasta 250 caracteres")
         String motivo,
 
-        Boolean confirmarAcumulacion) {
+        Boolean confirmarAcumulacion,
+
+        @NotNull(message = "La clave de la operación es obligatoria")
+        UUID claveOperacion) {
 
     public ExistenciaInicialFormulario {
         if (motivo == null) {
@@ -42,6 +46,6 @@ public record ExistenciaInicialFormulario(
     }
 
     public static ExistenciaInicialFormulario vacio() {
-        return new ExistenciaInicialFormulario(null, null, null, null, "Existencias iniciales", false);
+        return new ExistenciaInicialFormulario(null, null, null, null, "Existencias iniciales", false, UUID.randomUUID());
     }
 }

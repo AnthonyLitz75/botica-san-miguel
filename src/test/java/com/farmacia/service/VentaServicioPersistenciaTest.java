@@ -1,6 +1,7 @@
 package com.farmacia.service;
 
 import com.farmacia.model.LineaPreparacionVentaVista;
+import com.farmacia.model.MetodoPago;
 import com.farmacia.repository.AbstractRepositorioIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -263,6 +264,102 @@ class VentaServicioPersistenciaTest extends AbstractRepositorioIntegrationTest {
 
         assertEquals(0, contar("SELECT COUNT(*) FROM venta WHERE metodo_pago IS NOT NULL"));
         assertEquals(0, contar("SELECT COUNT(*) FROM venta"));
+    }
+
+    @Test
+    @DisplayName("Repetir una clave confirmada devuelve el comprobante original aunque el carrito esté vacío")
+    void reintentoDevuelveLaVentaExistente() {
+        int lote = lote("IDEMP", hoy.plusDays(60), 30);
+        UUID clave = UUID.randomUUID();
+
+        var primera = servicio.confirmar("vendedor_p", null, MetodoPago.EFECTIVO,
+                clave, clave, List.of(linea(2)));
+        var repetida = servicio.confirmar("vendedor_p", null, MetodoPago.EFECTIVO,
+                clave, clave, List.of());
+
+        assertEquals(primera, repetida);
+        assertEquals(28, stock(lote));
+        assertEquals(1, contar("SELECT COUNT(*) FROM venta"));
+        assertEquals(1, contar("SELECT COUNT(*) FROM movimiento_inventario WHERE id_venta = ?", primera.idVenta()));
+    }
+
+    @Test
+    @DisplayName("Reutilizar la clave con otro método de pago se rechaza sin modificar la venta")
+    void claveReutilizadaConDatosDistintosSeRechaza() {
+        int lote = lote("IDEMP", hoy.plusDays(60), 30);
+        UUID clave = UUID.randomUUID();
+        var primera = servicio.confirmar("vendedor_p", null, MetodoPago.EFECTIVO,
+                clave, clave, List.of(linea(2)));
+
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> servicio.confirmar("vendedor_p", null, MetodoPago.TARJETA,
+                        clave, clave, List.of()));
+
+        assertEquals(28, stock(lote));
+        assertEquals(1, contar("SELECT COUNT(*) FROM venta"));
+        assertEquals(primera.idVenta(), contar("SELECT id_venta FROM venta WHERE clave_confirmacion = ?", clave));
+    }
+
+    @Test
+    @DisplayName("Una clave confirmada no se puede reutilizar después de modificar el carrito")
+    void claveConfirmadaObsoletaSeRechaza() {
+        int lote = lote("IDEMP", hoy.plusDays(60), 30);
+        UUID clave = UUID.randomUUID();
+        var primera = servicio.confirmar("vendedor_p", null, MetodoPago.EFECTIVO,
+                clave, clave, List.of(linea(2)));
+
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> servicio.confirmar("vendedor_p", null, MetodoPago.EFECTIVO,
+                        clave, UUID.randomUUID(), List.of(linea(1))));
+
+        assertEquals(28, stock(lote));
+        assertEquals(1, contar("SELECT COUNT(*) FROM venta"));
+        assertEquals(primera.idVenta(), contar("SELECT id_venta FROM venta WHERE clave_confirmacion = ?", clave));
+    }
+
+    @Test
+    @DisplayName("Una clave de una preparación anterior no puede confirmar el carrito actual")
+    void claveObsoletaSeRechazaSinCrearVenta() {
+        int lote = lote("IDEMP", hoy.plusDays(60), 30);
+
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> servicio.confirmar("vendedor_p", null, MetodoPago.EFECTIVO,
+                        UUID.randomUUID(), UUID.randomUUID(), List.of(linea(2))));
+
+        assertEquals(30, stock(lote));
+        assertEquals(0, contar("SELECT COUNT(*) FROM venta"));
+    }
+
+    @Test
+    @DisplayName("Una transacción fallida libera la clave para reintentar la misma preparación")
+    void rollbackLiberaLaClaveDeConfirmacion() {
+        int lote = lote("IDEMP", hoy.plusDays(60), 30);
+        UUID clave = UUID.randomUUID();
+        jdbcTemplate.execute("""
+                CREATE OR REPLACE FUNCTION fn_test_falla_detalle_venta() RETURNS trigger AS $$
+                BEGIN
+                    RAISE EXCEPTION 'Fallo simulado en el detalle';
+                END;
+                $$ LANGUAGE plpgsql
+                """);
+        jdbcTemplate.execute("""
+                CREATE TRIGGER trg_test_falla_detalle_venta BEFORE INSERT ON detalle_venta
+                FOR EACH ROW EXECUTE FUNCTION fn_test_falla_detalle_venta()
+                """);
+        try {
+            assertThrows(RuntimeException.class, () -> servicio.confirmar("vendedor_p", null, MetodoPago.EFECTIVO,
+                    clave, clave, List.of(linea(2))));
+            assertEquals(0, contar("SELECT COUNT(*) FROM venta WHERE clave_confirmacion = ?", clave));
+        } finally {
+            jdbcTemplate.execute("DROP TRIGGER IF EXISTS trg_test_falla_detalle_venta ON detalle_venta");
+            jdbcTemplate.execute("DROP FUNCTION IF EXISTS fn_test_falla_detalle_venta()");
+        }
+
+        var resultado = servicio.confirmar("vendedor_p", null, MetodoPago.EFECTIVO,
+                clave, clave, List.of(linea(2)));
+
+        assertEquals(28, stock(lote));
+        assertEquals(1, contar("SELECT COUNT(*) FROM venta WHERE id_venta = ?", resultado.idVenta()));
     }
 
     private LineaPreparacionVentaVista linea(int cantidad) {

@@ -2,6 +2,7 @@ package com.farmacia.controller;
 
 import com.farmacia.config.SeguridadConfiguracion;
 import com.farmacia.dto.ProveedorFormulario;
+import com.farmacia.exception.ValidacionProveedorException;
 import com.farmacia.model.Proveedor;
 import com.farmacia.service.ProveedorServicio;
 import com.farmacia.service.UsuarioDetallesServicio;
@@ -471,6 +472,40 @@ class ProveedorControladorTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.errores.correo")
                         .value("Este correo ya está registrado a nombre de Droguería Central."));
+    }
+
+    @Test
+    @DisplayName("POST /proveedores rechaza razón social y dirección compuestas solo por números")
+    void guardar_conNombreYDireccionNumericos_rechazaCampos() throws Exception {
+        mvc.perform(post("/proveedores")
+                .with(user("compras").roles("COMPRAS"))
+                .with(csrf())
+                .param("ruc", "20100070970")
+                .param("razonSocial", "123456789")
+                .param("direccion", "123456789"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("proveedores/formulario"))
+                .andExpect(model().attributeHasFieldErrors("formulario", "razonSocial", "direccion"));
+
+        verify(servicio, never()).guardar(any(ProveedorFormulario.class));
+    }
+
+    @Test
+    @DisplayName("POST /proveedores via AJAX devuelve el error de RUC en su campo")
+    void guardar_conRucInvalidoAjax_retornaErrorDeCampo() throws Exception {
+        org.mockito.Mockito.doThrow(new ValidacionProveedorException(
+                "ruc", "El RUC no es válido; revisa el prefijo y el dígito de control"))
+                .when(servicio).guardar(any(ProveedorFormulario.class));
+
+        mvc.perform(post("/proveedores")
+                .with(user("compras").roles("COMPRAS"))
+                .with(csrf())
+                .header("X-Requested-With", "XMLHttpRequest")
+                .param("ruc", "20123456789")
+                .param("razonSocial", "Distribuidora Andina"))
+                .andExpect(status().isBadRequest())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.errores.ruc")
+                        .value("El RUC no es válido; revisa el prefijo y el dígito de control"));
     }
 
     @Test

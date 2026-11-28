@@ -1,14 +1,20 @@
 package com.farmacia.config;
 
+import com.farmacia.seguridad.LimiteSolicitudesFiltro;
+import com.farmacia.seguridad.LimitadorSolicitudesRedis;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
@@ -33,6 +39,12 @@ public class SeguridadConfiguracion {
                 return new org.springframework.security.web.session.HttpSessionEventPublisher();
         }
 
+        @Bean
+        @Profile("prod")
+        public LimiteSolicitudesFiltro limiteSolicitudesFiltro(LimitadorSolicitudesRedis limitador) {
+                return new LimiteSolicitudesFiltro(limitador);
+        }
+
         /** Reloj de la aplicación en la hora de Lima, independiente de la zona del JVM o del contenedor. */
         @Bean
         public Clock clock() {
@@ -42,7 +54,8 @@ public class SeguridadConfiguracion {
         @Bean
         @Order(1)
         @SuppressWarnings("java:S4502") // CSRF deshabilitado de forma segura: la API REST es stateless y autentica con HTTP Basic sin cookies de sesion
-        public SecurityFilterChain apiSecurityFilterChain(HttpSecurity http)
+        public SecurityFilterChain apiSecurityFilterChain(HttpSecurity http,
+                        ObjectProvider<LimiteSolicitudesFiltro> filtroLimites)
                         throws Exception {
                 http
                                 .securityMatcher("/api/**")
@@ -70,6 +83,11 @@ public class SeguridadConfiguracion {
                                                 sesion -> sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                                 .csrf(csrf -> csrf.disable());
 
+                var filtro = filtroLimites.getIfAvailable();
+                if (filtro != null) {
+                        http.addFilterBefore(filtro, BasicAuthenticationFilter.class);
+                }
+
                 return http.build();
         }
 
@@ -85,7 +103,8 @@ public class SeguridadConfiguracion {
 
         @Bean
         @Order(2)
-        public SecurityFilterChain securityFilterChain(HttpSecurity http)
+        public SecurityFilterChain securityFilterChain(HttpSecurity http,
+                        ObjectProvider<LimiteSolicitudesFiltro> filtroLimites)
                         throws Exception {
 
                 http
@@ -233,6 +252,11 @@ public class SeguridadConfiguracion {
                                                 .maximumSessions(-1)
                                                 .sessionRegistry(sessionRegistry())
                                                 .expiredUrl("/login?desactivado"));
+
+                var filtro = filtroLimites.getIfAvailable();
+                if (filtro != null) {
+                        http.addFilterBefore(filtro, UsernamePasswordAuthenticationFilter.class);
+                }
 
                 return http.build();
         }

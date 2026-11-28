@@ -12,9 +12,18 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Repository
 public class MovimientoInventarioRepositorio {
+
+        public record OperacionIdempotente(
+                        Integer idMovimiento,
+                        Integer idUsuario,
+                        String tipo,
+                        Integer idOrden,
+                        String motivo,
+                        String huella) {}
 
         private final JdbcTemplate jdbcTemplate;
 
@@ -223,6 +232,42 @@ public class MovimientoInventarioRepositorio {
                                 """;
                 return jdbcTemplate.queryForObject(sql, Integer.class, idUsuario, idOrden,
                                 LocalDateTime.now(clock), motivo);
+        }
+
+        public Optional<Integer> registrarOperacionIdempotente(
+                        Integer idUsuario,
+                        Integer idOrden,
+                        String tipo,
+                        String motivo,
+                        UUID claveOperacion,
+                        String huella) {
+                String sql = """
+                                INSERT INTO movimiento_inventario (
+                                    id_usuario, id_orden, tipo, fecha_hora, motivo, clave_operacion, huella_operacion
+                                )
+                                VALUES (?, ?, ?, ?, ?, ?, ?)
+                                ON CONFLICT (clave_operacion) DO NOTHING
+                                RETURNING id_movimiento
+                                """;
+                return jdbcTemplate.query(sql, (fila, numeroFila) -> fila.getInt("id_movimiento"),
+                                idUsuario, idOrden, tipo, LocalDateTime.now(clock), motivo, claveOperacion, huella)
+                                .stream().findFirst();
+        }
+
+        public Optional<OperacionIdempotente> buscarPorClaveOperacion(UUID claveOperacion) {
+                String sql = """
+                                SELECT id_movimiento, id_usuario, tipo, id_orden, motivo, huella_operacion
+                                FROM movimiento_inventario
+                                WHERE clave_operacion = ?
+                                """;
+                return jdbcTemplate.query(sql, (fila, numeroFila) -> new OperacionIdempotente(
+                                fila.getInt("id_movimiento"),
+                                fila.getInt("id_usuario"),
+                                fila.getString("tipo"),
+                                fila.getObject("id_orden", Integer.class),
+                                fila.getString("motivo"),
+                                fila.getString("huella_operacion")),
+                                claveOperacion).stream().findFirst();
         }
 
         /**

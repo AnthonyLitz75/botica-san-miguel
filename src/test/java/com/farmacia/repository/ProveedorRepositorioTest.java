@@ -2,6 +2,7 @@ package com.farmacia.repository;
 
 import com.farmacia.dto.ProveedorFormulario;
 import com.farmacia.model.Proveedor;
+import com.farmacia.support.RucDePrueba;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -11,7 +12,6 @@ import org.springframework.dao.DuplicateKeyException;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -21,15 +21,13 @@ class ProveedorRepositorioTest extends AbstractRepositorioIntegrationTest {
     @Autowired
     private ProveedorRepositorio proveedorRepositorio;
 
-    private static final AtomicLong contadorRuc = new AtomicLong(100_000_000L);
-
     @BeforeEach
     void setUp() {
         limpiarBaseDeDatos();
     }
 
     private String generarRucValido() {
-        return "20" + String.format("%09d", contadorRuc.incrementAndGet());
+        return RucDePrueba.generar();
     }
 
     @Test
@@ -102,8 +100,8 @@ class ProveedorRepositorioTest extends AbstractRepositorioIntegrationTest {
     @DisplayName("PR-03: guardar rechaza RUC duplicado lanzando DuplicateKeyException por restricción UNIQUE")
     void guardar_rucDuplicado_lanzaDuplicateKeyException() {
         String ruc = generarRucValido();
-        var form1 = new ProveedorFormulario(ruc, "Proveedor Original S.A.", "111", "a@a.com", "Dir 1");
-        var formDuplicado = new ProveedorFormulario(ruc, "Proveedor Intruso S.A.", "222", "b@b.com", "Dir 2");
+        var form1 = new ProveedorFormulario(ruc, "Proveedor Original S.A.", "999111222", "a@a.com", "Dir 1");
+        var formDuplicado = new ProveedorFormulario(ruc, "Proveedor Intruso S.A.", "999222333", "b@b.com", "Dir 2");
 
         proveedorRepositorio.guardar(form1);
 
@@ -131,8 +129,8 @@ class ProveedorRepositorioTest extends AbstractRepositorioIntegrationTest {
     @Test
     @DisplayName("PR-05: buscarPorEstado filtra por coincidencia parcial case-insensitive en razón social y RUC")
     void buscarPorEstado_coincidenciaParcialCaseInsensitiveEnRazonSocialYRuc() {
-        String rucCentral = "20999888777";
-        String rucSur = "20111222333";
+        String rucCentral = generarRucValido();
+        String rucSur = generarRucValido();
 
         jdbcTemplate.update("""
             INSERT INTO proveedor (ruc, razon_social, activo)
@@ -146,7 +144,7 @@ class ProveedorRepositorioTest extends AbstractRepositorioIntegrationTest {
         assertEquals("DROGUERIA CENTRAL DEL PERU", porNombre.get(0).razonSocial());
 
         // Búsqueda por subcadena de RUC
-        List<Proveedor> porRuc = proveedorRepositorio.buscarPorEstado("999888", true);
+        List<Proveedor> porRuc = proveedorRepositorio.buscarPorEstado(rucCentral.substring(2, 10), true);
         assertEquals(1, porRuc.size());
         assertEquals(rucCentral, porRuc.get(0).ruc());
     }
@@ -254,7 +252,7 @@ class ProveedorRepositorioTest extends AbstractRepositorioIntegrationTest {
         String rucInicial = generarRucValido();
         Integer idProv = jdbcTemplate.queryForObject("""
             INSERT INTO proveedor (ruc, razon_social, telefono, correo, direccion, activo)
-            VALUES (?, 'Razon Inicial', '111', 'ini@prov.com', 'Dir Ini', true)
+            VALUES (?, 'Razon Inicial', '999111222', 'ini@prov.com', 'Dir Ini', true)
             RETURNING id_proveedor
             """, Integer.class, rucInicial);
 
@@ -301,7 +299,7 @@ class ProveedorRepositorioTest extends AbstractRepositorioIntegrationTest {
             """, Integer.class, rucB);
 
         // Intentar actualizar Prov B asignándole el RUC ya existente de Prov A
-        var formColision = new ProveedorFormulario(rucA, "Proveedor B Renombrado", "123", "b@b.com", "Dir B");
+        var formColision = new ProveedorFormulario(rucA, "Proveedor B Renombrado", "999333444", "b@b.com", "Dir B");
 
         assertThrows(DuplicateKeyException.class,
                 () -> proveedorRepositorio.actualizar(idB, formColision),

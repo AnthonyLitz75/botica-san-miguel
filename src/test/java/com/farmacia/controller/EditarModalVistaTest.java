@@ -94,7 +94,9 @@ class EditarModalVistaTest {
                 .andExpect(content().string(containsString("data-modo=\"editar\"")))
                 .andExpect(content().string(containsString("data-action=\"/medicamentos/1/editar\"")))
                 .andExpect(content().string(containsString("data-titulo=\"Editar Paracetamol\"")))
-                .andExpect(content().string(containsString("data-codigo=\"MED-001\"")));
+                .andExpect(content().string(containsString("data-codigo=\"MED-001\"")))
+                .andExpect(content().string(containsString("pattern=\"(?=.*\\p{L}).+\"")))
+                .andExpect(content().string(containsString("pattern=\"(?:\\s*|(?=.*(?:\\p{L}|%)).+)\"")));
     }
 
     @Test
@@ -257,7 +259,9 @@ class EditarModalVistaTest {
                 .andExpect(content().string(containsString("data-action=\"/usuarios/2/editar\"")))
                 .andExpect(content().string(containsString("data-titulo=\"Editar a Carlos Ramos\"")))
                 .andExpect(content().string(containsString("data-usuario=\"cramos\"")))
-                .andExpect(content().string(containsString("id=\"modal-contenedor-clave\"")));
+                .andExpect(content().string(containsString("id=\"modal-contenedor-clave\"")))
+                .andExpect(content().string(containsString("pattern=\".*\\p{L}.*\"")))
+                .andExpect(content().string(containsString("pattern=\"(?=.*[A-Za-z])[A-Za-z0-9._-]{4,50}\"")));
     }
 
     @Test

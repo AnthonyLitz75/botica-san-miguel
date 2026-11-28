@@ -3,6 +3,7 @@ package com.farmacia.model;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
+import java.util.UUID;
 
 /** Estado de la preparación: total = subtotal − descuentoTotal (spec 004). */
 public record PreparacionVentaVista(
@@ -10,9 +11,15 @@ public record PreparacionVentaVista(
         BigDecimal subtotal,
         BigDecimal descuentoTotal,
         BigDecimal total,
-        boolean puedeDeshacer) {
+        boolean puedeDeshacer,
+        UUID claveConfirmacion) {
     public PreparacionVentaVista {
         detalles = List.copyOf(detalles);
+    }
+
+    public PreparacionVentaVista(List<LineaPreparacionVentaVista> detalles, BigDecimal subtotal,
+            BigDecimal descuentoTotal, BigDecimal total, boolean puedeDeshacer) {
+        this(detalles, subtotal, descuentoTotal, total, puedeDeshacer, UUID.randomUUID());
     }
 
     /** Vista sin descuentos (compatibilidad con el contrato anterior a la spec 004). */

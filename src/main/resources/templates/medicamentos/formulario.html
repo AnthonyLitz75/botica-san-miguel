@@ -71,10 +71,12 @@
                             <label for="nombre" class="text-xs font-bold text-ink-2 mb-1.5 block">Nombre del medicamento <span class="text-rose">*</span></label>
                             <div class="inp" th:classappend="${#fields.hasErrors('nombre')} ? 'err' : ''">
                                 <input type="text" id="nombre" th:field="*{nombre}" maxlength="150" required
+                                    pattern="(?=.*\p{L}).+" title="El nombre debe incluir al menos una letra."
                                     class="w-full bg-transparent border-0 outline-none text-ink text-sm font-semibold"
                                     placeholder="Ej. Amoxicilina, Ibuprofeno, Loratadina..."
                                     th:attr="aria-invalid=${#fields.hasErrors('nombre')},aria-describedby=${#fields.hasErrors('nombre') ? 'error-nombre' : null}">
                             </div>
+                            <span class="text-xs text-ink-3 mt-1 block">Debe incluir letras; no puede contener solo números.</span>
                             <p class="help e error" id="error-nombre" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}"></p>
                         </div>
 
@@ -82,10 +84,12 @@
                             <label for="concentracion" class="text-xs font-bold text-ink-2 mb-1.5 block">Concentración (opcional)</label>
                             <div class="inp" th:classappend="${#fields.hasErrors('concentracion')} ? 'err' : ''">
                                 <input type="text" id="concentracion" th:field="*{concentracion}" maxlength="100"
+                                    pattern="(?:\s*|(?=.*(?:\p{L}|%)).+)" title="Incluye unidades (mg, ml, UI) o el símbolo de porcentaje."
                                     class="w-full bg-transparent border-0 outline-none text-ink text-sm"
-                                    placeholder="Ej. 500 mg, 100 mg/5 mL"
+                                    placeholder="Ej. 500 mg, 100 mg/5 mL, 0.9%"
                                     th:attr="aria-invalid=${#fields.hasErrors('concentracion')},aria-describedby=${#fields.hasErrors('concentracion') ? 'error-concentracion' : null}">
                             </div>
+                            <span class="text-xs text-ink-3 mt-1 block">Si la ingresas, incluye sus unidades (mg, ml, UI) o un porcentaje.</span>
                             <p class="help e error" id="error-concentracion" th:if="${#fields.hasErrors('concentracion')}" th:errors="*{concentracion}"></p>
                         </div>
 
@@ -93,10 +97,12 @@
                             <label for="presentacion" class="text-xs font-bold text-ink-2 mb-1.5 block">Presentación comercial <span class="text-rose">*</span></label>
                             <div class="inp" th:classappend="${#fields.hasErrors('presentacion')} ? 'err' : ''">
                                 <input type="text" id="presentacion" th:field="*{presentacion}" maxlength="100" required
+                                    pattern="(?=.*\p{L}).+" title="La presentación debe incluir al menos una letra."
                                     class="w-full bg-transparent border-0 outline-none text-ink text-sm"
                                     placeholder="Ej. Caja de 20 tabletas"
                                     th:attr="aria-invalid=${#fields.hasErrors('presentacion')},aria-describedby=${#fields.hasErrors('presentacion') ? 'error-presentacion' : null}">
                             </div>
+                            <span class="text-xs text-ink-3 mt-1 block">Describe el tipo de envase o contenido; no puede contener solo números.</span>
                             <p class="help e error" id="error-presentacion" th:if="${#fields.hasErrors('presentacion')}" th:errors="*{presentacion}"></p>
                         </div>
 

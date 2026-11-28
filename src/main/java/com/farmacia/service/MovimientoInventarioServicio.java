@@ -14,16 +14,22 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class MovimientoInventarioServicio {
 
         public static final int MOVIMIENTOS_POR_PAGINA = 25;
+
+        private record ReclamacionOperacion(Integer idMovimiento, boolean nueva) {}
 
         public record Kardex(
                 List<MovimientoInventario> filas,
@@ -42,15 +48,6 @@ public class MovimientoInventarioServicio {
                         MovimientoInventarioRepositorio repositorio,
                         LoteRepositorio loteRepositorio,
                         UsuarioRepositorio usuarioRepositorio,
-                        AuditoriaServicio auditoria) {
-                this(repositorio, loteRepositorio, usuarioRepositorio, null, Clock.system(com.farmacia.util.FormatoUltimoAcceso.ZONA_LIMA), auditoria);
-        }
-
-        @org.springframework.beans.factory.annotation.Autowired
-        public MovimientoInventarioServicio(
-                        MovimientoInventarioRepositorio repositorio,
-                        LoteRepositorio loteRepositorio,
-                        UsuarioRepositorio usuarioRepositorio,
                         MedicamentoRepositorio medicamentoRepositorio,
                         Clock clock,
                         AuditoriaServicio auditoria) {
@@ -58,7 +55,7 @@ public class MovimientoInventarioServicio {
                 this.repositorio = repositorio;
                 this.loteRepositorio = loteRepositorio;
                 this.usuarioRepositorio = usuarioRepositorio;
-                this.medicamentoRepositorio = medicamentoRepositorio;
+                this.medicamentoRepositorio = Objects.requireNonNull(medicamentoRepositorio, "medicamentoRepositorio");
                 this.clock = clock != null ? clock : Clock.system(com.farmacia.util.FormatoUltimoAcceso.ZONA_LIMA);
                 this.auditoria = auditoria;
         }
@@ -123,6 +120,9 @@ public class MovimientoInventarioServicio {
                 if (formulario == null) {
                         throw new IllegalArgumentException("El formulario es obligatorio");
                 }
+                if (formulario.claveOperacion() == null) {
+                        throw new IllegalArgumentException("La clave de la operación es obligatoria");
+                }
                 if (formulario.idMedicamento() == null) {
                         throw new IllegalArgumentException("Selecciona un medicamento");
                 }
@@ -132,9 +132,6 @@ public class MovimientoInventarioServicio {
                 }
                 if (formulario.fechaVencimiento() == null) {
                         throw new IllegalArgumentException("La fecha de vencimiento es obligatoria");
-                }
-                if (!formulario.fechaVencimiento().isAfter(LocalDate.now(clock))) {
-                        throw new IllegalArgumentException("La fecha de vencimiento debe ser posterior a hoy");
                 }
                 if (formulario.cantidad() == null || formulario.cantidad() <= 0) {
                         throw new IllegalArgumentException("La cantidad debe ser mayor que cero");
@@ -152,15 +149,40 @@ public class MovimientoInventarioServicio {
                         throw new AccessDeniedException("Usuario no autorizado");
                 }
 
-                if (medicamentoRepositorio != null) {
-                        var med = medicamentoRepositorio.buscarPorId(formulario.idMedicamento())
-                                        .orElseThrow(() -> new IllegalArgumentException("El medicamento seleccionado no existe"));
-                        if (!med.activo()) {
-                                throw new IllegalArgumentException("No se pueden registrar existencias de un medicamento inactivo");
-                        }
+                String numeroLote = formulario.numeroLote().strip();
+                String motivo = formulario.motivo().strip();
+                String huella = HuellaOperacionInventario.calcular(
+                                "EXISTENCIA_INICIAL",
+                                usuario.idUsuario(),
+                                null,
+                                motivo,
+                                List.of(
+                                                formulario.idMedicamento().toString(),
+                                                numeroLote,
+                                                formulario.fechaVencimiento().toString(),
+                                                formulario.cantidad().toString(),
+                                                Boolean.toString(Boolean.TRUE.equals(formulario.confirmarAcumulacion()))));
+                ReclamacionOperacion operacion = reclamarOperacionIdempotente(
+                                usuario.idUsuario(),
+                                null,
+                                "ENTRADA",
+                                motivo,
+                                formulario.claveOperacion(),
+                                huella);
+                if (!operacion.nueva()) {
+                        return operacion.idMovimiento();
                 }
 
-                String numeroLote = formulario.numeroLote().strip();
+                if (!formulario.fechaVencimiento().isAfter(LocalDate.now(clock))) {
+                        throw new IllegalArgumentException("La fecha de vencimiento debe ser posterior a hoy");
+                }
+
+                var med = medicamentoRepositorio.buscarPorId(formulario.idMedicamento())
+                                .orElseThrow(() -> new IllegalArgumentException("El medicamento seleccionado no existe"));
+                if (!med.activo()) {
+                        throw new IllegalArgumentException("No se pueden registrar existencias de un medicamento inactivo");
+                }
+
                 var loteExistenteOpt = loteRepositorio.buscarPorMedicamentoYNumero(formulario.idMedicamento(), numeroLote);
                 if (loteExistenteOpt.isPresent()) {
                         var loteExistente = loteExistenteOpt.get();
@@ -178,13 +200,11 @@ public class MovimientoInventarioServicio {
                                 formulario.fechaVencimiento(),
                                 formulario.cantidad());
 
-                String motivo = formulario.motivo().strip();
-                Integer idMovimiento = repositorio.registrarEntradaInicial(usuario.idUsuario(), motivo);
-                repositorio.registrarDetalle(idMovimiento, idLote, formulario.cantidad());
+                repositorio.registrarDetalle(operacion.idMovimiento(), idLote, formulario.cantidad());
 
                 auditoria.registrarCambio(AccionAuditoria.EXISTENCIA_INICIAL, "LOTE", idLote,
-                                "movimiento: " + idMovimiento + "; cantidad: " + formulario.cantidad() + "; motivo: " + motivo);
-                return idMovimiento;
+                                "movimiento: " + operacion.idMovimiento() + "; cantidad: " + formulario.cantidad() + "; motivo: " + motivo);
+                return operacion.idMovimiento();
         }
 
         @Transactional
@@ -193,6 +213,15 @@ public class MovimientoInventarioServicio {
                         String nombreUsuario,
                         SalidaInventarioFormulario formulario) {
 
+                if (formulario == null) {
+                        throw new IllegalArgumentException("El formulario es obligatorio");
+                }
+                if (formulario.claveOperacion() == null) {
+                        throw new IllegalArgumentException("La clave de la operación es obligatoria");
+                }
+                if (idLote == null) {
+                        throw new IllegalArgumentException("El lote es obligatorio");
+                }
                 if (formulario.cantidad() == null || formulario.cantidad() <= 0) {
                         throw new IllegalArgumentException(
                                         "La cantidad debe ser mayor que cero");
@@ -215,6 +244,24 @@ public class MovimientoInventarioServicio {
                         throw new AccessDeniedException("Usuario no autorizado");
                 }
 
+                String motivo = formulario.motivo().strip();
+                String huella = HuellaOperacionInventario.calcular(
+                                "SALIDA",
+                                usuario.idUsuario(),
+                                null,
+                                motivo,
+                                List.of("LOTE", idLote.toString(), formulario.cantidad().toString()));
+                ReclamacionOperacion operacion = reclamarOperacionIdempotente(
+                                usuario.idUsuario(),
+                                null,
+                                "SALIDA",
+                                motivo,
+                                formulario.claveOperacion(),
+                                huella);
+                if (!operacion.nueva()) {
+                        return operacion.idMovimiento();
+                }
+
                 loteRepositorio.buscarPorId(idLote)
                                 .orElseThrow(() -> new IllegalArgumentException(
                                                 "Lote no encontrado"));
@@ -227,15 +274,40 @@ public class MovimientoInventarioServicio {
                                         "No hay existencias suficientes para registrar la salida");
                 }
 
-                Integer idMovimiento = repositorio.registrarSalida(
-                                usuario.idUsuario(), formulario.motivo().strip());
-
                 repositorio.registrarDetalle(
-                                idMovimiento, idLote, formulario.cantidad());
+                                operacion.idMovimiento(), idLote, formulario.cantidad());
 
                 auditoria.registrarCambio(AccionAuditoria.SALIDA, "LOTE", idLote,
-                                "movimiento: " + idMovimiento + "; cantidad: " + formulario.cantidad()
+                                "movimiento: " + operacion.idMovimiento() + "; cantidad: " + formulario.cantidad()
                                                 + "; motivo: " + formulario.motivo().strip());
-                return idMovimiento;
+                return operacion.idMovimiento();
+        }
+
+        private ReclamacionOperacion reclamarOperacionIdempotente(
+                        Integer idUsuario,
+                        Integer idOrden,
+                        String tipo,
+                        String motivo,
+                        UUID claveOperacion,
+                        String huella) {
+                Optional<Integer> idNuevo = repositorio.registrarOperacionIdempotente(
+                                idUsuario, idOrden, tipo, motivo, claveOperacion, huella);
+                if (idNuevo.isPresent()) {
+                        return new ReclamacionOperacion(idNuevo.get(), true);
+                }
+
+                var existente = repositorio.buscarPorClaveOperacion(claveOperacion)
+                                .orElseThrow(() -> new IllegalStateException(
+                                                "No se pudo recuperar la operación idempotente reclamada"));
+                if (!Objects.equals(existente.idUsuario(), idUsuario)
+                                || !Objects.equals(existente.idOrden(), idOrden)
+                                || !Objects.equals(existente.tipo(), tipo)
+                                || !Objects.equals(existente.motivo(), motivo)
+                                || !Objects.equals(existente.huella(), huella)) {
+                        throw new ResponseStatusException(
+                                        HttpStatus.CONFLICT,
+                                        "La clave de operación ya fue utilizada con otros datos");
+                }
+                return new ReclamacionOperacion(existente.idMovimiento(), false);
         }
 }

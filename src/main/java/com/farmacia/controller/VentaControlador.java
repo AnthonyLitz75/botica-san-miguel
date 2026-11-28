@@ -35,8 +35,9 @@ public class VentaControlador {
             @Valid @RequestBody VentaConfirmacionFormulario formulario) {
         String usuario = autenticacion.getName();
         var preparacion = preparacionServicio.obtener(usuario);
-        var resultado = ventaServicio.confirmar(usuario, formulario.idCliente(), formulario.metodoPago(), preparacion.detalles());
-        preparacionServicio.limpiar(usuario);
+        var resultado = ventaServicio.confirmar(usuario, formulario.idCliente(), formulario.metodoPago(),
+                formulario.claveConfirmacion(), preparacion.claveConfirmacion(), preparacion.detalles());
+        preparacionServicio.limpiarTrasConfirmar(usuario, formulario.claveConfirmacion());
         return resultado;
     }
 }

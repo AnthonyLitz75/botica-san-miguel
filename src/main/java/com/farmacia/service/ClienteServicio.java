@@ -1,13 +1,17 @@
 package com.farmacia.service;
 
 import com.farmacia.dto.ClienteFormulario;
+import com.farmacia.exception.ValidacionClienteException;
 import com.farmacia.exception.ValidacionContactoException;
 import com.farmacia.model.Cliente;
 import com.farmacia.model.ClienteResumenVista;
 import com.farmacia.repository.ClienteRepositorio;
 import com.farmacia.util.NormalizadorContacto;
+import com.farmacia.util.ValidadorRucPeruano;
+import com.farmacia.util.ValidadorTelefonoPeruano;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -18,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ClienteServicio {
     private static final String ENTIDAD = "CLIENTE";
+    private static final Pattern CONTIENE_LETRA = Pattern.compile(".*\\p{L}.*", Pattern.DOTALL);
     private final ClienteRepositorio repositorio;
     private final AuditoriaServicio auditoria;
     private final int umbralClienteFrecuente;
@@ -138,10 +143,19 @@ public class ClienteServicio {
         if (formulario == null) {
             throw new IllegalArgumentException("Los datos del cliente son obligatorios");
         }
+        String nombreCompleto = limpiarObligatorio(formulario.nombreCompleto());
+        if (!CONTIENE_LETRA.matcher(nombreCompleto).matches()) {
+            throw new ValidacionClienteException("nombreCompleto",
+                    "El nombre debe contener al menos una letra");
+        }
+        if (!ValidadorTelefonoPeruano.esValido(formulario.telefono())) {
+            throw new ValidacionClienteException("telefono",
+                    "El teléfono debe tener 8 o 9 dígitos nacionales y puede incluir el prefijo +51");
+        }
         return new ClienteFormulario(
                 limpiarObligatorio(formulario.tipoDocumento()).toUpperCase(),
                 limpiarObligatorio(formulario.numeroDocumento()),
-                limpiarObligatorio(formulario.nombreCompleto()),
+                nombreCompleto,
                 NormalizadorContacto.normalizarTelefono(formulario.telefono()),
                 NormalizadorContacto.normalizarCorreo(formulario.correo()));
     }
@@ -157,11 +171,14 @@ public class ClienteServicio {
     private void validarDocumento(ClienteFormulario formulario) {
         boolean documentoValido = switch (formulario.tipoDocumento()) {
             case "DNI" -> formulario.numeroDocumento().matches("[0-9]{8}");
-            case "RUC" -> formulario.numeroDocumento().matches("[0-9]{11}");
+            case "RUC" -> ValidadorRucPeruano.esValido(formulario.numeroDocumento());
             default -> false;
         };
         if (!documentoValido) {
-            throw new IllegalArgumentException("El DNI debe tener 8 dígitos y el RUC 11 dígitos");
+            String mensaje = "RUC".equals(formulario.tipoDocumento())
+                    ? "El RUC debe tener 11 dígitos, prefijo tributario y dígito de control válidos"
+                    : "El DNI debe contener exactamente 8 dígitos";
+            throw new ValidacionClienteException("numeroDocumento", mensaje);
         }
     }
 }

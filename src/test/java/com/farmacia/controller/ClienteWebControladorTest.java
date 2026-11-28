@@ -2,6 +2,7 @@ package com.farmacia.controller;
 
 import com.farmacia.config.SeguridadConfiguracion;
 import com.farmacia.dto.ClienteFormulario;
+import com.farmacia.exception.ValidacionClienteException;
 import com.farmacia.model.Cliente;
 import com.farmacia.model.ClienteResumenVista;
 import com.farmacia.service.ClienteServicio;
@@ -197,6 +198,42 @@ class ClienteWebControladorTest {
                 .andExpect(model().attribute("idCliente", org.hamcrest.Matchers.nullValue()));
 
         verify(servicio).guardar(any());
+    }
+
+    @Test
+    @DisplayName("Rechaza en el servidor nombres compuestos solo por números")
+    void guardar_conNombreNumerico_rechazaCampoAntesDelServicio() throws Exception {
+        mvc.perform(post("/clientes")
+                        .with(user("vendedor1").roles("VENDEDOR"))
+                        .with(csrf())
+                        .param("tipoDocumento", "DNI")
+                        .param("numeroDocumento", "12345678")
+                        .param("nombreCompleto", "2323123"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("clientes/formulario"))
+                .andExpect(model().attributeHasFieldErrors("formulario", "nombreCompleto"));
+
+        verify(servicio, never()).guardar(any(ClienteFormulario.class));
+    }
+
+    @Test
+    @DisplayName("Devuelve al modal el error de teléfono en el campo correcto")
+    void guardar_conTelefonoInvalidoAjax_retornaErrorDeCampo() throws Exception {
+        when(servicio.guardar(any())).thenThrow(new ValidacionClienteException(
+                "telefono", "El teléfono debe tener 8 o 9 dígitos nacionales y puede incluir el prefijo +51"));
+
+        mvc.perform(post("/clientes")
+                        .with(user("vendedor1").roles("VENDEDOR"))
+                        .with(csrf())
+                        .header("X-Requested-With", "XMLHttpRequest")
+                        .param("tipoDocumento", "DNI")
+                        .param("numeroDocumento", "12345678")
+                        .param("nombreCompleto", "Ana Pérez")
+                        .param("telefono", "1234567890123"))
+                .andExpect(status().isBadRequest())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath(
+                        "$.errores.telefono").value(
+                                "El teléfono debe tener 8 o 9 dígitos nacionales y puede incluir el prefijo +51"));
     }
 
     @Test

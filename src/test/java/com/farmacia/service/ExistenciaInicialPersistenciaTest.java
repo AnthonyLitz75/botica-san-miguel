@@ -16,6 +16,11 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import org.springframework.web.server.ResponseStatusException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -76,11 +81,14 @@ class ExistenciaInicialPersistenciaTest {
                 vencimiento,
                 20,
                 "Existencias iniciales",
-                false);
+                false,
+                UUID.randomUUID());
 
         Integer idMovimiento = servicio.registrarExistenciaInicial(datos.nombreUsuario(), form);
+        Integer idReintento = servicio.registrarExistenciaInicial(datos.nombreUsuario(), form);
         assertNotNull(idMovimiento);
         assertTrue(idMovimiento > 0);
+        assertEquals(idMovimiento, idReintento);
 
         // 1. Verificar lote creado con stock 20
         Integer stock = jdbcTemplate.queryForObject(
@@ -105,6 +113,82 @@ class ExistenciaInicialPersistenciaTest {
     }
 
     @Test
+    @DisplayName("Reintento concurrente de existencia inicial con la misma clave aplica una sola carga")
+    void existenciaInicialConcurrenteMismaClave_creaUnSoloMovimientoYStock() throws Exception {
+        var datos = prepararDatos("E4");
+        LocalDate vencimiento = LocalDate.now().plusMonths(6);
+        var form = new ExistenciaInicialFormulario(
+                datos.idMedicamento(), "LOTE-INI-CONC", vencimiento, 20,
+                "Existencias iniciales", false, UUID.randomUUID());
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        CountDownLatch inicio = new CountDownLatch(1);
+
+        try {
+            var primero = executor.submit(() -> {
+                inicio.await();
+                return servicio.registrarExistenciaInicial(datos.nombreUsuario(), form);
+            });
+            var segundo = executor.submit(() -> {
+                inicio.await();
+                return servicio.registrarExistenciaInicial(datos.nombreUsuario(), form);
+            });
+
+            inicio.countDown();
+            assertEquals(primero.get(15, TimeUnit.SECONDS), segundo.get(15, TimeUnit.SECONDS));
+        } finally {
+            executor.shutdownNow();
+        }
+
+        assertEquals(20, jdbcTemplate.queryForObject(
+                "SELECT stock_actual FROM lote WHERE id_medicamento = ? AND numero_lote = ?",
+                Integer.class, datos.idMedicamento(), "LOTE-INI-CONC"));
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM movimiento_inventario WHERE clave_operacion = ?",
+                Integer.class, form.claveOperacion()));
+        assertEquals(1, jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*) FROM detalle_movimiento d
+                JOIN movimiento_inventario m ON m.id_movimiento = d.id_movimiento
+                WHERE m.clave_operacion = ?
+                """, Integer.class, form.claveOperacion()));
+    }
+
+    @Test
+    @DisplayName("Reutilizar clave de existencia inicial con otra cantidad retorna HTTP 409")
+    void claveReutilizadaConCantidadDistinta_retornaConflicto() {
+        var datos = prepararDatos("E5");
+        LocalDate vencimiento = LocalDate.now().plusMonths(6);
+        UUID clave = UUID.randomUUID();
+
+        servicio.registrarExistenciaInicial(datos.nombreUsuario(),
+                new ExistenciaInicialFormulario(
+                        datos.idMedicamento(), "LOTE-INI-CONFLICTO", vencimiento, 20,
+                        "Existencias iniciales", false, clave));
+
+        assertEquals(409, assertThrows(ResponseStatusException.class,
+                () -> servicio.registrarExistenciaInicial(datos.nombreUsuario(),
+                        new ExistenciaInicialFormulario(
+                                datos.idMedicamento(), "LOTE-INI-CONFLICTO", vencimiento, 15,
+                                "Existencias iniciales", false, clave)))
+                .getStatusCode().value());
+        assertEquals(409, assertThrows(ResponseStatusException.class,
+                () -> servicio.registrarExistenciaInicial(datos.nombreUsuario(),
+                        new ExistenciaInicialFormulario(
+                                datos.idMedicamento(), "LOTE-INI-CONFLICTO", vencimiento, 20,
+                                "Motivo diferente", false, clave)))
+                .getStatusCode().value());
+        assertEquals(409, assertThrows(ResponseStatusException.class,
+                () -> servicio.registrarExistenciaInicial(datos.nombreUsuario(),
+                        new ExistenciaInicialFormulario(
+                                datos.idMedicamento(), "LOTE-INI-OTRO", vencimiento, 20,
+                                "Existencias iniciales", false, clave)))
+                .getStatusCode().value());
+        assertEquals(20, jdbcTemplate.queryForObject(
+                "SELECT stock_actual FROM lote WHERE id_medicamento = ? AND numero_lote = ?",
+                Integer.class, datos.idMedicamento(), "LOTE-INI-CONFLICTO"));
+    }
+
+    @Test
     @DisplayName("CA-1.2: Lote existente con misma fecha y confirmarAcumulacion=true incrementa existencias")
     void registrarExistenciaInicial_loteExistenteConConfirmacion_acumulaStock() {
         var datos = prepararDatos("E2");
@@ -112,11 +196,11 @@ class ExistenciaInicialPersistenciaTest {
         String numLote = "LOTE-ACUM-01";
 
         // Carga 1: 20 unidades
-        var form1 = new ExistenciaInicialFormulario(datos.idMedicamento(), numLote, vencimiento, 20, "Carga 1", false);
+        var form1 = new ExistenciaInicialFormulario(datos.idMedicamento(), numLote, vencimiento, 20, "Carga 1", false, UUID.randomUUID());
         servicio.registrarExistenciaInicial(datos.nombreUsuario(), form1);
 
         // Carga 2: 15 unidades confirmando acumulación
-        var form2 = new ExistenciaInicialFormulario(datos.idMedicamento(), numLote, vencimiento, 15, "Carga complementaria", true);
+        var form2 = new ExistenciaInicialFormulario(datos.idMedicamento(), numLote, vencimiento, 15, "Carga complementaria", true, UUID.randomUUID());
         Integer idMov2 = servicio.registrarExistenciaInicial(datos.nombreUsuario(), form2);
         assertNotNull(idMov2);
 
@@ -156,7 +240,7 @@ class ExistenciaInicialPersistenciaTest {
                 FOR EACH ROW EXECUTE FUNCTION fn_test_error_detalle();
                 """);
 
-        var form = new ExistenciaInicialFormulario(datos.idMedicamento(), numLote, vencimiento, 9999, "Fallo forzado", false);
+        var form = new ExistenciaInicialFormulario(datos.idMedicamento(), numLote, vencimiento, 9999, "Fallo forzado", false, UUID.randomUUID());
 
         assertThrows(DataAccessException.class, () ->
                 servicio.registrarExistenciaInicial(datos.nombreUsuario(), form));
@@ -171,5 +255,9 @@ class ExistenciaInicialPersistenciaTest {
                 "SELECT COUNT(*) FROM movimiento_inventario WHERE id_usuario = ?",
                 Integer.class, datos.idUsuario());
         assertEquals(0, countMov, "EVIDENCIA ROLLBACK: No debe quedar cabecera de movimiento huérfana");
+        assertEquals(0, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM movimiento_inventario WHERE clave_operacion = ?",
+                Integer.class, form.claveOperacion()),
+                "EVIDENCIA ROLLBACK: La clave idempotente debe liberarse");
     }
 }

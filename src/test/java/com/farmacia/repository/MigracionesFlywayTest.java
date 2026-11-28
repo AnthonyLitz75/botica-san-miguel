@@ -1,10 +1,12 @@
 package com.farmacia.repository;
 
 import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.FlywayException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -179,8 +181,8 @@ class MigracionesFlywayTest extends AbstractRepositorioIntegrationTest {
                     "('DNI', '88880002', 'Cliente Reciente', '958145341', 'juan@gmail.com')");
 
             jdbcTemplate.update("INSERT INTO " + esquema + ".proveedor (ruc, razon_social, telefono, correo) VALUES " +
-                    "('20111111111', 'Proveedor A', '(01) 456-7890', 'VENTAS@PROV.PE '), " +
-                    "('20111111112', 'Proveedor B', '014567890', 'ventas@prov.pe')");
+                    "('20100070970', 'Proveedor A', '(01) 456-7890', 'VENTAS@PROV.PE '), " +
+                    "('20123456786', 'Proveedor B', '014567890', 'ventas@prov.pe')");
 
             // Ahora aplicar V8
             Flyway flywayV8 = Flyway.configure()
@@ -215,9 +217,55 @@ class MigracionesFlywayTest extends AbstractRepositorioIntegrationTest {
         }
     }
 
+    @Test
+    @DisplayName("V11 aborta sin modificar filas históricas con RUC inválido")
+    void migracionV11ReportaRucHistoricoInvalidoSinModificarlo() {
+        String esquema = "test_v11_" + UUID.randomUUID().toString().replace("-", "");
+        Flyway flywayV10 = Flyway.configure()
+                .dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
+                .schemas(esquema)
+                .locations("classpath:db/migration")
+                .target("10")
+                .cleanDisabled(false)
+                .load();
+
+        try {
+            flywayV10.migrate();
+            Integer idProveedor = jdbcTemplate.queryForObject("""
+                    INSERT INTO %s.proveedor(ruc, razon_social)
+                    VALUES ('20100070971', 'Proveedor histórico')
+                    RETURNING id_proveedor
+                    """.formatted(esquema), Integer.class);
+
+            Flyway flywayCompleto = Flyway.configure()
+                    .dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
+                    .schemas(esquema)
+                    .locations("classpath:db/migration")
+                    .cleanDisabled(false)
+                    .load();
+            FlywayException error = assertThrows(FlywayException.class, flywayCompleto::migrate);
+
+            assertTrue(mensajeCompleto(error).contains("proveedor.id_proveedor=" + idProveedor),
+                    mensajeCompleto(error));
+            assertEquals("20100070971", jdbcTemplate.queryForObject(
+                    "SELECT ruc FROM " + esquema + ".proveedor WHERE id_proveedor = ?",
+                    String.class, idProveedor));
+        } finally {
+            jdbcTemplate.execute("DROP SCHEMA IF EXISTS " + esquema + " CASCADE");
+        }
+    }
+
     private int contar(String esquema, String tabla) {
         // Identificadores constantes de esta prueba (no provienen del usuario).
         return jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM " + esquema + "." + tabla, Integer.class);
+    }
+
+    private static String mensajeCompleto(Throwable error) {
+        StringBuilder texto = new StringBuilder();
+        for (Throwable actual = error; actual != null; actual = actual.getCause()) {
+            texto.append(actual.getMessage()).append(" | ");
+        }
+        return texto.toString();
     }
 }

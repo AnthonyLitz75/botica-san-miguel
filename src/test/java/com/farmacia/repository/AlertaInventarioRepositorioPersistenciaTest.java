@@ -3,6 +3,7 @@ package com.farmacia.repository;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.farmacia.support.RucDePrueba;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -23,7 +24,7 @@ class AlertaInventarioRepositorioPersistenciaTest extends AbstractRepositorioInt
                 INSERT INTO usuario(nombre,nombre_usuario,clave_hash,rol)
                 VALUES ('Prueba alertas', ?, 'x', 'COMPRAS') RETURNING id_usuario
                 """, Integer.class, "alertas-" + sufijo);
-        String ruc = "20" + String.format("%09d", Math.abs(System.nanoTime() % 1_000_000_000L));
+        String ruc = RucDePrueba.generar();
         int proveedor = jdbc.queryForObject("""
                 INSERT INTO proveedor(ruc,razon_social) VALUES (?, 'Proveedor alertas') RETURNING id_proveedor
                 """, Integer.class, ruc);

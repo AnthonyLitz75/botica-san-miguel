@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
@@ -42,8 +43,9 @@ class OrdenCompraRecepcionControladorTest {
         var auth = UsernamePasswordAuthenticationToken.authenticated("almacen", null, List.of());
         var flash = new RedirectAttributesModelMap();
 
-        String destino = controlador.registrarRecepcion(4, new RecepcionOrdenFormulario(List.of(), null),
-                new org.springframework.validation.BeanPropertyBindingResult(new RecepcionOrdenFormulario(List.of(), null), "formulario"),
+        var formulario = new RecepcionOrdenFormulario(List.of(), null, UUID.randomUUID());
+        String destino = controlador.registrarRecepcion(4, formulario,
+                new org.springframework.validation.BeanPropertyBindingResult(formulario, "formulario"),
                 auth, flash);
 
         assertEquals("redirect:/ordenes-compra/4", destino);

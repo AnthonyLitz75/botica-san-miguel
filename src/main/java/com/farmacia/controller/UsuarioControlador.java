@@ -47,34 +47,11 @@ public class UsuarioControlador {
     public String listar(@RequestParam(name = "pagina", defaultValue = "1") int pagina,
                          Model model, Authentication autenticacion) {
         String usuario = autenticacion != null ? autenticacion.getName() : null;
-        UsuarioServicio.UsuariosPaginados paginados = null;
-        try {
-            paginados = servicio.listarParaListado(usuario, pagina);
-        } catch (Exception ignored) {
-            // fallback si no está configurado
-        }
-
-        if (paginados == null) {
-            List<UsuarioListadoVista> listaVista = servicio.listarParaListado(usuario);
-            if (listaVista != null && !listaVista.isEmpty()) {
-                paginados = new UsuarioServicio.UsuariosPaginados(listaVista, listaVista.size(), 1, 1);
-            }
-        }
-
-        List<UsuarioListadoVista> usuarios = paginados != null ? paginados.filas() : List.of();
-        int total = paginados != null ? paginados.total() : 0;
-        int pagActual = paginados != null ? paginados.pagina() : 1;
-        int paginas = paginados != null ? paginados.paginas() : 1;
-
-        if (usuarios.isEmpty()) {
-            List<Usuario> lista = servicio.listar(usuario);
-            if (lista != null && !lista.isEmpty()) {
-                usuarios = lista.stream()
-                        .map(u -> new UsuarioListadoVista(u.idUsuario(), u.nombre(), u.nombreUsuario(), u.rol(), u.activo(), null))
-                        .toList();
-                total = usuarios.size();
-            }
-        }
+        UsuarioServicio.UsuariosPaginados paginados = servicio.listarParaListado(usuario, pagina);
+        List<UsuarioListadoVista> usuarios = paginados.filas();
+        int total = paginados.total();
+        int pagActual = paginados.pagina();
+        int paginas = paginados.paginas();
 
         model.addAttribute("usuarios", usuarios);
         model.addAttribute("total", total);

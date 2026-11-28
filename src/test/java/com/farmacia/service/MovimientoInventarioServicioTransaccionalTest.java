@@ -1,6 +1,7 @@
 package com.farmacia.service;
 
 import com.farmacia.dto.SalidaInventarioFormulario;
+import com.farmacia.dto.ExistenciaInicialFormulario;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -9,6 +10,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.web.server.ResponseStatusException;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -50,14 +52,18 @@ class MovimientoInventarioServicioTransaccionalTest {
     @DisplayName("Escenario 1: Salida válida persiste cabecera, detalle y descuenta stock en PostgreSQL")
     void salidaValidaPersisteEnPostgresqlYActualizaStock() {
         var datos = prepararDatosPrueba("E1", 30);
+        var formulario = new SalidaInventarioFormulario(
+                8, "Ajuste por merma controlada", UUID.randomUUID());
 
         Integer idMovimiento = servicio.registrarSalida(
                 datos.idLote(),
                 datos.nombreUsuario(),
-                new SalidaInventarioFormulario(8, "Ajuste por merma controlada"));
+                formulario);
+        Integer idReintento = servicio.registrarSalida(datos.idLote(), datos.nombreUsuario(), formulario);
 
         assertNotNull(idMovimiento, "El servicio debe retornar el identificador del movimiento generado");
         assertTrue(idMovimiento > 0, "El ID del movimiento debe ser un entero positivo");
+        assertEquals(idMovimiento, idReintento, "El reintento debe retornar el movimiento original");
 
         // 1. Verificar descuento real en tabla lote
         Integer stockActual = jdbcTemplate.queryForObject(
@@ -70,12 +76,76 @@ class MovimientoInventarioServicioTransaccionalTest {
                 "SELECT COUNT(*) FROM movimiento_inventario WHERE id_movimiento = ? AND id_usuario = ? AND tipo = 'SALIDA'",
                 Integer.class, idMovimiento, datos.idUsuario());
         assertEquals(1, cabeceras, "Debe existir exactamente una cabecera de movimiento registrada");
+        Integer detalles = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM detalle_movimiento WHERE id_movimiento = ?",
+                Integer.class, idMovimiento);
+        assertEquals(1, detalles, "El reintento no debe duplicar el detalle");
 
         // 3. Verificar inserción en detalle_movimiento
         Integer cantidadDetalle = jdbcTemplate.queryForObject(
                 "SELECT cantidad FROM detalle_movimiento WHERE id_movimiento = ? AND id_lote = ?",
                 Integer.class, idMovimiento, datos.idLote());
         assertEquals(8, cantidadDetalle, "La cantidad registrada en el detalle debe ser 8");
+    }
+
+    @Test
+    @DisplayName("Reutilizar clave de salida con otro payload retorna HTTP 409 y no altera stock")
+    void claveReutilizadaConPayloadDistinto_retornaConflicto() {
+        var datos = prepararDatosPrueba("E1C", 30);
+        Integer otroLote = jdbcTemplate.queryForObject("""
+                INSERT INTO lote (id_medicamento, numero_lote, fecha_vencimiento, stock_actual)
+                VALUES (?, 'LT-ALTERNATIVO', ?, 10)
+                RETURNING id_lote
+                """, Integer.class, datos.idMedicamento(), LocalDate.now().plusMonths(6));
+        UUID clave = UUID.randomUUID();
+
+        servicio.registrarSalida(datos.idLote(), datos.nombreUsuario(),
+                new SalidaInventarioFormulario(8, "Ajuste controlado", clave));
+
+        assertEquals(409, assertThrows(ResponseStatusException.class,
+                () -> servicio.registrarSalida(datos.idLote(), datos.nombreUsuario(),
+                        new SalidaInventarioFormulario(7, "Ajuste controlado", clave)))
+                .getStatusCode().value());
+        assertEquals(409, assertThrows(ResponseStatusException.class,
+                () -> servicio.registrarSalida(datos.idLote(), datos.nombreUsuario(),
+                        new SalidaInventarioFormulario(8, "Motivo diferente", clave)))
+                .getStatusCode().value());
+        assertEquals(409, assertThrows(ResponseStatusException.class,
+                () -> servicio.registrarSalida(otroLote, datos.nombreUsuario(),
+                        new SalidaInventarioFormulario(8, "Ajuste controlado", clave)))
+                .getStatusCode().value());
+        Integer stock = jdbcTemplate.queryForObject(
+                "SELECT stock_actual FROM lote WHERE id_lote = ?",
+                Integer.class, datos.idLote());
+        assertEquals(22, stock);
+        assertEquals(10, jdbcTemplate.queryForObject(
+                "SELECT stock_actual FROM lote WHERE id_lote = ?", Integer.class, otroLote));
+    }
+
+    @Test
+    @DisplayName("Reutilizar clave entre usuarios u operaciones distintas retorna HTTP 409")
+    void claveReutilizadaConOtroUsuarioOTipo_retornaConflicto() {
+        var datos = prepararDatosPrueba("E1U", 30);
+        String otroUsuario = "almacen_otro_" + UUID.randomUUID().toString().substring(0, 8);
+        jdbcTemplate.update("""
+                INSERT INTO usuario (nombre, nombre_usuario, clave_hash, rol, activo)
+                VALUES ('Almacenero alterno', ?, 'hash', 'ALMACENERO', true)
+                """, otroUsuario);
+        UUID clave = UUID.randomUUID();
+        var salida = new SalidaInventarioFormulario(8, "Ajuste controlado", clave);
+        servicio.registrarSalida(datos.idLote(), datos.nombreUsuario(), salida);
+
+        assertThrows(ResponseStatusException.class,
+                () -> servicio.registrarSalida(datos.idLote(), otroUsuario, salida));
+        assertThrows(ResponseStatusException.class,
+                () -> servicio.registrarExistenciaInicial(datos.nombreUsuario(),
+                        new ExistenciaInicialFormulario(
+                                datos.idMedicamento(), "LOTE-OTRO-TIPO", LocalDate.now().plusMonths(6),
+                                5, "Existencia inicial", false, clave)));
+
+        assertEquals(22, jdbcTemplate.queryForObject(
+                "SELECT stock_actual FROM lote WHERE id_lote = ?",
+                Integer.class, datos.idLote()));
     }
 
     // -------------------------------------------------------------------------
@@ -90,7 +160,7 @@ class MovimientoInventarioServicioTransaccionalTest {
                 servicio.registrarSalida(
                         datos.idLote(),
                         datos.nombreUsuario(),
-                        new SalidaInventarioFormulario(15, "Intento de sobre-salida")));
+                        new SalidaInventarioFormulario(15, "Intento de sobre-salida", UUID.randomUUID())));
 
         assertEquals("No hay existencias suficientes para registrar la salida", excepcion.getMessage());
 
@@ -120,6 +190,8 @@ class MovimientoInventarioServicioTransaccionalTest {
     @DisplayName("Escenarios 3 y 4: Fallo provocado en detalle revierte atómicamente stock y cabecera")
     void falloEnDetalleProvocaRollbackTotalDeStockYCabecera() {
         var datos = prepararDatosPrueba("E3_ROLLBACK", 25);
+        var formulario = new SalidaInventarioFormulario(
+                7, "Salida con fallo de detalle", UUID.randomUUID());
 
         try {
             // Instalar trigger temporal que falla deliberadamente en la inserción de detalle_movimiento
@@ -138,13 +210,13 @@ class MovimientoInventarioServicioTransaccionalTest {
 
             // Invocar el servicio a través del proxy de Spring Boot (@Transactional)
             // Paso 1 (loteRepositorio.descontarStock) -> Ejecuta UPDATE en PostgreSQL
-            // Paso 2 (repositorio.registrarSalida)   -> Ejecuta INSERT en movimiento_inventario
+            // Paso 2 (reclamo idempotente)           -> Ejecuta INSERT en movimiento_inventario
             // Paso 3 (repositorio.registrarDetalle)  -> Dispara el trigger de PostgreSQL y falla
             assertThrows(DataAccessException.class, () ->
                     servicio.registrarSalida(
                             datos.idLote(),
                             datos.nombreUsuario(),
-                            new SalidaInventarioFormulario(7, "Salida con fallo de detalle")));
+                            formulario));
 
         } finally {
             // Limpieza inmediata del trigger para auditar la base de datos sin interferencias
@@ -169,6 +241,10 @@ class MovimientoInventarioServicioTransaccionalTest {
                 Integer.class, datos.idUsuario());
         assertEquals(0, cabeceras,
                 "EVIDENCIA ROLLBACK: La cabecera insertada en el paso 2 debe haber sido eliminada por el rollback");
+        Integer claves = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM movimiento_inventario WHERE clave_operacion = ?",
+                Integer.class, formulario.claveOperacion());
+        assertEquals(0, claves, "EVIDENCIA ROLLBACK: La clave no debe quedar reclamada");
 
         // 3. EVIDENCIA DE AUSENCIA DE DETALLE: No deben existir filas parciales ni huérfanas
         Integer detalles = jdbcTemplate.queryForObject(
@@ -188,9 +264,9 @@ class MovimientoInventarioServicioTransaccionalTest {
         var datosB = prepararDatosPrueba("E5_B", 50);
 
         Integer idMovA = servicio.registrarSalida(datosA.idLote(), datosA.nombreUsuario(),
-                new SalidaInventarioFormulario(10, "Salida lote A"));
+                new SalidaInventarioFormulario(10, "Salida lote A", UUID.randomUUID()));
         Integer idMovB = servicio.registrarSalida(datosB.idLote(), datosB.nombreUsuario(),
-                new SalidaInventarioFormulario(20, "Salida lote B"));
+                new SalidaInventarioFormulario(20, "Salida lote B", UUID.randomUUID()));
 
         assertNotNull(idMovA);
         assertNotNull(idMovB);
@@ -220,7 +296,7 @@ class MovimientoInventarioServicioTransaccionalTest {
         Integer idMov = servicio.registrarSalida(
                 datos.idLote(),
                 datos.nombreUsuario(),
-                new SalidaInventarioFormulario(5, "Baja por vencimiento"));
+                new SalidaInventarioFormulario(5, "Baja por vencimiento", UUID.randomUUID()));
 
         assertNotNull(idMov);
         Integer stockFinal = jdbcTemplate.queryForObject(
@@ -245,13 +321,13 @@ class MovimientoInventarioServicioTransaccionalTest {
         // Exceso de stock
         var exStock = assertThrows(IllegalArgumentException.class, () ->
                 servicio.registrarSalida(datos.idLote(), datos.nombreUsuario(),
-                        new SalidaInventarioFormulario(6, "Baja")));
+                        new SalidaInventarioFormulario(6, "Baja", UUID.randomUUID())));
         assertEquals("No hay existencias suficientes para registrar la salida", exStock.getMessage());
 
         // Motivo vacío
         assertThrows(IllegalArgumentException.class, () ->
                 servicio.registrarSalida(datos.idLote(), datos.nombreUsuario(),
-                        new SalidaInventarioFormulario(5, "   ")));
+                        new SalidaInventarioFormulario(5, "   ", UUID.randomUUID())));
 
         // Stock inalterado
         Integer stock = jdbcTemplate.queryForObject(

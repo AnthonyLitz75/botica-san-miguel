@@ -26,12 +26,22 @@ export function obtenerConfiguracionDoc(tipoDocumento) {
     longitud,
     esRuc,
     placeholder: esRuc
-      ? "11 dígitos numéricos (ej. 20123456789)"
+      ? "RUC peruano válido de 11 dígitos"
       : "8 dígitos numéricos (ej. 72345678)",
     mensajeAyuda: esRuc
-      ? "RUC: requiere exactamente 11 dígitos numéricos."
+      ? "RUC: 11 dígitos, prefijo tributario y dígito de control válidos."
       : "DNI: requiere exactamente 8 dígitos numéricos."
   };
+}
+
+function rucPeruanoValido(ruc) {
+  if (!/^(10|15|17|20)\d{9}$/.test(ruc)) return false;
+
+  const pesos = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
+  const suma = pesos.reduce((total, peso, indice) => (
+    total + Number(ruc[indice]) * peso
+  ), 0);
+  return (11 - (suma % 11)) % 10 === Number(ruc[10]);
 }
 
 /**
@@ -43,6 +53,7 @@ export function obtenerConfiguracionDoc(tipoDocumento) {
 export function validarDocumento(valor, tipo) {
   const cfg = obtenerConfiguracionDoc(tipo);
   const textoLimpio = limpiarDigitos(valor);
+  const soloDigitos = /^[0-9]+$/.test(String(valor || ""));
   const vacio = textoLimpio.length === 0;
 
   if (vacio) {
@@ -55,15 +66,22 @@ export function validarDocumento(valor, tipo) {
     };
   }
 
-  const esValido = textoLimpio.length === cfg.longitud;
+  const longitudValida = textoLimpio.length === cfg.longitud;
+  const rucValido = !cfg.esRuc || (soloDigitos && rucPeruanoValido(textoLimpio));
+  const esValido = longitudValida && rucValido;
+  const mensajeInvalido = !longitudValida
+    ? `El ${tipo} debe tener ${cfg.longitud} dígitos numéricos (ingresaste ${textoLimpio.length}).`
+    : cfg.esRuc
+      ? "El RUC debe tener un prefijo tributario y dígito de control válidos."
+      : "";
   return {
     valido: esValido,
     vacio: false,
     longitudActual: textoLimpio.length,
     longitudEsperada: cfg.longitud,
     mensaje: esValido
-      ? `${cfg.longitud} dígitos · validado`
-      : `El ${tipo} debe tener ${cfg.longitud} dígitos numéricos (ingresaste ${textoLimpio.length}).`
+      ? (cfg.esRuc ? "RUC válido · dígito de control correcto" : `${cfg.longitud} dígitos · validado`)
+      : mensajeInvalido
   };
 }
 

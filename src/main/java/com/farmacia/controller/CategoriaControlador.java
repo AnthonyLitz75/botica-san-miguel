@@ -10,10 +10,13 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -43,25 +46,82 @@ public class CategoriaControlador {
     @GetMapping
     public String arbol(
             @RequestParam(value = "resaltar", required = false) Integer resaltar,
+            @RequestParam(value = "estado", required = false) String estado,
+            Authentication autenticacion,
             Model model) {
+        boolean puedeGestionar = autenticacion.getAuthorities().stream()
+                .anyMatch(autoridad -> autoridad.getAuthority().equals("ROLE_ADMINISTRADOR"));
+        String estadoFiltro = puedeGestionar ? normalizarEstadoFiltro(estado) : "ACTIVAS";
         ArbolCategorias arbol = categoriaServicio.arbol();
         List<Categoria> activas = categoriaServicio.listarActivas();
+        ArbolCategorias arbolVisible = arbol;
+        List<Categoria> categoriasCoincidentes = activas;
+        Set<Integer> idsContexto = Set.of();
+        Map<Integer, Boolean> estadoCategoriaPorId = new LinkedHashMap<>();
 
-        java.util.Map<Integer, Integer> stockPorRama = new java.util.HashMap<>();
-        java.util.Map<Integer, Integer> alertasPorRama = new java.util.HashMap<>();
-        for (Categoria cat : activas) {
-            stockPorRama.put(cat.idCategoria(), categoriaServicio.stockPorRama(cat.idCategoria()));
-            alertasPorRama.put(cat.idCategoria(), categoriaServicio.alertasPorRama(cat.idCategoria()));
+        if (puedeGestionar && !"ACTIVAS".equals(estadoFiltro)) {
+            List<Categoria> todas = categoriaServicio.listarTodas();
+            ArbolCategorias arbolCompleto = categoriaServicio.arbolCompleto();
+            todas.forEach(categoria -> estadoCategoriaPorId.put(categoria.idCategoria(), categoria.activo()));
+            categoriasCoincidentes = todas.stream()
+                    .filter(categoria -> "TODAS".equals(estadoFiltro) || !categoria.activo())
+                    .toList();
+
+            Set<Integer> idsVisibles = new LinkedHashSet<>();
+            Set<Integer> idsContextoVisibles = new LinkedHashSet<>();
+            for (Categoria categoria : categoriasCoincidentes) {
+                List<ArbolCategorias.Nodo> ruta = arbolCompleto.ruta(categoria.idCategoria());
+                for (int i = 0; i < ruta.size(); i++) {
+                    Integer idRuta = ruta.get(i).id();
+                    idsVisibles.add(idRuta);
+                    if ("INACTIVAS".equals(estadoFiltro) && i < ruta.size() - 1) {
+                        idsContextoVisibles.add(idRuta);
+                    }
+                }
+            }
+
+            arbolVisible = new ArbolCategorias();
+            for (ArbolCategorias.Nodo nodo : arbolCompleto.recorrerEnProfundidad()) {
+                if (idsVisibles.contains(nodo.id())) {
+                    arbolVisible.insertar(nodo.id(), nodo.nombre(), nodo.idPadre());
+                }
+            }
+            idsContexto = Set.copyOf(idsContextoVisibles);
+        }
+
+        if (puedeGestionar && "ACTIVAS".equals(estadoFiltro)) {
+            activas.forEach(categoria -> estadoCategoriaPorId.put(categoria.idCategoria(), true));
+        }
+        Map<Integer, Integer> stockPorRama = new java.util.HashMap<>();
+        Map<Integer, Integer> alertasPorRama = new java.util.HashMap<>();
+        for (Categoria categoria : activas) {
+            stockPorRama.put(categoria.idCategoria(), categoriaServicio.stockPorRama(categoria.idCategoria()));
+            alertasPorRama.put(categoria.idCategoria(), categoriaServicio.alertasPorRama(categoria.idCategoria()));
         }
 
         model.addAttribute("arbol", arbol);
-        model.addAttribute("categorias", activas);
+        model.addAttribute("arbolVisible", arbolVisible);
+        model.addAttribute("categorias", categoriasCoincidentes);
         model.addAttribute("stockPorRama", stockPorRama);
         model.addAttribute("alertasPorRama", alertasPorRama);
-        model.addAttribute("totalCategorias", arbol.tamanio());
-        model.addAttribute("raices", arbol.raices());
+        model.addAttribute("estadoCategoriaPorId", estadoCategoriaPorId);
+        model.addAttribute("idsContexto", idsContexto);
+        model.addAttribute("estadoFiltro", estadoFiltro);
+        model.addAttribute("totalCategorias", categoriasCoincidentes.size());
+        model.addAttribute("raices", arbolVisible.raices());
         model.addAttribute("categoriaResaltada", resaltar);
         return "categorias/arbol";
+    }
+
+    private String normalizarEstadoFiltro(String estado) {
+        if (estado == null) {
+            return "ACTIVAS";
+        }
+        return switch (estado.strip().toUpperCase(java.util.Locale.ROOT)) {
+            case "INACTIVAS" -> "INACTIVAS";
+            case "TODAS" -> "TODAS";
+            default -> "ACTIVAS";
+        };
     }
 
     @GetMapping("/nueva")
@@ -213,6 +273,18 @@ public class CategoriaControlador {
             redirectAttributes.addFlashAttribute("mensajeError", e.getMessage());
         }
         return "redirect:/categorias";
+    }
+
+    @PostMapping("/{id}/activar")
+    public String activarCategoria(@PathVariable Integer id, RedirectAttributes redirectAttributes) {
+        try {
+            categoriaServicio.activar(id);
+            redirectAttributes.addFlashAttribute("mensajeExito", "Categoría activada exitosamente.");
+            return "redirect:/categorias?estado=ACTIVAS&resaltar=" + id;
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("mensajeError", e.getMessage());
+            return "redirect:/categorias?estado=INACTIVAS";
+        }
     }
 
     private void prepararModeloEdicion(Integer id, Model model) {

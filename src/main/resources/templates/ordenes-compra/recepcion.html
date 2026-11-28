@@ -45,6 +45,7 @@
             <form id="formulario-recepcion" class="recepcion-formulario"
                 th:action="@{/ordenes-compra/{id}/recepcion(id=${orden.idOrden()})}"
                 th:object="${formulario}" method="post">
+                <input type="hidden" th:field="*{claveOperacion}">
 
                 <div class="sec justify-between flex-wrap gap-2">
                     <div>

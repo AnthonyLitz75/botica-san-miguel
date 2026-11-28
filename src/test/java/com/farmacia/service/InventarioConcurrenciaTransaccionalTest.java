@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.LocalDate;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -89,6 +90,46 @@ class InventarioConcurrenciaTransaccionalTest extends AbstractRepositorioIntegra
         }
     }
 
+    @Test
+    @DisplayName("Reintento concurrente con la misma clave aplica una salida una sola vez")
+    void reintentoConcurrenteMismaClave_soloDescuentaUnaVez() throws Exception {
+        crearUsuario("almacen_idem", "ALMACENERO");
+        Integer idMed = crearMedicamento("Medicamento con salida idempotente");
+        Integer idLote = crearLote(idMed, "LOT-IDEM", 30);
+        var formulario = new SalidaInventarioFormulario(
+                8, "Salida física duplicada", UUID.randomUUID());
+
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        CountDownLatch inicio = new CountDownLatch(1);
+        try {
+            var primero = executor.submit(() -> {
+                inicio.await();
+                return servicio.registrarSalida(idLote, "almacen_idem", formulario);
+            });
+            var segundo = executor.submit(() -> {
+                inicio.await();
+                return servicio.registrarSalida(idLote, "almacen_idem", formulario);
+            });
+
+            inicio.countDown();
+            assertEquals(primero.get(15, TimeUnit.SECONDS), segundo.get(15, TimeUnit.SECONDS));
+        } finally {
+            cerrarExecutorSeguro(executor);
+        }
+
+        assertEquals(22, jdbcTemplate.queryForObject(
+                "SELECT stock_actual FROM lote WHERE id_lote = ?", Integer.class, idLote));
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM movimiento_inventario WHERE clave_operacion = ?",
+                Integer.class, formulario.claveOperacion()));
+        assertEquals(1, jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*) FROM detalle_movimiento d
+                JOIN movimiento_inventario m ON m.id_movimiento = d.id_movimiento
+                WHERE m.clave_operacion = ?
+                """, Integer.class, formulario.claveOperacion()));
+    }
+
     // =========================================================================
     // ICT-01: Competencia por las últimas existencias (Sobreventa / Sobredescuento)
     // =========================================================================
@@ -104,8 +145,8 @@ class InventarioConcurrenciaTransaccionalTest extends AbstractRepositorioIntegra
 
         // 2. Definición de operaciones concurrentes: dos salidas de 8 unidades cada una
         // Ambas demandan 8 + 8 = 16 > 10. Solo una debe completarse.
-        var formHilo1 = new SalidaInventarioFormulario(8, "Salida concurrente hilo 1");
-        var formHilo2 = new SalidaInventarioFormulario(8, "Salida concurrente hilo 2");
+        var formHilo1 = new SalidaInventarioFormulario(8, "Salida concurrente hilo 1", UUID.randomUUID());
+        var formHilo2 = new SalidaInventarioFormulario(8, "Salida concurrente hilo 2", UUID.randomUUID());
 
         ExecutorService executor = Executors.newFixedThreadPool(2);
         CountDownLatch startGate = new CountDownLatch(1);
@@ -217,8 +258,8 @@ class InventarioConcurrenciaTransaccionalTest extends AbstractRepositorioIntegra
         Integer idLote = crearLote(idMed, "LOT-ICT-02", 20);
 
         // 2. Definición de operaciones concurrentes: dos salidas de 10 unidades cada una (10 + 10 = 20)
-        var formHilo1 = new SalidaInventarioFormulario(10, "Consumo concurrente exacto 1");
-        var formHilo2 = new SalidaInventarioFormulario(10, "Consumo concurrente exacto 2");
+        var formHilo1 = new SalidaInventarioFormulario(10, "Consumo concurrente exacto 1", UUID.randomUUID());
+        var formHilo2 = new SalidaInventarioFormulario(10, "Consumo concurrente exacto 2", UUID.randomUUID());
 
         ExecutorService executor = Executors.newFixedThreadPool(2);
         CountDownLatch startGate = new CountDownLatch(1);

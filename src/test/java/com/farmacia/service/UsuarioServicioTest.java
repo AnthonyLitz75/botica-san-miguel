@@ -95,6 +95,37 @@ class UsuarioServicioTest {
 
         var formEspacios = new UsuarioFormulario("User Espacio", "user name", "VENDEDOR", "ClaveSegura2026!");
         assertThrows(IllegalArgumentException.class, () -> servicio.crear("admin1", formEspacios));
+
+        var formSoloNumeros = new UsuarioFormulario("User Numerico", "123456789", "VENDEDOR", "ClaveSegura2026!");
+        var ex = assertThrows(IllegalArgumentException.class, () -> servicio.crear("admin1", formSoloNumeros));
+        assertTrue(ex.getMessage().contains("al menos una letra"));
+        verify(repositorio, never()).insertar(any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("El nombre completo no puede contener solo números")
+    void crear_nombreSoloNumeros_lanzaIllegalArgument() {
+        mockAdmin("admin1");
+        var form = new UsuarioFormulario("2321321321", "empleado1", "VENDEDOR", "ClaveSegura2026!");
+
+        var ex = assertThrows(IllegalArgumentException.class, () -> servicio.crear("admin1", form));
+
+        assertTrue(ex.getMessage().contains("al menos una letra"));
+        verify(repositorio, never()).insertar(any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("El nombre completo permite letras Unicode y nombres de una palabra")
+    void crear_nombreConLetraUnicode_pasaValidacionDeNombre() {
+        mockAdmin("admin1");
+        var form = new UsuarioFormulario("Éowyn", "eowyn1", "VENDEDOR", "ClaveSegura2026!");
+
+        when(repositorio.buscarPorNombreUsuario("eowyn1")).thenReturn(Optional.empty());
+        when(passwordEncoder.encode("ClaveSegura2026!")).thenReturn("{bcrypt}hashSeguro123");
+        when(repositorio.insertar("Éowyn", "eowyn1", "{bcrypt}hashSeguro123", "VENDEDOR")).thenReturn(15);
+
+        assertEquals(15, servicio.crear("admin1", form));
+        verify(repositorio).insertar("Éowyn", "eowyn1", "{bcrypt}hashSeguro123", "VENDEDOR");
     }
 
     @Test

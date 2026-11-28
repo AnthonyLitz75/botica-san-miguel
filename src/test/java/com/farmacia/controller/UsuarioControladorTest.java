@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -29,6 +30,7 @@ import com.farmacia.service.UsuarioServicio;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -82,10 +84,10 @@ class UsuarioControladorTest {
     @Test
     @DisplayName("CA-4.2: GET /usuarios como ADMINISTRADOR renderiza 200 y NO expone ningún hash en el HTML")
     void listar_administrador_renderizaSinHashEnHtml() throws Exception {
-        var u1 = new Usuario(1, "Administrador Uno", "admin1", "{bcrypt}$2a$10$HASH_SECRETO_INEXISTENTE", "ADMINISTRADOR", true);
-        var u2 = new Usuario(2, "Vendedor Dos", "vendedor2", "{bcrypt}$2a$10$OTRO_HASH_CONFIDENCIAL", "VENDEDOR", true);
-
-        when(servicio.listar("admin")).thenReturn(List.of(u1, u2));
+        var u1 = new UsuarioListadoVista(1, "Administrador Uno", "admin1", "ADMINISTRADOR", true, null);
+        var u2 = new UsuarioListadoVista(2, "Vendedor Dos", "vendedor2", "VENDEDOR", true, null);
+        when(servicio.listarParaListado("admin", 1))
+                .thenReturn(new UsuarioServicio.UsuariosPaginados(List.of(u1, u2), 2, 1, 1));
 
         mvc.perform(get("/usuarios").with(user("admin").roles("ADMINISTRADOR")))
                 .andExpect(status().isOk())
@@ -106,7 +108,8 @@ class UsuarioControladorTest {
         var u1 = new UsuarioListadoVista(1, "Administrador Uno", "admin1", "ADMINISTRADOR", true, LocalDateTime.now());
         var u2 = new UsuarioListadoVista(2, "Vendedor Dos", "vendedor2", "VENDEDOR", true, null);
 
-        when(servicio.listarParaListado("admin")).thenReturn(List.of(u1, u2));
+        when(servicio.listarParaListado("admin", 1))
+                .thenReturn(new UsuarioServicio.UsuariosPaginados(List.of(u1, u2), 2, 1, 1));
 
         mvc.perform(get("/usuarios").with(user("admin").roles("ADMINISTRADOR")))
                 .andExpect(status().isOk())
@@ -159,6 +162,21 @@ class UsuarioControladorTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("usuarios/formulario"))
                 .andExpect(model().hasErrors());
+    }
+
+    @Test
+    @DisplayName("POST /usuarios rechaza un nombre completo compuesto solo por números")
+    void guardar_nombreSoloNumeros_retornaErrorDeCampo() throws Exception {
+        mvc.perform(post("/usuarios")
+                        .with(user("admin").roles("ADMINISTRADOR"))
+                        .with(csrf())
+                        .param("nombre", "2321321321")
+                        .param("nombreUsuario", "empleado1")
+                        .param("rol", "VENDEDOR")
+                        .param("clave", "ClaveSegura2026!"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("usuarios/formulario"))
+                .andExpect(model().attributeHasFieldErrors("formulario", "nombre"));
     }
 
     // -------------------------------------------------------------------------
@@ -281,6 +299,35 @@ class UsuarioControladorTest {
                 .andExpect(model().attribute("total", 15))
                 .andExpect(model().attribute("pagina", 2))
                 .andExpect(model().attribute("paginas", 2));
+    }
+
+    @Test
+    @DisplayName("GET /usuarios no recurre al listado completo si falla la consulta paginada")
+    void listar_errorPaginadoNoUsaFallbackSinPaginacion() throws Exception {
+        doThrow(new IllegalStateException("Base de datos no disponible"))
+                .when(servicio).listarParaListado("admin", 1);
+
+        assertThrows(Exception.class, () -> mvc.perform(
+                get("/usuarios").with(user("admin").roles("ADMINISTRADOR"))));
+
+        verify(servicio).listarParaListado("admin", 1);
+        verify(servicio, never()).listarParaListado("admin");
+        verify(servicio, never()).listar("admin");
+    }
+
+    @Test
+    @DisplayName("GET /usuarios mantiene vacía una página sin filas sin cargar todos los usuarios")
+    void listarPaginaVaciaNoUsaListadoCompleto() throws Exception {
+        when(servicio.listarParaListado("admin", 1))
+                .thenReturn(new UsuarioServicio.UsuariosPaginados(List.of(), 0, 1, 1));
+
+        mvc.perform(get("/usuarios").with(user("admin").roles("ADMINISTRADOR")))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("usuarios", List.of()))
+                .andExpect(model().attribute("total", 0));
+
+        verify(servicio, never()).listarParaListado("admin");
+        verify(servicio, never()).listar("admin");
     }
 
     @Test

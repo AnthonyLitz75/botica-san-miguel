@@ -64,9 +64,9 @@
                                     th:readonly="${idUsuario != null}"
                                     class="w-full bg-transparent border-0 focus:outline-none text-ink text-sm font-semibold"
                                     th:classappend="${idUsuario != null} ? 'cursor-default' : ''"
-                                    th:attr="aria-invalid=${#fields.hasErrors('nombreUsuario')},aria-describedby=${#fields.hasErrors('nombreUsuario') ? 'error-usuario' : 'ayuda-usuario'}">
+                                    th:attr="pattern=${idUsuario == null ? '(?=.*[A-Za-z])[A-Za-z0-9._-]{4,50}' : null},title=${idUsuario == null ? 'Debe tener entre 4 y 50 caracteres permitidos e incluir al menos una letra.' : null},aria-invalid=${#fields.hasErrors('nombreUsuario')},aria-describedby=${#fields.hasErrors('nombreUsuario') ? 'error-usuario' : (idUsuario != null ? 'ayuda-usuario-fijo' : 'ayuda-usuario')}">
                             </div>
-                            <span class="block text-[11px] text-ink-3 mt-1" id="ayuda-usuario" th:if="${idUsuario == null}">De 4 a 50 caracteres. Letras, números, puntos o guiones, sin espacios.</span>
+                            <span class="block text-[11px] text-ink-3 mt-1" id="ayuda-usuario" th:if="${idUsuario == null}">De 4 a 50 caracteres. Debe incluir letras; se permiten números, puntos, guiones y guiones bajos, sin espacios.</span>
                             <span class="block text-[11px] text-ink-3 mt-1" id="ayuda-usuario-fijo" th:if="${idUsuario != null}">El identificador de usuario no se puede modificar.</span>
                             <p class="text-xs text-rose-600 font-semibold mt-1" id="error-usuario" th:if="${#fields.hasErrors('nombreUsuario')}" th:errors="*{nombreUsuario}"></p>
                         </div>
@@ -92,9 +92,11 @@
                             <div class="inp" th:classappend="${#fields.hasErrors('nombre')} ? 'err' : ''">
                                 <input id="nombre" type="text" th:field="*{nombre}" maxlength="100"
                                     autocomplete="name" placeholder="Ej. Carla Mendoza Ríos" required
+                                    pattern=".*\p{L}.*" title="El nombre completo debe incluir al menos una letra."
                                     class="w-full bg-transparent border-0 focus:outline-none text-ink text-sm font-medium"
-                                    th:attr="aria-invalid=${#fields.hasErrors('nombre')},aria-describedby=${#fields.hasErrors('nombre') ? 'error-nombre' : null}">
+                                    th:attr="aria-invalid=${#fields.hasErrors('nombre')},aria-describedby=${#fields.hasErrors('nombre') ? 'error-nombre' : 'ayuda-nombre'}">
                             </div>
+                            <span class="block text-[11px] text-ink-3 mt-1" id="ayuda-nombre">Ingresa un nombre con al menos una letra; se aceptan nombres de una sola palabra y letras con tilde.</span>
                             <p class="text-xs text-rose-600 font-semibold mt-1" id="error-nombre" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}"></p>
                         </div>
 

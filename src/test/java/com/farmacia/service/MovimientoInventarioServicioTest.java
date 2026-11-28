@@ -6,6 +6,7 @@ import com.farmacia.model.Lote;
 import com.farmacia.model.MovimientoInventario;
 import com.farmacia.model.Usuario;
 import com.farmacia.repository.LoteRepositorio;
+import com.farmacia.repository.MedicamentoRepositorio;
 import com.farmacia.repository.MovimientoInventarioRepositorio;
 import com.farmacia.repository.UsuarioRepositorio;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,11 +17,14 @@ import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.security.access.AccessDeniedException;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -29,8 +33,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -44,6 +50,7 @@ class MovimientoInventarioServicioTest {
     private MovimientoInventarioRepositorio movimientoRepositorio;
     private LoteRepositorio loteRepositorio;
     private UsuarioRepositorio usuarioRepositorio;
+    private MedicamentoRepositorio medicamentoRepositorio;
     private MovimientoInventarioServicio servicio;
 
     @BeforeEach
@@ -51,7 +58,17 @@ class MovimientoInventarioServicioTest {
         movimientoRepositorio = mock(MovimientoInventarioRepositorio.class);
         loteRepositorio = mock(LoteRepositorio.class);
         usuarioRepositorio = mock(UsuarioRepositorio.class);
-        servicio = new MovimientoInventarioServicio(movimientoRepositorio, loteRepositorio, usuarioRepositorio, auditoria);
+        medicamentoRepositorio = mock(MedicamentoRepositorio.class);
+        when(movimientoRepositorio.registrarOperacionIdempotente(
+                anyInt(), any(), anyString(), anyString(), any(UUID.class), anyString()))
+                .thenReturn(Optional.of(1));
+        servicio = new MovimientoInventarioServicio(
+                movimientoRepositorio,
+                loteRepositorio,
+                usuarioRepositorio,
+                medicamentoRepositorio,
+                Clock.system(ZoneId.of("America/Lima")),
+                auditoria);
     }
 
     // -------------------------------------------------------------------------
@@ -193,18 +210,22 @@ class MovimientoInventarioServicioTest {
         when(usuarioRepositorio.buscarPorNombreUsuario("calmacen")).thenReturn(Optional.of(usuario));
         when(loteRepositorio.buscarPorId(idLote)).thenReturn(Optional.of(lote));
         when(loteRepositorio.descontarStock(idLote, cantidad)).thenReturn(1);
-        when(movimientoRepositorio.registrarSalida(3, motivoNormalizado)).thenReturn(105);
+        when(movimientoRepositorio.registrarOperacionIdempotente(
+                eq(3), org.mockito.ArgumentMatchers.isNull(), eq("SALIDA"), eq(motivoNormalizado),
+                any(UUID.class), anyString())).thenReturn(Optional.of(105));
 
         // Act
         Integer idMovimiento = servicio.registrarSalida(idLote, "calmacen",
-                new SalidaInventarioFormulario(cantidad, motivoConEspacios));
+                new SalidaInventarioFormulario(cantidad, motivoConEspacios, UUID.randomUUID()));
 
         // Assert
         assertEquals(105, idMovimiento);
         verify(usuarioRepositorio).buscarPorNombreUsuario("calmacen");
         verify(loteRepositorio).buscarPorId(idLote);
         verify(loteRepositorio).descontarStock(idLote, cantidad);
-        verify(movimientoRepositorio).registrarSalida(3, motivoNormalizado);
+        verify(movimientoRepositorio).registrarOperacionIdempotente(
+                eq(3), org.mockito.ArgumentMatchers.isNull(), eq("SALIDA"), eq(motivoNormalizado),
+                any(UUID.class), anyString());
         verify(movimientoRepositorio).registrarDetalle(105, idLote, cantidad);
     }
 
@@ -221,16 +242,20 @@ class MovimientoInventarioServicioTest {
         when(usuarioRepositorio.buscarPorNombreUsuario("admin")).thenReturn(Optional.of(usuario));
         when(loteRepositorio.buscarPorId(idLote)).thenReturn(Optional.of(lote));
         when(loteRepositorio.descontarStock(idLote, cantidad)).thenReturn(1);
-        when(movimientoRepositorio.registrarSalida(1, motivo)).thenReturn(200);
+        when(movimientoRepositorio.registrarOperacionIdempotente(
+                eq(1), org.mockito.ArgumentMatchers.isNull(), eq("SALIDA"), eq(motivo),
+                any(UUID.class), anyString())).thenReturn(Optional.of(200));
 
         // Act
         Integer idMovimiento = servicio.registrarSalida(idLote, "admin",
-                new SalidaInventarioFormulario(cantidad, motivo));
+                new SalidaInventarioFormulario(cantidad, motivo, UUID.randomUUID()));
 
         // Assert
         assertEquals(200, idMovimiento);
         verify(loteRepositorio).descontarStock(idLote, cantidad);
-        verify(movimientoRepositorio).registrarSalida(1, motivo);
+        verify(movimientoRepositorio).registrarOperacionIdempotente(
+                eq(1), org.mockito.ArgumentMatchers.isNull(), eq("SALIDA"), eq(motivo),
+                any(UUID.class), anyString());
         verify(movimientoRepositorio).registrarDetalle(200, idLote, cantidad);
     }
 
@@ -243,7 +268,7 @@ class MovimientoInventarioServicioTest {
     @ValueSource(ints = { 0, -1, -50 })
     void rechazaCantidadNulaOMenorIgualACero(Integer cantidadInvalida) {
         // Arrange
-        var formulario = new SalidaInventarioFormulario(cantidadInvalida, "Merma justificada");
+        var formulario = new SalidaInventarioFormulario(cantidadInvalida, "Merma justificada", UUID.randomUUID());
 
         // Act & Assert
         var excepcion = assertThrows(IllegalArgumentException.class,
@@ -258,7 +283,7 @@ class MovimientoInventarioServicioTest {
     @ValueSource(strings = { "   ", "\t", "\n" })
     void rechazaMotivoNuloVacioOEnBlanco(String motivoInvalido) {
         // Arrange
-        var formulario = new SalidaInventarioFormulario(5, motivoInvalido);
+        var formulario = new SalidaInventarioFormulario(5, motivoInvalido, UUID.randomUUID());
 
         // Act & Assert
         var excepcion = assertThrows(IllegalArgumentException.class,
@@ -269,10 +294,21 @@ class MovimientoInventarioServicioTest {
     }
 
     @Test
+    void rechazaSalidaSinClaveOperacionAntesDeConsultarDependencias() {
+        var formulario = new SalidaInventarioFormulario(5, "Merma justificada", null);
+
+        var excepcion = assertThrows(IllegalArgumentException.class,
+                () -> servicio.registrarSalida(1, "almacen", formulario));
+
+        assertEquals("La clave de la operación es obligatoria", excepcion.getMessage());
+        verifyNoInteractions(usuarioRepositorio, loteRepositorio, movimientoRepositorio);
+    }
+
+    @Test
     void rechazaMotivoQueSupera250Caracteres() {
         // Arrange
         String motivoLargo = "A".repeat(251);
-        var formulario = new SalidaInventarioFormulario(5, motivoLargo);
+        var formulario = new SalidaInventarioFormulario(5, motivoLargo, UUID.randomUUID());
 
         // Act & Assert
         var excepcion = assertThrows(IllegalArgumentException.class,
@@ -290,7 +326,7 @@ class MovimientoInventarioServicioTest {
     void rechazaUsuarioInexistente() {
         // Arrange
         when(usuarioRepositorio.buscarPorNombreUsuario("no_existe")).thenReturn(Optional.empty());
-        var formulario = new SalidaInventarioFormulario(3, "Merma");
+        var formulario = new SalidaInventarioFormulario(3, "Merma", UUID.randomUUID());
 
         // Act & Assert
         var excepcion = assertThrows(AccessDeniedException.class,
@@ -306,7 +342,7 @@ class MovimientoInventarioServicioTest {
         // Arrange
         var usuarioInactivo = new Usuario(4, "Juan Pérez", "jperez", "hash", "ALMACENERO", false);
         when(usuarioRepositorio.buscarPorNombreUsuario("jperez")).thenReturn(Optional.of(usuarioInactivo));
-        var formulario = new SalidaInventarioFormulario(3, "Merma");
+        var formulario = new SalidaInventarioFormulario(3, "Merma", UUID.randomUUID());
 
         // Act & Assert
         var excepcion = assertThrows(AccessDeniedException.class,
@@ -323,7 +359,7 @@ class MovimientoInventarioServicioTest {
         // Arrange
         var usuario = new Usuario(5, "Usuario Otro Rol", "urol", "hash", rolNoAutorizado, true);
         when(usuarioRepositorio.buscarPorNombreUsuario("urol")).thenReturn(Optional.of(usuario));
-        var formulario = new SalidaInventarioFormulario(3, "Merma");
+        var formulario = new SalidaInventarioFormulario(3, "Merma", UUID.randomUUID());
 
         // Act & Assert
         var excepcion = assertThrows(AccessDeniedException.class,
@@ -345,7 +381,7 @@ class MovimientoInventarioServicioTest {
         when(usuarioRepositorio.buscarPorNombreUsuario("almacen")).thenReturn(Optional.of(usuario));
         when(loteRepositorio.buscarPorId(99)).thenReturn(Optional.empty());
 
-        var formulario = new SalidaInventarioFormulario(4, "Lote dañado");
+        var formulario = new SalidaInventarioFormulario(4, "Lote dañado", UUID.randomUUID());
 
         // Act & Assert
         var excepcion = assertThrows(IllegalArgumentException.class,
@@ -369,7 +405,7 @@ class MovimientoInventarioServicioTest {
         // descontarStock retorna 0 si stock_actual < cantidadSolicitada
         when(loteRepositorio.descontarStock(idLote, cantidadSolicitada)).thenReturn(0);
 
-        var formulario = new SalidaInventarioFormulario(cantidadSolicitada, "Merma");
+        var formulario = new SalidaInventarioFormulario(cantidadSolicitada, "Merma", UUID.randomUUID());
 
         // Act & Assert
         var excepcion = assertThrows(IllegalArgumentException.class,

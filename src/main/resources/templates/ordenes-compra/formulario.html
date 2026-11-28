@@ -104,7 +104,12 @@
                                 <label for="observaciones">Observaciones <span class="campo-opcional text-ink-3 font-normal">(opcional)</span></label>
                                 <textarea id="observaciones" th:field="*{observaciones}" maxlength="500" rows="3"
                                     placeholder="Condiciones de entrega, plazo acordado o notas para almacén..."
+                                    aria-describedby="observaciones-ayuda observaciones-contador"
                                     class="w-full p-3 rounded-xl border border-line bg-white text-sm text-ink font-sans focus:outline-none focus:ring-2 focus:ring-pine-700/20"></textarea>
+                                <div class="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-3">
+                                    <span id="observaciones-ayuda">Opcional. Si se usa, debe tener al menos 10 palabras y no contener solo numeros.</span>
+                                    <span id="observaciones-contador" aria-live="polite">0 / 10 palabras</span>
+                                </div>
                             </div>
                         </div>
 
@@ -179,6 +184,30 @@
         const resumenProveedor = document.getElementById("resumen-proveedor");
         const resumenMedicamento = document.getElementById("resumen-medicamento");
         const resumenCalculo = document.getElementById("resumen-calculo");
+        const observaciones = document.getElementById("observaciones");
+        const contadorObservaciones = document.getElementById("observaciones-contador");
+
+        function contarPalabrasConLetras(texto) {
+            return texto.match(/[\p{L}\p{M}\p{N}]*\p{L}[\p{L}\p{M}\p{N}]*/gu)?.length ?? 0;
+        }
+
+        function actualizarContadorObservaciones() {
+            if (observaciones && contadorObservaciones) {
+                contadorObservaciones.textContent = `${contarPalabrasConLetras(observaciones.value)} / 10 palabras`;
+                observaciones.setCustomValidity("");
+            }
+        }
+
+        observaciones?.addEventListener("input", actualizarContadorObservaciones);
+        observaciones?.form?.addEventListener("submit", (evento) => {
+            const cantidadPalabras = contarPalabrasConLetras(observaciones.value);
+            if (observaciones.value.trim() && cantidadPalabras < 10) {
+                evento.preventDefault();
+                observaciones.setCustomValidity("Las observaciones deben describir el pedido con al menos 10 palabras");
+                observaciones.reportValidity();
+            }
+        });
+        actualizarContadorObservaciones();
 
         function actualizarResumenOrden() {
             const cant = Number.parseFloat(inputCantidad?.value) || 0;

@@ -280,7 +280,7 @@ class MedicamentoRepositorioTest extends AbstractRepositorioIntegrationTest {
         // 3. Proveedor, Usuario y Orden de Compra para probar pendientes de recepción
         Integer idProv = jdbcTemplate.queryForObject("""
                 INSERT INTO proveedor (ruc, razon_social, telefono, correo, direccion, activo)
-                VALUES ('20111222333', 'Farmacéutica Central S.A.', '012345678', 'ventas@farmacentral.pe', 'Av. Lima 100', TRUE)
+                VALUES ('20111222330', 'Farmacéutica Central S.A.', '012345678', 'ventas@farmacentral.pe', 'Av. Lima 100', TRUE)
                 RETURNING id_proveedor
                 """, Integer.class);
 

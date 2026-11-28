@@ -171,7 +171,7 @@
                 </div>
                 <div style="flex:1">
                     <h3 id="titulo-modal-proveedor">Nuevo proveedor</h3>
-                    <p>Laboratorio o distribuidora. El RUC debe tener 11 dígitos numéricos.</p>
+                    <p>Laboratorio o distribuidora. El RUC debe tener 11 dígitos y un dígito de control válido.</p>
                 </div>
                 <button type="button" class="ibtn btn-cerrar-modal" aria-label="Cerrar modal">
                     <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -186,12 +186,12 @@
                             <svg class="ico text-ink-3" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
                             <input id="modal-ruc" name="ruc" type="text" inputmode="numeric" maxlength="11" autocomplete="off" placeholder="Ej. 20100070970" required data-valida="ruc" class="w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold font-mono">
                         </div>
-                        <div class="help" data-help-for="modal-ruc">11 dígitos numéricos</div>
+                        <div class="help" data-help-for="modal-ruc">RUC peruano válido de 11 dígitos.</div>
                     </div>
                     <div>
                         <label for="modal-razonSocial">Razón social <span class="req">*</span></label>
                         <div class="inp">
-                            <input id="modal-razonSocial" name="razonSocial" type="text" maxlength="150" autocomplete="organization" placeholder="Ej. Laboratorios Medifarma" required class="w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold">
+                            <input id="modal-razonSocial" name="razonSocial" type="text" maxlength="150" autocomplete="organization" placeholder="Ej. Laboratorios Medifarma" required pattern=".*\p{L}.*" title="Ingresa un nombre que contenga al menos una letra." class="w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold">
                         </div>
                         <div class="help">Nombre registrado en SUNAT</div>
                     </div>
@@ -199,8 +199,9 @@
                         <label for="modal-telefono-prov">Teléfono</label>
                         <div class="inp">
                             <svg class="ico text-ink-3" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-                            <input id="modal-telefono-prov" name="telefono" type="tel" maxlength="20" autocomplete="tel" placeholder="Ej. 01 425-8900" class="w-full bg-transparent border-0 outline-none text-sm text-ink font-medium">
+                            <input id="modal-telefono-prov" name="telefono" type="tel" maxlength="20" autocomplete="tel" placeholder="Ej. 01 425-8900" pattern="\+?[0-9 .\(\)\-]*" title="Usa solo dígitos y separadores; se requieren 8 o 9 dígitos nacionales." class="w-full bg-transparent border-0 outline-none text-sm text-ink font-medium">
                         </div>
+                        <div class="help">Ingresa 8 o 9 dígitos nacionales; también puedes incluir +51.</div>
                     </div>
                     <div>
                         <label for="modal-correo-prov">Correo electrónico</label>
@@ -213,7 +214,7 @@
                         <label for="modal-direccion">Dirección fiscal o almacén</label>
                         <div class="inp">
                             <svg class="ico text-ink-3" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                            <input id="modal-direccion" name="direccion" type="text" maxlength="200" placeholder="Ej. Av. Argentina 2250, Callao" class="w-full bg-transparent border-0 outline-none text-sm text-ink font-medium">
+                            <input id="modal-direccion" name="direccion" type="text" maxlength="200" placeholder="Ej. Av. Argentina 2250, Callao" pattern=".*\p{L}.*" title="Si ingresas una dirección, incluye al menos una letra." class="w-full bg-transparent border-0 outline-none text-sm text-ink font-medium">
                         </div>
                     </div>
                 </div>

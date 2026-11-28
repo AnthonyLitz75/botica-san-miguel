@@ -7,6 +7,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.farmacia.support.RucDePrueba;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -40,8 +41,7 @@ class EsquemaModeloPersistenciaTest extends AbstractRepositorioIntegrationTest {
         int idProveedor = jdbcTemplate.queryForObject("""
                 INSERT INTO proveedor(ruc, razon_social) VALUES (?, 'Proveedor esquema')
                 RETURNING id_proveedor
-                """, Integer.class,
-                "20" + String.format("%09d", java.util.concurrent.ThreadLocalRandom.current().nextInt(1_000_000_000)));
+                """, Integer.class, RucDePrueba.generar());
         int idMedicamento = insertarMedicamento("ESQ-A-" + sufijo);
         int idOtroMedicamento = insertarMedicamento("ESQ-B-" + sufijo);
         idLote = insertarLote(idMedicamento, "L-A-" + sufijo);
@@ -173,6 +173,92 @@ class EsquemaModeloPersistenciaTest extends AbstractRepositorioIntegrationTest {
                 """, String.class);
         assertTrue(existentes.contains("idx_medicamento_categoria"), "Falta idx_medicamento_categoria: " + existentes);
         assertTrue(existentes.contains("uq_categoria_padre_nombre"), "Falta uq_categoria_padre_nombre: " + existentes);
+    }
+
+    @Test
+    @DisplayName("V11 valida RUC peruano con los prefijos permitidos y su dígito de control")
+    void validadorRucPostgresCoincideConLaReglaDeNegocio() {
+        for (String ruc : List.of("10100070974", "15100070976", "17100070979", "20100070970")) {
+            Boolean valido = jdbcTemplate.queryForObject(
+                    "SELECT fn_ruc_peruano_valido(?)", Boolean.class, ruc);
+            assertEquals(Boolean.TRUE, valido, "RUC válido rechazado: " + ruc);
+        }
+
+        assertEquals(Boolean.FALSE, jdbcTemplate.queryForObject(
+                "SELECT fn_ruc_peruano_valido(?)", Boolean.class, "20100070971"));
+        assertEquals(Boolean.FALSE, jdbcTemplate.queryForObject(
+                "SELECT fn_ruc_peruano_valido(?)", Boolean.class, "34324343234"));
+    }
+
+    @Test
+    @DisplayName("PostgreSQL rechaza RUC de proveedor con dígito de control inválido")
+    void proveedorRucConChecksumInvalidoFalla() {
+        assertThrows(DataIntegrityViolationException.class, () -> jdbcTemplate.update("""
+                INSERT INTO proveedor(ruc, razon_social)
+                VALUES ('20100070971', 'RUC inválido')
+                """));
+    }
+
+    @Test
+    @DisplayName("PostgreSQL exige tipo y formato válido para documento de cliente")
+    void clienteDocumentoInvalidoFalla() {
+        assertThrows(DataIntegrityViolationException.class, () -> jdbcTemplate.update("""
+                INSERT INTO cliente(tipo_documento, numero_documento, nombre_completo)
+                VALUES ('DNI', '1234567A', 'Cliente inválido')
+                """));
+    }
+
+    @Test
+    @DisplayName("PostgreSQL rechaza tipos de documento no admitidos y RUC de cliente inválido")
+    void clienteTipoDesconocidoORucInvalidoFalla() {
+        assertThrows(DataIntegrityViolationException.class, () -> jdbcTemplate.update("""
+                INSERT INTO cliente(tipo_documento, numero_documento, nombre_completo)
+                VALUES ('PASAPORTE', '123456789', 'Cliente inválido')
+                """));
+    }
+
+    @Test
+    @DisplayName("PostgreSQL rechaza RUC de cliente con dígito de control inválido")
+    void clienteRucConChecksumInvalidoFalla() {
+        assertThrows(DataIntegrityViolationException.class, () -> jdbcTemplate.update("""
+                INSERT INTO cliente(tipo_documento, numero_documento, nombre_completo)
+                VALUES ('RUC', '20100070971', 'Cliente RUC inválido')
+                """));
+    }
+
+    @Test
+    @DisplayName("PostgreSQL exige correo normalizado y teléfono nacional")
+    void contactoNoNormalizadoFalla() {
+        int id = jdbcTemplate.queryForObject("""
+                INSERT INTO cliente(tipo_documento, numero_documento, nombre_completo)
+                VALUES ('DNI', '76543210', 'Cliente contacto')
+                RETURNING id_cliente
+                """, Integer.class);
+
+        assertThrows(DataIntegrityViolationException.class, () -> jdbcTemplate.update(
+                "UPDATE cliente SET correo = ? WHERE id_cliente = ?", " Cliente@Ejemplo.com ", id));
+    }
+
+    @Test
+    @DisplayName("PostgreSQL rechaza teléfonos no normalizados o de longitud inválida")
+    void telefonoNoNormalizadoFalla() {
+        assertThrows(DataIntegrityViolationException.class, () -> jdbcTemplate.update("""
+                INSERT INTO cliente(tipo_documento, numero_documento, nombre_completo, telefono)
+                VALUES ('DNI', '76543211', 'Cliente teléfono', '123')
+                """));
+    }
+
+    @Test
+    @DisplayName("PostgreSQL permite contactos opcionales nulos y valores canónicos")
+    void contactoNuloYNormalizadoPasa() {
+        jdbcTemplate.update("""
+                INSERT INTO proveedor(ruc, razon_social, telefono, correo)
+                VALUES (?, 'Proveedor contacto', '987654321', 'ventas@example.com')
+                """, RucDePrueba.generar());
+        jdbcTemplate.update("""
+                INSERT INTO cliente(tipo_documento, numero_documento, nombre_completo, telefono, correo)
+                VALUES ('DNI', '87654321', 'Cliente sin contacto', NULL, NULL)
+                """);
     }
 
     // ---------------------------------------------------------------- auxiliares

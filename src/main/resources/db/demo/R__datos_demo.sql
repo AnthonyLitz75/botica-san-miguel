@@ -128,10 +128,10 @@ BEGIN
     -- 4. Proveedores y clientes (ficticios; telefonos y correos unicos por tabla, V8) ------------
     INSERT INTO proveedor (ruc, razon_social, telefono, correo, direccion) VALUES
     ('20512345671', 'Distribuidora Farmacéutica Andina S.A.C.', '945120301', 'ventas@andina.example.com', 'Av. Los Laureles 450, Lima'),
-    ('20534567812', 'Droguería Salud Integral E.I.R.L.', '945120302', 'pedidos@saludintegral.example.com', 'Jr. Huancavelica 1180, Lima'),
-    ('20456789123', 'Laboratorios del Pacífico S.A.', '945120303', 'atencion@delpacifico.example.com', 'Av. Argentina 2235, Callao'),
-    ('20601987654', 'Medifarma Express S.A.C.', '945120304', 'contacto@medifarmaexpress.example.com', 'Calle Las Begonias 715, San Isidro'),
-    ('20398765432', 'Insumos Médicos del Norte S.A.C.', '945120305', 'compras@insumosnorte.example.com', 'Av. España 1340, Trujillo');
+    ('20534567813', 'Droguería Salud Integral E.I.R.L.', '945120302', 'pedidos@saludintegral.example.com', 'Jr. Huancavelica 1180, Lima'),
+    ('20456789120', 'Laboratorios del Pacífico S.A.', '945120303', 'atencion@delpacifico.example.com', 'Av. Argentina 2235, Callao'),
+    ('20601987652', 'Medifarma Express S.A.C.', '945120304', 'contacto@medifarmaexpress.example.com', 'Calle Las Begonias 715, San Isidro'),
+    ('20398765436', 'Insumos Médicos del Norte S.A.C.', '945120305', 'compras@insumosnorte.example.com', 'Av. España 1340, Trujillo');
 
     INSERT INTO cliente (tipo_documento, numero_documento, nombre_completo, telefono, correo) VALUES
     ('DNI', '45781236', 'Juan Pérez Quispe', '987654321', 'juan.perez@example.com'),
@@ -145,7 +145,7 @@ BEGIN
     ('DNI', '44785236', 'Pedro Quispe Mamani', '979856321', 'pedro.quispe@example.com'),
     ('DNI', '49632587', 'Carmen Rivera Paredes', '978523146', 'carmen.rivera@example.com'),
     ('DNI', '45213698', 'Luis Vásquez Cárdenas', '977412589', 'luis.vasquez@example.com'),
-    ('RUC', '20587412369', 'Consultorio Médico San Martín S.A.C.', '976325418', 'consultorio.sanmartin@example.com');
+    ('RUC', '20587412366', 'Consultorio Médico San Martín S.A.C.', '976325418', 'consultorio.sanmartin@example.com');
 
     SELECT id_cliente INTO v_juan FROM cliente WHERE numero_documento = '45781236';
     -- Clientes que compran de vez en cuando (Alberto Ramirez queda con 0 compras: "Cliente nuevo")
@@ -216,10 +216,10 @@ BEGIN
            v.estado, 0, v.observaciones
     FROM (VALUES
         ('OC-2026-0001', '20512345671', 55, 'RECIBIDA', 'Reposición mensual de cardiovasculares'),
-        ('OC-2026-0002', '20534567812', 28, 'RECIBIDA', 'Recibida en dos entregas'),
-        ('OC-2026-0003', '20456789123', 12, 'PARCIALMENTE_RECIBIDA', 'El proveedor entregará el saldo la próxima semana'),
-        ('OC-2026-0004', '20601987654', 2, 'PENDIENTE', 'Reposición urgente por stock bajo'),
-        ('OC-2026-0005', '20398765432', 15, 'CANCELADA', 'Cancelada: el proveedor no tenía stock disponible')
+        ('OC-2026-0002', '20534567813', 28, 'RECIBIDA', 'Recibida en dos entregas'),
+        ('OC-2026-0003', '20456789120', 12, 'PARCIALMENTE_RECIBIDA', 'El proveedor entregará el saldo la próxima semana'),
+        ('OC-2026-0004', '20601987652', 2, 'PENDIENTE', 'Reposición urgente por stock bajo'),
+        ('OC-2026-0005', '20398765436', 15, 'CANCELADA', 'Cancelada: el proveedor no tenía stock disponible')
     ) AS v (numero, ruc, dias, estado, observaciones)
     JOIN proveedor p ON p.ruc = v.ruc;
 

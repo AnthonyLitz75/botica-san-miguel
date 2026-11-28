@@ -12,6 +12,7 @@ import com.farmacia.model.VentaConfirmadaVista;
 import com.farmacia.repository.AbstractRepositorioIntegrationTest;
 import com.farmacia.repository.MedicamentoRepositorio;
 import com.farmacia.repository.UsuarioRepositorio;
+import com.farmacia.support.RucDePrueba;
 import com.farmacia.service.AlertaInventarioServicio;
 import com.farmacia.service.AuditoriaServicio;
 import com.farmacia.service.ClienteServicio;
@@ -93,7 +94,7 @@ class CicloCompletoPersistenciaTest extends AbstractRepositorioIntegrationTest {
                 ('Vendedor Ciclo', ?, 'hash', 'VENDEDOR', TRUE)
                 """, usuarioAdmin, usuarioCompras, usuarioAlmacen, usuarioVendedor);
 
-        String ruc = "20" + String.format("%09d", ThreadLocalRandom.current().nextInt(1_000_000_000));
+        String ruc = RucDePrueba.generar();
         idProveedor = jdbcTemplate.queryForObject("""
                 INSERT INTO proveedor(ruc, razon_social, activo)
                 VALUES (?, 'Distribuidora Farma SA', TRUE) RETURNING id_proveedor
@@ -124,7 +125,8 @@ class CicloCompletoPersistenciaTest extends AbstractRepositorioIntegrationTest {
         // =========================================================================
         autenticarComo(usuarioCompras);
         var detalleOrden = new DetalleOrdenCompraFormulario(idMedicamento, 50, new BigDecimal("5.00"));
-        var ordenFormulario = new OrdenCompraFormulario(idProveedor, "Abastecimiento mensual", List.of(detalleOrden));
+        var ordenFormulario = new OrdenCompraFormulario(idProveedor,
+                "Entregar pedido completo antes del cierre de cada día hábil", List.of(detalleOrden));
 
         Integer idOrden = ordenCompraServicio.guardar(usuarioCompras, ordenFormulario);
         assertNotNull(idOrden, "La orden de compra debe haberse guardado exitosamente");
@@ -147,7 +149,8 @@ class CicloCompletoPersistenciaTest extends AbstractRepositorioIntegrationTest {
         String numeroLote1 = "LT-PARCIAL-01";
         var recepcionParcial = new RecepcionOrdenFormulario(
                 List.of(new DetalleRecepcionFormulario(idDetalleOrden, numeroLote1, vencimientoLote1, 30)),
-                "Primera entrega proveedor"
+                "Primera entrega proveedor",
+                UUID.randomUUID()
         );
         ordenCompraServicio.registrarRecepcion(idOrden, usuarioAlmacen, recepcionParcial);
 
@@ -170,7 +173,8 @@ class CicloCompletoPersistenciaTest extends AbstractRepositorioIntegrationTest {
         String numeroLote2 = "LT-TOTAL-02";
         var recepcionTotal = new RecepcionOrdenFormulario(
                 List.of(new DetalleRecepcionFormulario(idDetalleOrden, numeroLote2, vencimientoLote2, 20)),
-                "Entrega final completada"
+                "Entrega final completada",
+                UUID.randomUUID()
         );
         ordenCompraServicio.registrarRecepcion(idOrden, usuarioAlmacen, recepcionTotal);
 

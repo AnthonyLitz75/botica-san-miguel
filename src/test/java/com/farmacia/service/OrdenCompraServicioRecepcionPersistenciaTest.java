@@ -8,11 +8,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.web.server.ResponseStatusException;
+import com.farmacia.support.RucDePrueba;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -38,7 +43,7 @@ class OrdenCompraServicioRecepcionPersistenciaTest extends AbstractRepositorioIn
         nombreUsuarioCompras = "b1-compras-" + sufijo;
         usuarioComprasId = jdbc.queryForObject("INSERT INTO usuario(nombre,nombre_usuario,clave_hash,rol) VALUES (?,?,?,'COMPRAS') RETURNING id_usuario",
                 Integer.class, "Compras B1", nombreUsuarioCompras, "test");
-        String ruc = "20" + String.format("%09d", ThreadLocalRandom.current().nextInt(1_000_000_000));
+        String ruc = RucDePrueba.generar();
         proveedorId = jdbc.queryForObject("INSERT INTO proveedor(ruc,razon_social) VALUES (?,?) RETURNING id_proveedor",
                 Integer.class, ruc, "Proveedor B1 " + sufijo);
         medicamentoId = jdbc.queryForObject("INSERT INTO medicamento(codigo,nombre,presentacion,unidad_control,precio_venta) VALUES (?,?,?,'UNIDAD',1) RETURNING id_medicamento",
@@ -72,7 +77,9 @@ class OrdenCompraServicioRecepcionPersistenciaTest extends AbstractRepositorioIn
     @Test
     void registraRecepcionesParcialYFinalConLotesYMovimientos() {
         LocalDate vencimiento = LocalDate.now().plusMonths(18);
-        servicio.registrarRecepcion(ordenId, nombreUsuario, formulario(4, vencimiento));
+        var recepcionParcial = formulario(4, vencimiento);
+        servicio.registrarRecepcion(ordenId, nombreUsuario, recepcionParcial);
+        servicio.registrarRecepcion(ordenId, nombreUsuario, recepcionParcial);
         assertEquals("PARCIALMENTE_RECIBIDA", estadoOrden());
         assertEquals(4, stock(vencimiento));
         assertEquals(6, servicio.listarLineasRecepcion(ordenId).getFirst().cantidadPendiente());
@@ -105,6 +112,65 @@ class OrdenCompraServicioRecepcionPersistenciaTest extends AbstractRepositorioIn
     }
 
     @Test
+    void mismaClaveConPayloadDistintoRetornaConflictoSinAplicarOtroIngreso() {
+        LocalDate vencimiento = LocalDate.now().plusMonths(18);
+        UUID clave = UUID.randomUUID();
+        servicio.registrarRecepcion(ordenId, nombreUsuario,
+                formulario(4, vencimiento, clave));
+
+        assertEquals(409, assertThrows(ResponseStatusException.class,
+                () -> servicio.registrarRecepcion(ordenId, nombreUsuario,
+                        formulario(3, vencimiento, clave)))
+                .getStatusCode().value());
+        assertEquals(409, assertThrows(ResponseStatusException.class,
+                () -> servicio.registrarRecepcion(ordenId, nombreUsuario,
+                        formulario(4, vencimiento, "LT-ALTERNATIVO", null, clave)))
+                .getStatusCode().value());
+        assertEquals(409, assertThrows(ResponseStatusException.class,
+                () -> servicio.registrarRecepcion(ordenId, nombreUsuario,
+                        formulario(4, vencimiento, numeroLote, "Nota distinta", clave)))
+                .getStatusCode().value());
+        assertEquals(4, stock(vencimiento));
+        assertEquals(6, servicio.listarLineasRecepcion(ordenId).getFirst().cantidadPendiente());
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM movimiento_inventario WHERE id_orden = ?",
+                Integer.class, ordenId));
+    }
+
+    @Test
+    void reintentoConcurrenteConMismaClaveSoloIncrementaUnaVezYConservaSaldo() throws Exception {
+        LocalDate vencimiento = LocalDate.now().plusMonths(18);
+        var formulario = formulario(4, vencimiento);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        CountDownLatch inicio = new CountDownLatch(1);
+
+        try {
+            var primero = executor.submit(() -> {
+                inicio.await();
+                servicio.registrarRecepcion(ordenId, nombreUsuario, formulario);
+                return null;
+            });
+            var segundo = executor.submit(() -> {
+                inicio.await();
+                servicio.registrarRecepcion(ordenId, nombreUsuario, formulario);
+                return null;
+            });
+
+            inicio.countDown();
+            primero.get(15, TimeUnit.SECONDS);
+            segundo.get(15, TimeUnit.SECONDS);
+        } finally {
+            executor.shutdownNow();
+        }
+
+        assertEquals(4, stock(vencimiento));
+        assertEquals(6, servicio.listarLineasRecepcion(ordenId).getFirst().cantidadPendiente());
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM movimiento_inventario WHERE id_orden = ?",
+                Integer.class, ordenId));
+    }
+
+    @Test
     void cancelaOrdenPendienteSinRecepciones() {
         servicio.cancelarOrden(ordenId, nombreUsuarioCompras);
 
@@ -113,8 +179,17 @@ class OrdenCompraServicioRecepcionPersistenciaTest extends AbstractRepositorioIn
     }
 
     private RecepcionOrdenFormulario formulario(int cantidad, LocalDate vencimiento) {
+        return formulario(cantidad, vencimiento, UUID.randomUUID());
+    }
+
+    private RecepcionOrdenFormulario formulario(int cantidad, LocalDate vencimiento, UUID clave) {
+        return formulario(cantidad, vencimiento, numeroLote, null, clave);
+    }
+
+    private RecepcionOrdenFormulario formulario(
+            int cantidad, LocalDate vencimiento, String lote, String motivo, UUID clave) {
         return new RecepcionOrdenFormulario(List.of(new DetalleRecepcionFormulario(
-                detalleId, numeroLote, vencimiento, cantidad)), null);
+                detalleId, lote, vencimiento, cantidad)), motivo, clave);
     }
 
     private String estadoOrden() {

@@ -62,10 +62,11 @@
                                     <svg class="ico text-ink-3" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                                     <input id="numeroDocumento" type="text" th:field="*{numeroDocumento}" inputmode="numeric"
                                         maxlength="11" autocomplete="off" placeholder="8 dígitos para DNI o 11 para RUC" required
+                                        data-valida="dni"
                                         class="w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold font-mono"
                                         th:attr="aria-invalid=${#fields.hasErrors('numeroDocumento')},aria-describedby=${#fields.hasErrors('numeroDocumento') ? 'error-documento' : null}">
                                 </div>
-                                <div class="lbl mt-1 campo-ayuda" id="ayuda-documento">DNI: 8 dígitos. RUC: 11 dígitos.</div>
+                                <div class="lbl mt-1 campo-ayuda" id="ayuda-documento" data-help-for="numeroDocumento">DNI: 8 dígitos. RUC peruano válido de 11 dígitos.</div>
                                 <p class="error text-xs text-rose-600 font-semibold mt-1" id="error-documento"
                                     th:if="${#fields.hasErrors('numeroDocumento')}" th:errors="*{numeroDocumento}"></p>
                             </div>
@@ -75,6 +76,7 @@
                                 <div class="inp" th:classappend="${#fields.hasErrors('nombreCompleto') ? 'err border-rose-400 bg-rose-50/30' : ''}">
                                     <input id="nombreCompleto" type="text" th:field="*{nombreCompleto}" maxlength="150"
                                         autocomplete="name" placeholder="Nombre y apellidos o razón social" required
+                                        pattern=".*\p{L}.*" title="Ingresa un nombre que contenga al menos una letra."
                                         class="w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold"
                                         th:attr="aria-invalid=${#fields.hasErrors('nombreCompleto')},aria-describedby=${#fields.hasErrors('nombreCompleto') ? 'error-nombre' : null}">
                                 </div>
@@ -95,10 +97,11 @@
                                     <svg class="ico text-ink-3" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
                                     <input id="telefono" type="tel" th:field="*{telefono}" maxlength="20" autocomplete="tel"
                                         placeholder="Ej. 987 654 321"
+                                        pattern="\+?[0-9 .\(\)\-]*" title="Usa solo dígitos y separadores; se requieren 8 o 9 dígitos nacionales."
                                         class="w-full bg-transparent border-0 outline-none text-sm text-ink font-medium"
                                         th:attr="aria-invalid=${#fields.hasErrors('telefono')},aria-describedby=${#fields.hasErrors('telefono') ? 'error-telefono' : null}">
                                 </div>
-                                <div class="lbl mt-1">9 dígitos de contacto</div>
+                                <div class="lbl mt-1">8 o 9 dígitos nacionales; puedes incluir +51.</div>
                                 <p class="error text-xs text-rose-600 font-semibold mt-1" id="error-telefono"
                                     th:if="${#fields.hasErrors('telefono')}" th:errors="*{telefono}"></p>
                             </div>

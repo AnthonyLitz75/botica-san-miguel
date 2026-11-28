@@ -99,28 +99,33 @@ docker build -t botica-san-miguel .
 
 # 2. Ejecutar el contenedor
 docker run -d -p 8080:8080 \
+  -e SPRING_PROFILES_ACTIVE=prod \
   -e DB_URL=jdbc:postgresql://host.docker.internal:5432/farmacia_aed \
   -e DB_USER=postgres \
   -e DB_PASSWORD="tu-contraseña-postgres" \
+  -e REDIS_URL=redis://host.docker.internal:6379 \
   -e BOTICA_NOMBRE="Botica San Miguel" \
   -e BOTICA_RUC="20601234567" \
   -e BOTICA_DIRECCION="Av. Principal 123" \
   botica-san-miguel
 ```
 
+El comando de ejemplo requiere un Redis accesible en `host.docker.internal:6379`. En Render, crea un recurso **Key Value** en la misma región que el servicio web, copia su URL **Internal** en `REDIS_URL` y deja deshabilitadas las conexiones externas de Key Value. Consulta la [documentación de Render Key Value](https://render.com/docs/key-value.md).
+
 ## Variables de entorno
 
 La aplicación lee variables de entorno directamente del sistema operativo o de la línea de comandos.
 
-Configuraciones admitidas por la aplicación (`application.properties` y `application-dev.properties`):
+Configuraciones admitidas por la aplicación (`application.properties`, `application-dev.properties` y `application-prod.properties`):
 
 | Variable | Propósito | Valor por defecto | Obligatoria en producción |
 | :--- | :--- | :--- | :---: |
 | `DB_URL` | URL JDBC de conexión a PostgreSQL | `jdbc:postgresql://localhost:5432/farmacia_aed` | Sí (si cambia host/puerto) |
 | `DB_USER` | Usuario de conexión a la base de datos | `postgres` | Sí |
 | `DB_PASSWORD` | Contraseña del usuario de base de datos | En `dev`: `postgres`; en `demo`/producción: sin valor por defecto | **Sí** |
+| `REDIS_URL` | URL interna de Render Key Value para límites de solicitudes | Sin valor por defecto | **Sí, en producción** |
 | `PORT` | Puerto de escucha HTTP del servidor web | `8080` | No |
-| `SPRING_PROFILES_ACTIVE` | Perfiles de Spring Boot activos | `ninguno` (sin perfil por defecto) | No |
+| `SPRING_PROFILES_ACTIVE` | Perfiles de Spring Boot activos | `prod` en la imagen Docker; ninguno al ejecutar el JAR directamente | Sí en producción |
 | `DIAS_POR_VENCER` | Ventana preventiva en días para alerta por vencer | `90` | No |
 | `BOTICA_NOMBRE` | Razón social institucional para comprobantes | *(Ficticio en dev/demo)* | **Sí** |
 | `BOTICA_RUC` | RUC institucional de 11 dígitos numéricos | *(Ficticio en dev/demo)* | **Sí** |
@@ -134,10 +139,12 @@ Configuraciones admitidas por la aplicación (`application.properties` y `applic
 
 Para despliegues productivos (Render, AWS, VPS o contenedores aislados):
 
-1. **Cookie de sesión segura:** Al publicar bajo HTTPS, habilita `SERVER_SERVLET_SESSION_COOKIE_SECURE=true` para marcar `JSESSIONID` con la bandera `Secure`.
-2. **Proxy inverso confiable:** Detrás de un terminador TLS o balanceador (Nginx, Traefik, Cloudflare), configura `SERVER_FORWARD_HEADERS_STRATEGY=framework` para interpretar `X-Forwarded-For` y registrar la IP real del cliente en la bitácora de auditoría.
-3. **Perfil de producción limpio:** No actives los perfiles `dev` ni `demo`. En producción solo se ejecutan las migraciones canónicas de `src/main/resources/db/migration/`.
+1. **Cookie de sesión segura:** La imagen Docker activa `prod` por defecto. Ese perfil marca `JSESSIONID` como `Secure` y `HttpOnly`; sirve la aplicación exclusivamente bajo HTTPS.
+2. **Proxy inverso confiable:** En `prod`, Spring interpreta headers reenviados con `server.forward-headers-strategy=framework`. En Render, el balanceador es el terminador TLS y único punto de entrada público; no expongas directamente el puerto del contenedor. Si usas otro proveedor, confirma que su proxy sobrescriba los headers reenviados antes de activar esta confianza.
+3. **Perfil de producción limpio:** La imagen activa el perfil `prod` y solo ejecuta las migraciones canónicas de `src/main/resources/db/migration/`. No actives `dev` ni `demo` en producción; la aplicación detiene el arranque si se combinan con `prod`.
 4. **Rotación de secretos:** Configura credenciales robustas mediante `DB_PASSWORD` y asegúrate de cambiar o no cargar contraseñas demo.
+5. **CORS same-origin:** La interfaz y la API se sirven desde el mismo origen, por lo que la aplicación no habilita CORS. Si en el futuro se agrega un cliente desde otro origen, configura una allowlist explícita de orígenes HTTPS; no uses `*`.
+6. **Límite de solicitudes:** Configura `REDIS_URL` con la URL interna de Render Key Value. En producción, `POST /login` permite hasta 10 solicitudes por IP cada 15 minutos y `/api/**` hasta 120 por IP cada minuto; el exceso recibe `429` con `Retry-After`. Si Redis no está disponible, esas rutas responden `503` para no omitir el control. La protección DDoS de Render no sustituye estos límites.
 
 ## Pruebas y calidad
 

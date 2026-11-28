@@ -80,6 +80,7 @@
             <div class="max-w-2xl">
                 <form th:action="@{/lotes/{id}/salida(id=${lote.idLote()})}" th:object="${formulario}" method="post"
                     class="card pad proveedor-formulario space-y-6">
+                    <input type="hidden" th:field="*{claveOperacion}">
 
                     <div class="note aviso-operacion aviso-error" th:if="${#fields.hasGlobalErrors()}" role="alert" style="background:#fff8f9;border-color:#fecdd3;color:#be123c">
                         <svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>

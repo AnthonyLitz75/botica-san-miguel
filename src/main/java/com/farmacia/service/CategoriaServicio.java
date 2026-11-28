@@ -54,7 +54,14 @@ public class CategoriaServicio {
      * Utiliza un recorrido en anchura (BFS) para garantizar la inserción en orden topológico (padres antes que hijos).
      */
     public ArbolCategorias arbol() {
-        List<Categoria> categorias = categoriaRepositorio.listarActivas();
+        return construirArbol(categoriaRepositorio.listarActivas());
+    }
+
+    public ArbolCategorias arbolCompleto() {
+        return construirArbol(categoriaRepositorio.listarTodas());
+    }
+
+    private ArbolCategorias construirArbol(List<Categoria> categorias) {
         ArbolCategorias arbol = new ArbolCategorias();
 
         List<Categoria> raices = new ArrayList<>();
@@ -180,6 +187,27 @@ public class CategoriaServicio {
 
         categoriaRepositorio.actualizarEstado(id, false);
         auditoriaServicio.registrarCambio(AccionAuditoria.DESACTIVAR, "CATEGORIA", id, "nombre: " + actual.nombre());
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void activar(Integer id) {
+        Categoria actual = categoriaRepositorio.buscarPorId(id)
+                .orElseThrow(() -> new IllegalArgumentException("Categoría no encontrada con id: " + id));
+
+        if (actual.activo()) {
+            return;
+        }
+
+        if (actual.idPadre() != null) {
+            Categoria padre = categoriaRepositorio.buscarPorId(actual.idPadre())
+                    .orElseThrow(() -> new IllegalArgumentException("La categoría padre no existe"));
+            if (!padre.activo()) {
+                throw new IllegalArgumentException("Primero debe activar la categoría padre");
+            }
+        }
+
+        categoriaRepositorio.actualizarEstado(id, true);
+        auditoriaServicio.registrarCambio(AccionAuditoria.ACTIVAR, "CATEGORIA", id, "nombre: " + actual.nombre());
     }
 
     private String normalizarNombre(String nombre) {

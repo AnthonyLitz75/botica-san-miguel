@@ -6,6 +6,7 @@
 document.addEventListener('DOMContentLoaded', async () => {
     // Carga modular dinámica del núcleo de validación
     const { aplicarEstadoVisualDocumento } = await import('./core/validador-docs.js');
+    const { validarTelefonoPeruano } = await import('./core/validador-contactos.js');
 
     let modalActivo = null;
     let ultimoElementoFoco = null;
@@ -32,6 +33,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         limpiarErroresModal(modal);
+        modal.querySelectorAll('#modal-telefono, #modal-telefono-prov')
+            .forEach(input => input.setCustomValidity(''));
 
         const modo = disparador?.dataset?.modo || 'crear';
 
@@ -107,6 +110,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const inpTelCli = modal.querySelector('#modal-telefono');
             if (inpTelCli && disparador.dataset.telefono !== undefined) {
                 inpTelCli.value = disparador.dataset.telefono;
+                inpTelCli.dispatchEvent(new Event('input', { bubbles: true }));
             }
             const inpCorreoCli = modal.querySelector('#modal-correo');
             if (inpCorreoCli && disparador.dataset.correo !== undefined) {
@@ -125,6 +129,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const inpTelProv = modal.querySelector('#modal-telefono-prov');
             if (inpTelProv && disparador.dataset.telefono !== undefined) {
                 inpTelProv.value = disparador.dataset.telefono;
+                inpTelProv.dispatchEvent(new Event('input', { bubbles: true }));
             }
             const inpCorreoProv = modal.querySelector('#modal-correo-prov');
             if (inpCorreoProv && disparador.dataset.correo !== undefined) {
@@ -242,6 +247,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     inpNumDocCli.setAttribute('placeholder', '8 dígitos para DNI');
                 }
             }
+            const inpTelCli = modal.querySelector('#modal-telefono');
+            if (inpTelCli) inpTelCli.setCustomValidity('');
 
             // Proveedor
             const inpRucProv = modal.querySelector('#modal-ruc');
@@ -249,6 +256,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 inpRucProv.setAttribute('maxlength', '11');
                 inpRucProv.setAttribute('data-valida', 'ruc');
             }
+            const inpTelProv = modal.querySelector('#modal-telefono-prov');
+            if (inpTelProv) inpTelProv.setCustomValidity('');
 
             // Usuario
             const inpNomUsuario = modal.querySelector('#modal-nombreUsuario');
@@ -482,7 +491,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.addEventListener('input', (e) => {
         const input = e.target;
 
-        if (input.matches('[data-valida="ruc"]')) {
+        if (input.id === 'modal-telefono' || input.id === 'modal-telefono-prov') {
+            const resultado = validarTelefonoPeruano(input.value);
+            input.setCustomValidity(resultado.mensaje);
+        } else if (input.matches('[data-valida="ruc"]')) {
             const contenedorHelp = input.closest('.mb, form')?.querySelector(`[data-help-for="${input.id}"]`);
             aplicarEstadoVisualDocumento(input, contenedorHelp, 'RUC');
         } else if (input.matches('[data-valida="dni"]')) {
