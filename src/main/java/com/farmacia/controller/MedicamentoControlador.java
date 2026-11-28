@@ -63,6 +63,12 @@ public class MedicamentoControlador {
             medicamentos = servicio.buscarPorEstado(buscar, activo);
         }
 
+        if (!model.containsAttribute("formulario")) {
+            model.addAttribute(
+                    "formulario",
+                    new MedicamentoFormulario("", "", "", "", "CAJA", null, 5, null));
+        }
+
         model.addAttribute("medicamentos", medicamentos);
         model.addAttribute("buscar", buscar);
         model.addAttribute("activo", activo);
@@ -72,19 +78,15 @@ public class MedicamentoControlador {
     }
 
     @GetMapping("/nuevo")
-    public String nuevo(Model model) {
-        model.addAttribute(
-                "formulario",
-                new MedicamentoFormulario("", "", "", "", "", null, 0, null));
-        model.addAttribute("categorias", categoriaServicio.listarActivas());
-        return "medicamentos/formulario";
+    public String nuevo(RedirectAttributes redireccion) {
+        redireccion.addFlashAttribute("abrirModal", "crear");
+        return "redirect:/medicamentos";
     }
 
     @PostMapping
     public Object guardar(
             @Valid @ModelAttribute("formulario") MedicamentoFormulario formulario,
             BindingResult resultado,
-            Model model,
             RedirectAttributes redireccion,
             HttpServletRequest request,
             HttpServletResponse response,
@@ -102,8 +104,10 @@ public class MedicamentoControlador {
                 }
                 return ResponseEntity.badRequest().body(Map.of("errores", errores));
             }
-            model.addAttribute("categorias", categoriaServicio.listarActivas());
-            return "medicamentos/formulario";
+            redireccion.addFlashAttribute("org.springframework.validation.BindingResult.formulario", resultado);
+            redireccion.addFlashAttribute("formulario", formulario);
+            redireccion.addFlashAttribute("abrirModal", "crear");
+            return "redirect:/medicamentos";
         }
 
         try {
@@ -123,13 +127,15 @@ public class MedicamentoControlador {
                     "codigo",
                     "codigo.duplicado",
                     "Ya existe un medicamento con este código");
-            model.addAttribute("categorias", categoriaServicio.listarActivas());
-            return "medicamentos/formulario";
+            redireccion.addFlashAttribute("org.springframework.validation.BindingResult.formulario", resultado);
+            redireccion.addFlashAttribute("formulario", formulario);
+            redireccion.addFlashAttribute("abrirModal", "crear");
+            return "redirect:/medicamentos";
         }
     }
 
     @GetMapping("/{id}/editar")
-    public String editar(@PathVariable("id") Integer id, Model model) {
+    public String editar(@PathVariable("id") Integer id, RedirectAttributes redireccion) {
         Medicamento medicamento = servicio.buscarPorId(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
@@ -145,10 +151,11 @@ public class MedicamentoControlador {
                 medicamento.stockMinimo(),
                 medicamento.idCategoria());
 
-        model.addAttribute("formulario", formulario);
-        model.addAttribute("idMedicamento", id);
-        model.addAttribute("categorias", categoriaServicio.listarActivas());
-        return "medicamentos/formulario";
+        redireccion.addFlashAttribute("formulario", formulario);
+        redireccion.addFlashAttribute("idMedicamentoEditar", id);
+        redireccion.addFlashAttribute("tituloModalEditar", "Editar " + medicamento.nombre());
+        redireccion.addFlashAttribute("abrirModal", "editar");
+        return "redirect:/medicamentos";
     }
 
     @PostMapping("/{id}/editar")
@@ -156,7 +163,6 @@ public class MedicamentoControlador {
             @PathVariable("id") Integer id,
             @Valid @ModelAttribute("formulario") MedicamentoFormulario formulario,
             BindingResult resultado,
-            Model model,
             RedirectAttributes redireccion,
             HttpServletRequest request,
             HttpServletResponse response,
@@ -166,13 +172,10 @@ public class MedicamentoControlador {
         boolean esAjax = "XMLHttpRequest".equalsIgnoreCase(requestedWith)
                 || (accept != null && accept.contains("application/json"));
 
-        servicio.buscarPorId(id).orElseThrow(
+        Medicamento existente = servicio.buscarPorId(id).orElseThrow(
                 () -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Medicamento no encontrado"));
-
-        model.addAttribute("idMedicamento", id);
-        model.addAttribute("categorias", categoriaServicio.listarActivas());
 
         if (resultado.hasErrors()) {
             if (esAjax) {
@@ -182,7 +185,12 @@ public class MedicamentoControlador {
                 }
                 return ResponseEntity.badRequest().body(Map.of("errores", errores));
             }
-            return "medicamentos/formulario";
+            redireccion.addFlashAttribute("org.springframework.validation.BindingResult.formulario", resultado);
+            redireccion.addFlashAttribute("formulario", formulario);
+            redireccion.addFlashAttribute("idMedicamentoEditar", id);
+            redireccion.addFlashAttribute("tituloModalEditar", "Editar " + existente.nombre());
+            redireccion.addFlashAttribute("abrirModal", "editar");
+            return "redirect:/medicamentos";
         }
 
         try {
@@ -194,7 +202,8 @@ public class MedicamentoControlador {
                         "Medicamento no encontrado");
             }
             if (esAjax) {
-                AvisoFlash.guardar(request, response, "/medicamentos", "Cambios del medicamento guardados correctamente.");
+                AvisoFlash.guardar(request, response, "/medicamentos",
+                        "Cambios del medicamento guardados correctamente.");
                 return ResponseEntity.ok(Map.of("ok", true, "url", "/medicamentos"));
             }
             redireccion.addFlashAttribute("mensaje", "Cambios del medicamento guardados correctamente.");
@@ -208,12 +217,17 @@ public class MedicamentoControlador {
                     "codigo",
                     "codigo.duplicado",
                     "Ya existe un medicamento con este código");
-            return "medicamentos/formulario";
+            redireccion.addFlashAttribute("org.springframework.validation.BindingResult.formulario", resultado);
+            redireccion.addFlashAttribute("formulario", formulario);
+            redireccion.addFlashAttribute("idMedicamentoEditar", id);
+            redireccion.addFlashAttribute("tituloModalEditar", "Editar " + existente.nombre());
+            redireccion.addFlashAttribute("abrirModal", "editar");
+            return "redirect:/medicamentos";
         }
     }
 
     @PostMapping("/{id}/desactivar")
-    public String desactivar(@PathVariable("id") Integer id) {
+    public String desactivar(@PathVariable("id") Integer id, RedirectAttributes redireccion) {
         boolean desactivado = servicio.desactivar(id);
 
         if (!desactivado) {
@@ -222,11 +236,12 @@ public class MedicamentoControlador {
                     "Medicamento no encontrado");
         }
 
+        redireccion.addFlashAttribute("mensaje", "Medicamento desactivado correctamente.");
         return "redirect:/medicamentos";
     }
 
     @PostMapping("/{id}/activar")
-    public String activar(@PathVariable("id") Integer id) {
+    public String activar(@PathVariable("id") Integer id, RedirectAttributes redireccion) {
         boolean activado = servicio.activar(id);
 
         if (!activado) {
@@ -235,6 +250,7 @@ public class MedicamentoControlador {
                     "Medicamento no encontrado");
         }
 
+        redireccion.addFlashAttribute("mensaje", "Medicamento activado correctamente.");
         return "redirect:/medicamentos";
     }
 }
