@@ -17,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.farmacia.exception.RecursoNoEncontradoException;
 import com.farmacia.exception.ReglaNegocioException;
+import com.farmacia.exception.ValidacionClienteException;
 import com.farmacia.exception.ValidacionContactoException;
 
 /**
@@ -46,6 +47,23 @@ public class GlobalRestExceptionHandler {
         problema.setProperty("mensaje", primerMensaje);
         problema.setProperty("error", primerMensaje);
         problema.setProperty("campos", excepcion.getErroresPorCampo());
+        problema.setProperty("errores", excepcion.getErroresPorCampo());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(problema);
+    }
+
+    @ExceptionHandler(ValidacionClienteException.class)
+    public ResponseEntity<ProblemDetail> manejarValidacionCliente(ValidacionClienteException excepcion) {
+        Map<String, String> campos = excepcion.getCampo() != null
+                ? Map.of(excepcion.getCampo(), excepcion.getMessage())
+                : Map.of();
+
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, excepcion.getMessage());
+        problema.setTitle("Datos del cliente inválidos");
+        problema.setType(TIPO_ERROR_VALIDACION);
+        problema.setProperty("mensaje", excepcion.getMessage());
+        problema.setProperty("error", "Datos del cliente inválidos");
+        problema.setProperty("campos", campos);
+        problema.setProperty("errores", campos);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(problema);
     }
 

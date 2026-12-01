@@ -62,6 +62,12 @@
                             <select id="select-medicamento" name="idMedicamento" aria-label="Seleccionar medicamento" tabindex="-1">
                                 <option th:each="m : ${medicamentos}"
                                         th:value="${m.idMedicamento}"
+                                        th:data-codigo="${m.codigo}"
+                                        th:data-nombre="${m.nombre}"
+                                        th:data-concentracion="${m.concentracion}"
+                                        th:data-presentacion="${m.presentacion}"
+                                        th:data-precio="${m.precioVenta}"
+                                        th:data-stock="${m.stockActual}"
                                         th:text="${m.codigo + ' — ' + m.nombre + ' ' + (m.concentracion != null ? m.concentracion : '') + ' (' + (m.presentacion != null ? m.presentacion : '') + ')'}">
                                 </option>
                             </select>
@@ -174,6 +180,8 @@
                                 th:data-nombre="${c.nombreCompleto()}"
                                 th:data-tipo="${c.tipoDocumento()}"
                                 th:data-doc="${c.numeroDocumento()}"
+                                th:data-compras="${c.compras()}"
+                                th:data-frecuente="${c.esFrecuente()}"
                                 th:text="${c.nombreCompleto() + ' — ' + c.tipoDocumento() + ' ' + c.numeroDocumento()}">
                             </option>
                         </select>
@@ -388,65 +396,6 @@
         </div>
     </div>
     </div>
-
-    <!-- Catálogo de medicamentos y clientes en memoria para búsqueda inmediata -->
-    <script th:inline="javascript">
-        /*<![CDATA[*/
-        window.CATALOGO_MEDICAMENTOS = [
-            /*[# th:each="m, iterStat : ${medicamentos}"]*/
-            {
-                idMedicamento: /*[[${m.idMedicamento}]]*/ 0,
-                codigo: /*[[${m.codigo}]]*/ '',
-                nombre: /*[[${m.nombre}]]*/ '',
-                concentracion: /*[[${m.concentracion}]]*/ '',
-                presentacion: /*[[${m.presentacion}]]*/ '',
-                precioVenta: /*[[${m.precioVenta}]]*/ 0.0,
-                stockActual: /*[[${m.stockActual}]]*/ 0
-            }/*[# th:if="!${iterStat.last}"]*/,/*[/]*/
-            /*[/]*/
-        ];
-
-        window.CATALOGO_CLIENTES = [
-            /*[# th:each="c, iterStat : ${clientes}"]*/
-            {
-                idCliente: /*[[${c.idCliente()}]]*/ 0,
-                nombreCompleto: /*[[${c.nombreCompleto()}]]*/ '',
-                tipoDocumento: /*[[${c.tipoDocumento()}]]*/ '',
-                numeroDocumento: /*[[${c.numeroDocumento()}]]*/ '',
-                numeroCompras: /*[[${c.compras()}]]*/ 0,
-                esFrecuente: /*[[${c.esFrecuente()}]]*/ false
-            }/*[# th:if="!${iterStat.last}"]*/,/*[/]*/
-            /*[/]*/
-        ];
-        /*]]>*/
-    </script>
-
-    <!-- Script ligero para atajos de teclado de mostrador (F2, F4, F9) -->
-    <script>
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'F2') {
-                e.preventDefault();
-                const inp = document.getElementById('buscar-caja') || document.getElementById('buscar-medicamento');
-                if (inp) {
-                    inp.focus();
-                    inp.select();
-                }
-            } else if (e.key === 'F4') {
-                e.preventDefault();
-                const inp = document.getElementById('cliente-caja') || document.getElementById('buscar-cliente');
-                if (inp) {
-                    inp.focus();
-                    inp.select();
-                }
-            } else if (e.key === 'F9') {
-                e.preventDefault();
-                const btn = document.getElementById('boton-confirmar');
-                if (btn && !btn.disabled) {
-                    btn.click();
-                }
-            }
-        });
-    </script>
 
     <!-- Módulo orquestador del Punto de Venta -->
     <script type="module" th:src="@{/js/preparacion-venta.js}"></script>

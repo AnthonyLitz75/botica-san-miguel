@@ -58,14 +58,43 @@ import {
 } from "./modulos/pos-modal-descuento.js";
 
 // ============================================================================
-// Catálogos reactivos inyectados por la vista Thymeleaf
+// Catálogos reactivos leídos del DOM renderizado por Thymeleaf (sin JS inline)
 // ============================================================================
 function obtenerCatalogoMedicamentos() {
-  return Array.isArray(window.CATALOGO_MEDICAMENTOS) ? window.CATALOGO_MEDICAMENTOS : [];
+  if (Array.isArray(window.CATALOGO_MEDICAMENTOS)) {
+    return window.CATALOGO_MEDICAMENTOS;
+  }
+  const select = document.getElementById("select-medicamento");
+  if (!select) return [];
+  return Array.from(select.options)
+    .filter((opt) => opt.value)
+    .map((opt) => ({
+      idMedicamento: Number(opt.value),
+      codigo: opt.dataset.codigo || "",
+      nombre: opt.dataset.nombre || "",
+      concentracion: opt.dataset.concentracion || "",
+      presentacion: opt.dataset.presentacion || "",
+      precioVenta: Number(opt.dataset.precio || 0),
+      stockActual: Number(opt.dataset.stock || 0),
+    }));
 }
 
 function obtenerCatalogoClientes() {
-  return Array.isArray(window.CATALOGO_CLIENTES) ? window.CATALOGO_CLIENTES : [];
+  if (Array.isArray(window.CATALOGO_CLIENTES)) {
+    return window.CATALOGO_CLIENTES;
+  }
+  const select = document.getElementById("select-cliente");
+  if (!select) return [];
+  return Array.from(select.options)
+    .filter((opt) => opt.value)
+    .map((opt) => ({
+      idCliente: Number(opt.value),
+      nombreCompleto: opt.dataset.nombre || "",
+      tipoDocumento: opt.dataset.tipo || "",
+      numeroDocumento: opt.dataset.doc || "",
+      numeroCompras: Number(opt.dataset.compras || 0),
+      esFrecuente: opt.dataset.frecuente === "true",
+    }));
 }
 
 // ============================================================================

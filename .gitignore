@@ -52,3 +52,6 @@ Thumbs.db
 # Escáner local de SonarQube
 .sonar/
 .sonarlint/
+
+# Reportes de seguridad (Trivy / ZAP)
+reports/

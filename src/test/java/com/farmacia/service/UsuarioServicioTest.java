@@ -144,6 +144,10 @@ class UsuarioServicioTest {
         // Sin letras
         var formSinLetra = new UsuarioFormulario("User Test", "usertest1", "VENDEDOR", "1234567890123");
         assertThrows(IllegalArgumentException.class, () -> servicio.crear("admin1", formSinLetra));
+
+        // Mayor a 100 caracteres
+        var formLarga = new UsuarioFormulario("User Test", "usertest1", "VENDEDOR", "A1" + "a".repeat(99));
+        assertThrows(IllegalArgumentException.class, () -> servicio.crear("admin1", formLarga));
     }
 
     @Test

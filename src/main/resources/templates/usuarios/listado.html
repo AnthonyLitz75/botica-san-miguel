@@ -105,9 +105,9 @@
                                         </a>
 
                                         <button class="ibtn" type="button"
+                                            data-abrir-modal-clave="true"
                                             th:data-id="${u.idUsuario()}"
                                             th:data-usuario="${u.nombreUsuario()}"
-                                            onclick="abrirModalClave(this.dataset.id, this.dataset.usuario)"
                                             title="Restablecer clave"
                                             th:attr="aria-label=${'Restablecer contraseña de ' + u.nombreUsuario()}">
                                             <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -163,7 +163,7 @@
                             <h3 class="text-base font-bold text-ink mb-0.5">Restablecer contraseña</h3>
                             <p class="text-xs text-ink-3 mb-0">Cuenta: <strong id="modal-usuario-nombre" class="font-mono text-pine-700"></strong></p>
                         </div>
-                        <button type="button" onclick="document.getElementById('modal-clave').close()" class="ibtn">
+                        <button type="button" data-cerrar-modal-clave="true" class="ibtn" aria-label="Cerrar">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                                 <path d="M18 6 6 18M6 6l12 12"/>
                             </svg>
@@ -184,7 +184,7 @@
                     </div>
 
                     <div class="flex justify-end gap-2 p-4 bg-slate-50 border-t border-line">
-                        <button type="button" onclick="document.getElementById('modal-clave').close()" class="btn s text-xs">
+                        <button type="button" data-cerrar-modal-clave="true" class="btn s text-xs">
                             Cancelar
                         </button>
                         <button type="submit" class="btn p text-xs">
@@ -196,18 +196,6 @@
                     </div>
                 </form>
             </dialog>
-
-            <script>
-                function abrirModalClave(idUsuario, nombreUsuario) {
-                    const modal = document.getElementById('modal-clave');
-                    const form = document.getElementById('form-restablecer-clave');
-                    const lbl = document.getElementById('modal-usuario-nombre');
-                    form.action = '/usuarios/' + idUsuario + '/clave';
-                    lbl.textContent = nombreUsuario;
-                    document.getElementById('nuevaClave').value = '';
-                    modal.showModal();
-                }
-            </script>
         </main>
     </div>
 
@@ -275,6 +263,7 @@
         </div>
     </div>
     <script th:src="@{/js/modales.js}" defer></script>
+    <script th:src="@{/js/modulos/paginas-init.js}" defer></script>
 </body>
 
 </html>

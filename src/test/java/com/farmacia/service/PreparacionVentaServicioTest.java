@@ -609,4 +609,27 @@ class PreparacionVentaServicioTest {
         assertEquals(BigDecimal.ZERO.setScale(2), vista.descuentoTotal());
         assertEquals(BigDecimal.ZERO.setScale(2), vista.total());
     }
+
+    @Test
+    void rechazaSuperarMaximoDeLineasEnPreparacion() {
+        var medicamentos = mock(MedicamentoRepositorio.class);
+        var usuarios = usuarioRepo();
+        var prioridad = mock(LotePrioridadServicio.class);
+        when(medicamentos.buscarPorId(anyInt())).thenAnswer(inv -> {
+            int id = inv.getArgument(0);
+            return Optional.of(new Medicamento(id, "MED-" + id, "Med " + id, "500mg", "Caja", "CAJA",
+                    new BigDecimal("10.00"), 5, true));
+        });
+        when(prioridad.planificarSalida(anyInt(), anyInt())).thenReturn(List.of(
+                new AsignacionLoteFefo(1, "LT-1", LocalDate.now().plusDays(10), 10, 1)));
+        var servicio = servicio(medicamentos, usuarios, prioridad);
+
+        for (int i = 1; i <= PreparacionVentaServicio.MAX_LINEAS_PREPARACION; i++) {
+            servicio.agregar("vendedor", new PreparacionVentaCambioFormulario(i, 1));
+        }
+
+        assertThrows(IllegalArgumentException.class,
+                () -> servicio.agregar("vendedor",
+                        new PreparacionVentaCambioFormulario(PreparacionVentaServicio.MAX_LINEAS_PREPARACION + 1, 1)));
+    }
 }

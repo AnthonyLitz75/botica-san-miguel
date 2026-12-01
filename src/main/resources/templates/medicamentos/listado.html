@@ -271,7 +271,8 @@
 
     <!-- Modal Nuevo / Editar Medicamento -->
     <div id="modal-nuevo-medicamento" class="ov" th:classappend="${abrirModal != null} ? ' activo' : ''" role="dialog"
-        aria-modal="true" aria-labelledby="titulo-modal-med" data-ajax-modal="true" th:if="${esAdministrador}">
+        aria-modal="true" aria-labelledby="titulo-modal-med" data-ajax-modal="true"
+        th:attr="data-abrir-modal=${abrirModal}" th:if="${esAdministrador}">
         <div class="md" style="max-width: 680px;">
             <div class="mh">
                 <div class="fi2">
@@ -410,14 +411,7 @@
     </div>
 
     <script th:src="@{/js/modales.js}" defer></script>
-    <script th:inline="javascript">
-        window.addEventListener('load', function () {
-            const abrirModal = /*[[${abrirModal}]]*/ null;
-            if (abrirModal && window.BoticaModales) {
-                window.BoticaModales.abrir('modal-nuevo-medicamento');
-            }
-        });
-    </script>
+    <script th:src="@{/js/modulos/paginas-init.js}" defer></script>
 </body>
 
 </html>

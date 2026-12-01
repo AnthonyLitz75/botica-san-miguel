@@ -17,6 +17,7 @@ public record UsuarioFormulario(
         @NotBlank(message = "El rol es obligatorio")
         String rol,
 
+        @Size(max = 100, message = "La contraseña admite hasta 100 caracteres")
         String clave) {
 
     public UsuarioFormulario {

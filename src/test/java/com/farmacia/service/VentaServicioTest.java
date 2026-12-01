@@ -1,6 +1,7 @@
 package com.farmacia.service;
 
 import com.farmacia.dto.FiltroVentasFormulario;
+import com.farmacia.exception.StockInsuficienteException;
 import com.farmacia.model.AsignacionLoteFefo;
 import com.farmacia.model.Cliente;
 import com.farmacia.model.ComprobanteVista;

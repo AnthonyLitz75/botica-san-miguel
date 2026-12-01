@@ -4,12 +4,16 @@ import com.farmacia.dto.PreparacionVentaCambioFormulario;
 import com.farmacia.model.PreparacionVentaVista;
 import com.farmacia.service.PreparacionVentaServicio;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.math.BigDecimal;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class PreparacionVentaControladorTest {
     @Test
@@ -69,10 +73,21 @@ class PreparacionVentaControladorTest {
     }
 
     @Test
-    void traduceErroresDeReglaDeNegocioARespuesta400() {
-        var respuesta = new PreparacionVentaControlador(mock(PreparacionVentaServicio.class))
-                .errorSolicitud(new IllegalArgumentException("Stock insuficiente"));
-        assertEquals(HttpStatus.BAD_REQUEST, respuesta.getStatusCode());
-        assertEquals("Stock insuficiente", respuesta.getBody().mensaje());
+    void traduceErroresDeReglaDeNegocioARespuesta400() throws Exception {
+        var servicio = mock(PreparacionVentaServicio.class);
+        var auth = UsernamePasswordAuthenticationToken.authenticated("vendedor", null, List.of());
+        when(servicio.agregar(eq("vendedor"), any()))
+                .thenThrow(new IllegalArgumentException("Stock insuficiente"));
+
+        var mvc = MockMvcBuilders.standaloneSetup(new PreparacionVentaControlador(servicio))
+                .setControllerAdvice(new GlobalRestExceptionHandler())
+                .build();
+
+        mvc.perform(post("/ventas/preparacion")
+                        .principal(auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idMedicamento\":4,\"cantidad\":1}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje").value("Stock insuficiente"));
     }
 }

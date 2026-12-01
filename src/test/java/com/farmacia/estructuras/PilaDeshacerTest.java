@@ -22,4 +22,19 @@ class PilaDeshacerTest {
         pila.limpiar();
         assertEquals(0, pila.cantidad());
     }
+
+    @Test
+    void alSuperarCapacidadDescartaElMasAntiguo() {
+        var pila = new PilaDeshacer<Integer>(3);
+        pila.apilar(1);
+        pila.apilar(2);
+        pila.apilar(3);
+        pila.apilar(4);
+
+        assertEquals(3, pila.cantidad());
+        assertEquals(4, pila.desapilar().orElseThrow());
+        assertEquals(3, pila.desapilar().orElseThrow());
+        assertEquals(2, pila.desapilar().orElseThrow());
+        assertTrue(pila.estaVacia());
+    }
 }

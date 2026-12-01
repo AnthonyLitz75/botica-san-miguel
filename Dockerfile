@@ -61,6 +61,10 @@ COPY --from=builder /app/target/farmacia-aed-0.0.1-SNAPSHOT.jar app.jar
 ENV PORT=8080
 EXPOSE 8080
 
+# Verificación de salud del contenedor (DS-0026)
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD sh -c "curl -fsS http://127.0.0.1:${PORT:-8080}/login >/dev/null || exit 1"
+
 # Optimización de memoria JVM para el plan gratuito de Render (512 MB de RAM)
 # Limita el heap a 75% de la RAM disponible para evitar que el OOM Killer del sistema detenga el proceso
 ENV JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError"

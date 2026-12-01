@@ -15,10 +15,17 @@ import org.springframework.context.annotation.Import;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.validation.BindingResult;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -141,12 +148,12 @@ class MedicamentoControladorTest {
     }
 
     @Test
-    @DisplayName("GET /medicamentos/nuevo permite acceso a ADMINISTRADOR y retorna formulario")
+    @DisplayName("GET /medicamentos/nuevo permite acceso a ADMINISTRADOR y redirige abriendo modal crear")
     void nuevo_conAdministrador_retornaFormulario() throws Exception {
         mvc.perform(get("/medicamentos/nuevo").with(user("admin").roles("ADMINISTRADOR")))
-                .andExpect(status().isOk())
-                .andExpect(view().name("medicamentos/formulario"))
-                .andExpect(model().attributeExists("formulario"));
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/medicamentos"))
+                .andExpect(flash().attribute("abrirModal", "crear"));
     }
 
     // ==========================================
@@ -190,9 +197,9 @@ class MedicamentoControladorTest {
     }
 
     @Test
-    @DisplayName("POST /medicamentos con datos invalidos retorna formulario con errores de validacion")
+    @DisplayName("POST /medicamentos con datos invalidos redirige a listado con errores de validacion en flash")
     void guardar_conErroresValidacion_retornaFormularioConErrores() throws Exception {
-        mvc.perform(post("/medicamentos")
+        MvcResult resultado = mvc.perform(post("/medicamentos")
                 .with(user("admin").roles("ADMINISTRADOR"))
                 .with(csrf())
                 .param("codigo", "")
@@ -201,9 +208,17 @@ class MedicamentoControladorTest {
                 .param("unidadControl", "INVALIDA")
                 .param("precioVenta", "-5.00")
                 .param("stockMinimo", "-1"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("medicamentos/formulario"))
-                .andExpect(model().attributeHasFieldErrors("formulario", "codigo", "nombre", "presentacion", "unidadControl", "precioVenta", "stockMinimo"));
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/medicamentos"))
+                .andExpect(flash().attribute("abrirModal", "crear"))
+                .andExpect(flash().attributeExists(
+                        "formulario", "org.springframework.validation.BindingResult.formulario"))
+                .andReturn();
+
+        BindingResult binding = extraerBindingResultFlash(resultado);
+        for (String campo : List.of("codigo", "nombre", "presentacion", "unidadControl", "precioVenta", "stockMinimo")) {
+            assertTrue(binding.hasFieldErrors(campo), "Se esperaba error en campo " + campo);
+        }
 
         verify(servicio, never()).guardar(any());
     }
@@ -211,7 +226,7 @@ class MedicamentoControladorTest {
     @Test
     @DisplayName("POST /medicamentos rechaza texto numérico en nombre, concentración y presentación")
     void guardar_conCamposDescriptivosSoloNumericos_retornaErroresDeValidacion() throws Exception {
-        mvc.perform(post("/medicamentos")
+        MvcResult resultado = mvc.perform(post("/medicamentos")
                 .with(user("admin").roles("ADMINISTRADOR"))
                 .with(csrf())
                 .param("codigo", "23312321")
@@ -221,10 +236,17 @@ class MedicamentoControladorTest {
                 .param("unidadControl", "CAJA")
                 .param("precioVenta", "44.00")
                 .param("stockMinimo", "5"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("medicamentos/formulario"))
-                .andExpect(model().attributeHasFieldErrors(
-                        "formulario", "nombre", "concentracion", "presentacion"));
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/medicamentos"))
+                .andExpect(flash().attribute("abrirModal", "crear"))
+                .andExpect(flash().attributeExists(
+                        "formulario", "org.springframework.validation.BindingResult.formulario"))
+                .andReturn();
+
+        BindingResult binding = extraerBindingResultFlash(resultado);
+        for (String campo : List.of("nombre", "concentracion", "presentacion")) {
+            assertTrue(binding.hasFieldErrors(campo), "Se esperaba error en campo " + campo);
+        }
 
         verify(servicio, never()).guardar(any());
     }
@@ -252,12 +274,12 @@ class MedicamentoControladorTest {
     }
 
     @Test
-    @DisplayName("POST /medicamentos con codigo duplicado rechaza el campo codigo y retorna formulario")
+    @DisplayName("POST /medicamentos con codigo duplicado rechaza el campo codigo y redirige al modal crear")
     void guardar_conCodigoDuplicado_rechazaCampoCodigo() throws Exception {
         org.mockito.Mockito.doThrow(new DuplicateKeyException("Codigo duplicado"))
                 .when(servicio).guardar(any(MedicamentoFormulario.class));
 
-        mvc.perform(post("/medicamentos")
+        MvcResult resultado = mvc.perform(post("/medicamentos")
                 .with(user("admin").roles("ADMINISTRADOR"))
                 .with(csrf())
                 .param("codigo", "MED-DUP")
@@ -267,9 +289,16 @@ class MedicamentoControladorTest {
                 .param("unidadControl", "CAJA")
                 .param("precioVenta", "12.00")
                 .param("stockMinimo", "10"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("medicamentos/formulario"))
-                .andExpect(model().attributeHasFieldErrorCode("formulario", "codigo", "codigo.duplicado"));
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/medicamentos"))
+                .andExpect(flash().attribute("abrirModal", "crear"))
+                .andExpect(flash().attributeExists(
+                        "formulario", "org.springframework.validation.BindingResult.formulario"))
+                .andReturn();
+
+        BindingResult binding = extraerBindingResultFlash(resultado);
+        assertNotNull(binding.getFieldError("codigo"));
+        assertEquals("codigo.duplicado", binding.getFieldError("codigo").getCode());
     }
 
     @Test
@@ -296,16 +325,18 @@ class MedicamentoControladorTest {
     // ==========================================
 
     @Test
-    @DisplayName("GET /medicamentos/{id}/editar con id existente retorna formulario poblado")
+    @DisplayName("GET /medicamentos/{id}/editar con id existente redirige abriendo modal editar con formulario poblado")
     void editar_conIdExistente_retornaFormulario() throws Exception {
         Medicamento med = crearMedicamentoPrueba(1, "MED-001", "Paracetamol 500mg");
         when(servicio.buscarPorId(1)).thenReturn(Optional.of(med));
 
         mvc.perform(get("/medicamentos/1/editar").with(user("admin").roles("ADMINISTRADOR")))
-                .andExpect(status().isOk())
-                .andExpect(view().name("medicamentos/formulario"))
-                .andExpect(model().attributeExists("formulario"))
-                .andExpect(model().attribute("idMedicamento", 1));
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/medicamentos"))
+                .andExpect(flash().attribute("abrirModal", "editar"))
+                .andExpect(flash().attribute("idMedicamentoEditar", 1))
+                .andExpect(flash().attribute("tituloModalEditar", "Editar Paracetamol 500mg"))
+                .andExpect(flash().attributeExists("formulario"));
     }
 
     @Test
@@ -349,12 +380,12 @@ class MedicamentoControladorTest {
     }
 
     @Test
-    @DisplayName("POST /medicamentos/{id}/editar con errores de validacion retorna formulario con idMedicamento")
+    @DisplayName("POST /medicamentos/{id}/editar con errores de validacion redirige al modal editar con errores")
     void actualizar_conErroresValidacion_retornaFormulario() throws Exception {
         Medicamento med = crearMedicamentoPrueba(1, "MED-001", "Paracetamol 500mg");
         when(servicio.buscarPorId(1)).thenReturn(Optional.of(med));
 
-        mvc.perform(post("/medicamentos/1/editar")
+        MvcResult resultado = mvc.perform(post("/medicamentos/1/editar")
                 .with(user("admin").roles("ADMINISTRADOR"))
                 .with(csrf())
                 .param("codigo", "")
@@ -363,10 +394,19 @@ class MedicamentoControladorTest {
                 .param("unidadControl", "BOTELLA")
                 .param("precioVenta", "-1.00")
                 .param("stockMinimo", "-5"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("medicamentos/formulario"))
-                .andExpect(model().attribute("idMedicamento", 1))
-                .andExpect(model().attributeHasFieldErrors("formulario", "codigo", "nombre", "presentacion", "unidadControl", "precioVenta", "stockMinimo"));
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/medicamentos"))
+                .andExpect(flash().attribute("abrirModal", "editar"))
+                .andExpect(flash().attribute("idMedicamentoEditar", 1))
+                .andExpect(flash().attribute("tituloModalEditar", "Editar Paracetamol 500mg"))
+                .andExpect(flash().attributeExists(
+                        "formulario", "org.springframework.validation.BindingResult.formulario"))
+                .andReturn();
+
+        BindingResult binding = extraerBindingResultFlash(resultado);
+        for (String campo : List.of("codigo", "nombre", "presentacion", "unidadControl", "precioVenta", "stockMinimo")) {
+            assertTrue(binding.hasFieldErrors(campo), "Se esperaba error en campo " + campo);
+        }
 
         verify(servicio, never()).actualizar(any(), any());
     }
@@ -392,14 +432,14 @@ class MedicamentoControladorTest {
     }
 
     @Test
-    @DisplayName("POST /medicamentos/{id}/editar con codigo duplicado rechaza el campo codigo")
+    @DisplayName("POST /medicamentos/{id}/editar con codigo duplicado rechaza el campo codigo y redirige al modal editar")
     void actualizar_conCodigoDuplicado_rechazaCampoCodigo() throws Exception {
         Medicamento med = crearMedicamentoPrueba(1, "MED-001", "Paracetamol 500mg");
         when(servicio.buscarPorId(1)).thenReturn(Optional.of(med));
         when(servicio.actualizar(eq(1), any(MedicamentoFormulario.class)))
                 .thenThrow(new DuplicateKeyException("Codigo duplicado"));
 
-        mvc.perform(post("/medicamentos/1/editar")
+        MvcResult resultado = mvc.perform(post("/medicamentos/1/editar")
                 .with(user("admin").roles("ADMINISTRADOR"))
                 .with(csrf())
                 .param("codigo", "MED-DUP")
@@ -409,10 +449,18 @@ class MedicamentoControladorTest {
                 .param("unidadControl", "CAJA")
                 .param("precioVenta", "15.00")
                 .param("stockMinimo", "10"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("medicamentos/formulario"))
-                .andExpect(model().attribute("idMedicamento", 1))
-                .andExpect(model().attributeHasFieldErrorCode("formulario", "codigo", "codigo.duplicado"));
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/medicamentos"))
+                .andExpect(flash().attribute("abrirModal", "editar"))
+                .andExpect(flash().attribute("idMedicamentoEditar", 1))
+                .andExpect(flash().attribute("tituloModalEditar", "Editar Paracetamol 500mg"))
+                .andExpect(flash().attributeExists(
+                        "formulario", "org.springframework.validation.BindingResult.formulario"))
+                .andReturn();
+
+        BindingResult binding = extraerBindingResultFlash(resultado);
+        assertNotNull(binding.getFieldError("codigo"));
+        assertEquals("codigo.duplicado", binding.getFieldError("codigo").getCode());
     }
 
     @Test
@@ -559,5 +607,11 @@ class MedicamentoControladorTest {
                 .andExpect(flash().attribute("mensaje", "Cambios del medicamento guardados correctamente."));
 
         verify(servicio).actualizar(eq(1), any(MedicamentoFormulario.class));
+    }
+
+    private BindingResult extraerBindingResultFlash(MvcResult resultado) {
+        Object atributo = resultado.getFlashMap().get("org.springframework.validation.BindingResult.formulario");
+        assertInstanceOf(BindingResult.class, atributo);
+        return (BindingResult) atributo;
     }
 }

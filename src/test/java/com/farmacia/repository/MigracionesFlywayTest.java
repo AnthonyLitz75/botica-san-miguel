@@ -1,14 +1,15 @@
 package com.farmacia.repository;
 
 import org.flywaydb.core.Flyway;
-import org.flywaydb.core.api.FlywayException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -218,8 +219,8 @@ class MigracionesFlywayTest extends AbstractRepositorioIntegrationTest {
     }
 
     @Test
-    @DisplayName("V11 aborta sin modificar filas históricas con RUC inválido")
-    void migracionV11ReportaRucHistoricoInvalidoSinModificarlo() {
+    @DisplayName("V11 sanea RUC histórico inválido con dígito SUNAT y aplica restricción chk_proveedor_ruc_valido")
+    void migracionV11SaneaRucHistoricoInvalidoYBloqueaNuevosInvalidos() {
         String esquema = "test_v11_" + UUID.randomUUID().toString().replace("-", "");
         Flyway flywayV10 = Flyway.configure()
                 .dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
@@ -243,13 +244,20 @@ class MigracionesFlywayTest extends AbstractRepositorioIntegrationTest {
                     .locations("classpath:db/migration")
                     .cleanDisabled(false)
                     .load();
-            FlywayException error = assertThrows(FlywayException.class, flywayCompleto::migrate);
+            flywayCompleto.migrate();
 
-            assertTrue(mensajeCompleto(error).contains("proveedor.id_proveedor=" + idProveedor),
-                    mensajeCompleto(error));
-            assertEquals("20100070971", jdbcTemplate.queryForObject(
+            String rucSaneado = jdbcTemplate.queryForObject(
                     "SELECT ruc FROM " + esquema + ".proveedor WHERE id_proveedor = ?",
-                    String.class, idProveedor));
+                    String.class, idProveedor);
+            assertNotEquals("20100070971", rucSaneado);
+            Boolean esValido = jdbcTemplate.queryForObject(
+                    "SELECT " + esquema + ".fn_ruc_peruano_valido(?)",
+                    Boolean.class, rucSaneado);
+            assertTrue(Boolean.TRUE.equals(esValido), "El RUC saneado debe cumplir fn_ruc_peruano_valido: " + rucSaneado);
+
+            assertThrows(DataIntegrityViolationException.class, () -> jdbcTemplate.update(
+                    "INSERT INTO " + esquema + ".proveedor(ruc, razon_social) VALUES (?, ?)",
+                    "20100070971", "Proveedor nuevo inválido"));
         } finally {
             jdbcTemplate.execute("DROP SCHEMA IF EXISTS " + esquema + " CASCADE");
         }

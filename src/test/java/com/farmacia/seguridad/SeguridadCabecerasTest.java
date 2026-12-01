@@ -15,7 +15,14 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.containsStringIgnoringCase;
@@ -39,13 +46,16 @@ class SeguridadCabecerasTest {
     @MockitoBean private UsuarioDetallesServicio usuarios;
 
     @Test
-    @DisplayName("GET /login incluye cabecera Referrer-Policy strict-origin-when-cross-origin y conserva cabeceras por defecto")
+    @DisplayName("GET /login incluye cabecera Referrer-Policy, Content-Security-Policy estricta en scripts y conserva cabeceras por defecto")
     void loginIncluyeReferrerPolicyYConservaCabecerasPorDefecto() throws Exception {
         mvc.perform(get("/login"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Referrer-Policy", "strict-origin-when-cross-origin"))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
-                .andExpect(header().string("X-Frame-Options", "DENY"));
+                .andExpect(header().string("X-Frame-Options", "DENY"))
+                .andExpect(header().string("Content-Security-Policy", containsString("script-src 'self'")))
+                .andExpect(header().string("Content-Security-Policy", not(containsString("script-src 'self' 'unsafe-inline'"))))
+                .andExpect(header().string("Content-Security-Policy", containsString("frame-ancestors 'none'")));
     }
 
     @Test
@@ -71,5 +81,34 @@ class SeguridadCabecerasTest {
                     .andExpect(content().string(not(containsStringIgnoringCase("livereload"))))
                     .andExpect(content().string(not(containsString("35729"))));
         }
+    }
+
+    @Test
+    @DisplayName("Ninguna plantilla HTML usa <script> inline ni manejadores on* inline incompatibles con CSP")
+    void plantillasNoContienenScriptsNiEventosInline() throws IOException {
+        Pattern scriptSinSrc = Pattern.compile("<script(?![^>]*\\bsrc=|[^>]*\\bth:src=)[^>]*>", Pattern.CASE_INSENSITIVE);
+        Pattern eventoInline = Pattern.compile("\\bon(?:click|change|input|submit|load)\\s*=", Pattern.CASE_INSENSITIVE);
+        Path templatesDir = Path.of("src", "main", "resources", "templates");
+        List<String> infracciones = new ArrayList<>();
+
+        try (Stream<Path> stream = Files.walk(templatesDir)) {
+            stream.filter(Files::isRegularFile)
+                    .filter(p -> p.toString().endsWith(".html"))
+                    .forEach(path -> {
+                        try {
+                            String contenido = Files.readString(path);
+                            if (scriptSinSrc.matcher(contenido).find()) {
+                                infracciones.add(templatesDir.relativize(path) + ": <script> sin src");
+                            }
+                            if (eventoInline.matcher(contenido).find()) {
+                                infracciones.add(templatesDir.relativize(path) + ": manejador inline on*=");
+                            }
+                        } catch (IOException e) {
+                            throw new RuntimeException(e);
+                        }
+                    });
+        }
+
+        assertTrue(infracciones.isEmpty(), "Infracciones CSP encontradas:\n" + String.join("\n", infracciones));
     }
 }

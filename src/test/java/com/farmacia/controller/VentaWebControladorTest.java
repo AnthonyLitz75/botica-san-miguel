@@ -159,7 +159,8 @@ class VentaWebControladorTest {
                 .andExpect(content().string(containsString("Venc 12/2026")))
                 .andExpect(content().string(containsString("Comprobante interno")))
                 .andExpect(content().string(containsString("S/ 34.00")))
-                .andExpect(content().string(containsString("window.print()")));
+                .andExpect(content().string(containsString("id=\"boton-imprimir\"")))
+                .andExpect(content().string(containsString("paginas-init.js")));
     }
 
     @Test

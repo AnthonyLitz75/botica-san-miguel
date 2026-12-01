@@ -45,7 +45,7 @@
                 <div>
                     <!-- Barra de acciones fina encima del papel -->
                     <div class="ticket-toolbar barra-ticket-acciones no-imprimir flex items-center justify-between gap-3 mb-3 w-[340px] max-w-full">
-                        <button type="button" id="boton-imprimir" class="btn p flex-1 justify-center py-2 text-xs" onclick="window.print()">
+                        <button type="button" id="boton-imprimir" class="btn p flex-1 justify-center py-2 text-xs">
                             <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
                                 <path d="M6 14h12v8H6z"/>
@@ -169,6 +169,7 @@
             </div>
         </main>
     </div>
+    <script th:src="@{/js/modulos/paginas-init.js}" defer></script>
 </body>
 
 </html>

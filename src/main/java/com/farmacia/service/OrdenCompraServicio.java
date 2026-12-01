@@ -56,8 +56,8 @@ public class OrdenCompraServicio {
     public static final int ORDENES_POR_PAGINA = 25;
     private static final int MIN_OBSERVACION_PALABRAS = 10;
     private static final String MENSAJE_OBSERVACIONES_INVALIDAS = "Las observaciones deben describir el pedido con al menos 10 palabras";
-    private static final Pattern PALABRA_CON_LETRA_UNICODE = Pattern
-            .compile("[\\p{N}\\p{M}]*\\p{L}[\\p{L}\\p{M}\\p{N}]*");
+    private static final Pattern TOKEN_PALABRA_UNICODE = Pattern.compile("[\\p{L}\\p{M}\\p{N}]+");
+    private static final Pattern CONTIENE_LETRA_UNICODE = Pattern.compile("\\p{L}");
 
     public record OrdenesPaginadas(List<OrdenCompraListadoVista> filas, int total, int pagina, int paginas) {
     }
@@ -128,10 +128,12 @@ public class OrdenCompraServicio {
             return;
         }
 
-        Matcher palabras = PALABRA_CON_LETRA_UNICODE.matcher(observaciones);
+        Matcher tokens = TOKEN_PALABRA_UNICODE.matcher(observaciones);
         int cantidadPalabras = 0;
-        while (palabras.find() && cantidadPalabras < MIN_OBSERVACION_PALABRAS) {
-            cantidadPalabras++;
+        while (tokens.find() && cantidadPalabras < MIN_OBSERVACION_PALABRAS) {
+            if (CONTIENE_LETRA_UNICODE.matcher(tokens.group()).find()) {
+                cantidadPalabras++;
+            }
         }
 
         if (cantidadPalabras < MIN_OBSERVACION_PALABRAS) {

@@ -288,11 +288,11 @@ public class UsuarioServicio {
     }
 
     private void validarClave(String clave) {
-        if (clave == null || clave.length() < 10
+        if (clave == null || clave.length() < 10 || clave.length() > 100
                 || clave.chars().noneMatch(Character::isLetter)
                 || clave.chars().noneMatch(Character::isDigit)) {
             throw new IllegalArgumentException(
-                    "La contraseña debe tener al menos 10 caracteres y contener al menos una letra y un número");
+                    "La contraseña debe tener entre 10 y 100 caracteres y contener al menos una letra y un número");
         }
     }
 }

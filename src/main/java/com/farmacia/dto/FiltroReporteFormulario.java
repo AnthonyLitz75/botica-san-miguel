@@ -12,6 +12,8 @@ public record FiltroReporteFormulario(
         String estado,
         Integer idProveedor) {
 
+    public static final int LIMITE_MAXIMO = 100;
+
     public static FiltroReporteFormulario porDefecto(Clock clock) {
         LocalDate hoy = LocalDate.now(clock);
         return new FiltroReporteFormulario(hoy.minusDays(30), hoy, 10, null, null);
@@ -21,11 +23,14 @@ public record FiltroReporteFormulario(
         LocalDate hoy = LocalDate.now(clock);
         LocalDate d = (desde != null) ? desde : hoy.minusDays(30);
         LocalDate h = (hasta != null) ? hasta : hoy;
-        Integer lim = (limite != null && limite > 0) ? limite : 10;
+        Integer lim = (limite != null && limite > 0) ? Math.min(limite, LIMITE_MAXIMO) : 10;
         return new FiltroReporteFormulario(d, h, lim, estado, idProveedor);
     }
 
     public void validar() {
+        if (limite != null && (limite < 1 || limite > LIMITE_MAXIMO)) {
+            throw new IllegalArgumentException("El límite debe estar entre 1 y " + LIMITE_MAXIMO);
+        }
         if (desde != null && hasta != null) {
             if (desde.isAfter(hasta)) {
                 throw new IllegalArgumentException("La fecha inicial no puede ser posterior a la fecha final");

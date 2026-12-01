@@ -13,6 +13,7 @@ import jakarta.validation.Valid;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -108,6 +109,18 @@ public class UsuarioControlador {
             }
             redireccion.addFlashAttribute("mensaje", "Usuario registrado correctamente.");
             return "redirect:/usuarios";
+        } catch (DuplicateKeyException excepcion) {
+            String nombreUsuario = formulario.nombreUsuario();
+            String mensaje = (nombreUsuario != null && !nombreUsuario.isBlank())
+                    ? "Ya existe un usuario con el nombre de usuario: " + nombreUsuario.strip()
+                    : "Ya existe un usuario con ese nombre de usuario";
+            if (esAjax) {
+                return ResponseEntity.badRequest().body(Map.of("errores", Map.of("nombreUsuario", mensaje)));
+            }
+            resultado.rejectValue("nombreUsuario", "usuario.duplicado", mensaje);
+            model.addAttribute("roles", ROLES_DISPONIBLES);
+            model.addAttribute("idUsuario", null);
+            return "usuarios/formulario";
         } catch (IllegalArgumentException excepcion) {
             if (esAjax) {
                 Map<String, String> errores = new LinkedHashMap<>();

@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.support.GenericApplicationContext;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.support.PropertiesLoaderUtils;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -36,12 +38,19 @@ class PerfilProduccionSeguroTest {
     void propiedadesDeProduccionAseguranCookiesYMigraciones() {
         new ApplicationContextRunner()
                 .withInitializer(new ConfigDataApplicationContextInitializer())
-                .withPropertyValues("spring.profiles.active=prod", "REDIS_URL=redis://localhost:6379")
+                .withPropertyValues(
+                        "spring.profiles.active=prod",
+                        "REDIS_URL=redis://localhost:6379",
+                        "DB_PASSWORD=secreto-prod")
                 .run(context -> {
                     assertThat(context.getEnvironment()
                             .getProperty("server.servlet.session.cookie.secure")).isEqualTo("true");
                     assertThat(context.getEnvironment()
                             .getProperty("server.servlet.session.cookie.http-only")).isEqualTo("true");
+                    assertThat(context.getEnvironment()
+                            .getProperty("server.servlet.session.timeout")).isEqualTo("30m");
+                    assertThat(context.getEnvironment()
+                            .getProperty("spring.datasource.password")).isEqualTo("secreto-prod");
                     assertThat(context.getEnvironment()
                             .getProperty("spring.flyway.locations")).isEqualTo("classpath:db/migration");
                     assertThat(context.getEnvironment()
@@ -53,6 +62,12 @@ class PerfilProduccionSeguroTest {
                     assertThat(context.getEnvironment()
                             .getProperty("spring.data.redis.timeout")).isEqualTo("1s");
                 });
+    }
+
+    @Test
+    void produccionRequierePasswordDeBaseDeDatos() throws Exception {
+        var props = PropertiesLoaderUtils.loadProperties(new ClassPathResource("application-prod.properties"));
+        assertThat(props.getProperty("spring.datasource.password")).isEqualTo("${DB_PASSWORD}");
     }
 
     @Test

@@ -22,9 +22,9 @@ class CsvEscritorTest {
     }
 
     @Test
-    @DisplayName("Neutraliza fórmulas (inyección CSV) pero conserva números negativos")
+    @DisplayName("Neutraliza fórmulas (inyección CSV) incluyendo tabulador y CR, conservando números negativos")
     void inyeccionCsv() {
-        assertEquals("'=HYPERLINK(1),-5.50,'@SUM(A1)\r\n",
-                new CsvEscritor().fila("=HYPERLINK(1)", "-5.50", "@SUM(A1)").toString());
+        assertEquals("'=HYPERLINK(1),-5.50,'@SUM(A1),'\t=1+1,\"'\r=1+1\"\r\n",
+                new CsvEscritor().fila("=HYPERLINK(1)", "-5.50", "@SUM(A1)", "\t=1+1", "\r=1+1").toString());
     }
 }

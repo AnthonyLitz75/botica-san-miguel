@@ -6,12 +6,9 @@ import com.farmacia.dto.PreparacionVentaCambioFormulario;
 import com.farmacia.model.PreparacionVentaVista;
 import com.farmacia.service.PreparacionVentaServicio;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -76,16 +73,8 @@ public class PreparacionVentaControlador {
         return servicio.modificarCantidad(autenticacion.getName(), idMedicamento, formulario.cantidad());
     }
 
-        @PostMapping("/deshacer")
+    @PostMapping("/deshacer")
     public PreparacionVentaVista deshacer(Authentication autenticacion) {
         return servicio.deshacer(autenticacion.getName());
-    }
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ErrorVista> errorSolicitud(IllegalArgumentException excepcion) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ErrorVista(excepcion.getMessage()));
-    }
-
-    public record ErrorVista(String mensaje) {
     }
 }

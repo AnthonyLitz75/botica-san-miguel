@@ -221,13 +221,6 @@
         }
     </style>
     <script th:src="@{/js/modales.js}" defer></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const el = document.querySelector('.categoria-resaltada');
-            if (el) {
-                el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            }
-        });
-    </script>
+    <script th:src="@{/js/modulos/paginas-init.js}" defer></script>
 </body>
 </html>

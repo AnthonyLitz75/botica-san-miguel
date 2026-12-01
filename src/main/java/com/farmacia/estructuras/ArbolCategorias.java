@@ -136,7 +136,8 @@ public class ArbolCategorias {
     }
 
     /**
-     * Obtiene los hijos directos de un nodo en tiempo O(1), preservando el orden de inserción.
+     * Obtiene los hijos directos de un nodo en tiempo O(d), donde d es el número de hijos directos,
+     * preservando el orden de inserción.
      * Si el id es nulo, devuelve las raíces del árbol.
      *
      * @param id Identificador del nodo padre.

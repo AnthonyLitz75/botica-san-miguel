@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.farmacia.exception.RecursoNoEncontradoException;
 import com.farmacia.exception.StockInsuficienteException;
+import com.farmacia.exception.ValidacionClienteException;
+import com.farmacia.exception.ValidacionContactoException;
 
 class GlobalRestExceptionHandlerTest {
 
@@ -105,5 +108,34 @@ class GlobalRestExceptionHandlerTest {
         assertThat(respuesta.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(respuesta.getBody()).isNotNull();
         assertThat(respuesta.getBody().getDetail()).isEqualTo("Elemento ausente");
+    }
+
+    @Test
+    @DisplayName("ValidacionContactoException genera ProblemDetail 400 con campos y errores")
+    void manejaValidacionContacto() {
+        var ex = new ValidacionContactoException(Map.of("telefono", "Teléfono duplicado"));
+
+        ResponseEntity<ProblemDetail> respuesta = handler.manejarValidacionContacto(ex);
+
+        assertThat(respuesta.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(respuesta.getBody()).isNotNull();
+        assertThat(respuesta.getBody().getProperties()).containsEntry("mensaje", "Teléfono duplicado");
+        assertThat(respuesta.getBody().getProperties()).containsEntry("campos", Map.of("telefono", "Teléfono duplicado"));
+        assertThat(respuesta.getBody().getProperties()).containsEntry("errores", Map.of("telefono", "Teléfono duplicado"));
+    }
+
+    @Test
+    @DisplayName("ValidacionClienteException genera ProblemDetail 400 con campo asociado")
+    void manejaValidacionCliente() {
+        var ex = new ValidacionClienteException("numeroDocumento", "RUC inválido");
+
+        ResponseEntity<ProblemDetail> respuesta = handler.manejarValidacionCliente(ex);
+
+        assertThat(respuesta.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(respuesta.getBody()).isNotNull();
+        assertThat(respuesta.getBody().getDetail()).isEqualTo("RUC inválido");
+        assertThat(respuesta.getBody().getProperties()).containsEntry("mensaje", "RUC inválido");
+        assertThat(respuesta.getBody().getProperties()).containsEntry("campos", Map.of("numeroDocumento", "RUC inválido"));
+        assertThat(respuesta.getBody().getProperties()).containsEntry("errores", Map.of("numeroDocumento", "RUC inválido"));
     }
 }

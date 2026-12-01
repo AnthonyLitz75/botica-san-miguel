@@ -193,35 +193,7 @@
         </div>
     </div>
     <script th:src="@{/js/modales.js}" defer></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            document.querySelectorAll('[data-modal-open="modal-registrar-salida"]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const idLote = btn.getAttribute('data-lote-id');
-                    const numLote = btn.getAttribute('data-lote-num');
-                    const stock = btn.getAttribute('data-stock');
-                    const form = document.getElementById('form-modal-salida');
-                    const lblNum = document.getElementById('modal-salida-lote-num');
-                    const lblStock = document.getElementById('modal-salida-lote-stock');
-                    const inpCant = document.getElementById('modal-salida-cantidad');
-                    const maxHelp = document.getElementById('modal-salida-max-help');
-
-                    if (form && idLote) {
-                        form.action = '/lotes/' + idLote + '/salida';
-                    }
-                    if (lblNum) lblNum.textContent = numLote || 'LOTE';
-                    if (lblStock) lblStock.textContent = 'Stock: ' + (stock || '0');
-                    if (inpCant && stock) {
-                        inpCant.max = stock;
-                        inpCant.value = '1';
-                    }
-                    if (maxHelp && stock) {
-                        maxHelp.textContent = 'Puedes retirar hasta ' + stock + ' unidades.';
-                    }
-                });
-            });
-        });
-    </script>
+    <script th:src="@{/js/modulos/paginas-init.js}" defer></script>
 </body>
 
 </html>

@@ -93,9 +93,11 @@ export async function peticion(url, opciones = {}) {
   });
 
   const tipoContenido = respuesta.headers.get("content-type") || "";
-  const esJson = tipoContenido.includes("application/json");
+  const esJson =
+    tipoContenido.includes("application/json") ||
+    tipoContenido.includes("application/problem+json");
   const fueAlLogin =
-    respuesta.redirected && respuesta.url && respuesta.url.includes("/acceso/login");
+    respuesta.redirected && respuesta.url && respuesta.url.includes("/login");
 
   if (fueAlLogin || respuesta.status === 401 || respuesta.status === 403) {
     const esApi = url.includes("/api/");
@@ -125,8 +127,8 @@ export async function peticion(url, opciones = {}) {
   if (esJson) {
     try {
       const datosError = await respuesta.json();
-      if (datosError && (datosError.mensaje || datosError.error)) {
-        mensaje = datosError.mensaje || datosError.error;
+      if (datosError && (datosError.mensaje || datosError.detail || datosError.error)) {
+        mensaje = datosError.mensaje || datosError.detail || datosError.error;
       }
     } catch {}
   } else {

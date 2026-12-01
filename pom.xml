@@ -141,13 +141,6 @@
 			<testResource>
 				<directory>src/test/resources</directory>
 			</testResource>
-			<testResource>
-				<directory>scripts</directory>
-				<targetPath>scripts</targetPath>
-				<includes>
-					<include>01_creacion_tablas.sql</include>
-				</includes>
-			</testResource>
 		</testResources>
 		<plugins>
 			<plugin>

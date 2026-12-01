@@ -59,4 +59,16 @@ class FiltroReporteFormularioTest {
 
         assertDoesNotThrow(filtro::validar);
     }
+
+    @Test
+    @DisplayName("Límite superior en reporte se acota a LIMITE_MAXIMO y validar rechaza exceso")
+    void limiteSuperiorEsAcotadoYValidado() {
+        var conExceso = new FiltroReporteFormulario(
+                LocalDate.of(2026, 1, 1),
+                LocalDate.of(2026, 1, 31),
+                999, null, null);
+
+        assertEquals(FiltroReporteFormulario.LIMITE_MAXIMO, conExceso.conRangoPorDefecto(clock).limite());
+        assertThrows(IllegalArgumentException.class, conExceso::validar);
+    }
 }

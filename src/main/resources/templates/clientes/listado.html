@@ -187,24 +187,7 @@
         </div>
     </div>
     <script th:src="@{/js/modales.js}" defer></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const selTipo = document.getElementById('modal-tipoDocumento');
-            const inpNum = document.getElementById('modal-numeroDocumento');
-            if (selTipo && inpNum) {
-                selTipo.addEventListener('change', () => {
-                    if (selTipo.value === 'RUC') {
-                        inpNum.setAttribute('data-valida', 'ruc');
-                        inpNum.setAttribute('placeholder', '11 dígitos para RUC');
-                    } else {
-                        inpNum.setAttribute('data-valida', 'dni');
-                        inpNum.setAttribute('placeholder', '8 dígitos para DNI');
-                    }
-                    inpNum.dispatchEvent(new Event('input', { bubbles: true }));
-                });
-            }
-        });
-    </script>
+    <script th:src="@{/js/modulos/paginas-init.js}" defer></script>
 </body>
 
 </html>

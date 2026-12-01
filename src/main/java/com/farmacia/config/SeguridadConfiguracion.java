@@ -79,6 +79,11 @@ public class SeguridadConfiguracion {
                                                 .hasAnyRole("ADMINISTRADOR", "COMPRAS", "ALMACENERO", "VENDEDOR")
                                                 .anyRequest().denyAll())
                                 .httpBasic(Customizer.withDefaults())
+                                .headers(headers -> headers
+                                                .referrerPolicy(referrer -> referrer
+                                                                .policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                                                .contentSecurityPolicy(csp -> csp
+                                                                .policyDirectives("default-src 'none'; frame-ancestors 'none'")))
                                 .sessionManagement(
                                                 sesion -> sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                                 .csrf(csrf -> csrf.disable());
@@ -238,7 +243,10 @@ public class SeguridadConfiguracion {
                                                 .anyRequest().denyAll())
                                 .headers(headers -> headers
                                                 .referrerPolicy(referrer -> referrer
-                                                                .policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN)))
+                                                                .policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                                                .contentSecurityPolicy(csp -> csp
+                                                                .policyDirectives(
+                                                                                "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'")))
                                 .formLogin(formulario -> formulario
                                                 .loginPage("/login")
                                                 .loginProcessingUrl("/login")
@@ -249,7 +257,7 @@ public class SeguridadConfiguracion {
                                                 .logoutSuccessUrl("/login?logout")
                                                 .permitAll())
                                 .sessionManagement(sesion -> sesion
-                                                .maximumSessions(-1)
+                                                .maximumSessions(2)
                                                 .sessionRegistry(sessionRegistry())
                                                 .expiredUrl("/login?desactivado"));
 

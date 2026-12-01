@@ -1,5 +1,6 @@
 package com.farmacia.service;
 
+import com.farmacia.exception.StockInsuficienteException;
 import com.farmacia.model.LineaPreparacionVentaVista;
 import com.farmacia.model.MetodoPago;
 import com.farmacia.model.VentaConfirmadaVista;

@@ -1,12 +1,12 @@
 package com.farmacia.controller;
 
 import com.farmacia.config.SeguridadConfiguracion;
+import com.farmacia.exception.StockInsuficienteException;
 import com.farmacia.model.LineaPreparacionVentaVista;
 import com.farmacia.model.MetodoPago;
 import com.farmacia.model.PreparacionVentaVista;
 import com.farmacia.model.VentaConfirmadaVista;
 import com.farmacia.service.PreparacionVentaServicio;
-import com.farmacia.service.StockInsuficienteException;
 import com.farmacia.service.UsuarioDetallesServicio;
 import com.farmacia.service.VentaServicio;
 import org.junit.jupiter.api.DisplayName;

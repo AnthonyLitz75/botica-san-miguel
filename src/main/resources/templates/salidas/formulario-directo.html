@@ -133,63 +133,7 @@
     </div>
 
     <script th:src="@{/js/formularios.js}" defer></script>
-    <script>
-        const selectLote = document.getElementById("idLote");
-        const inputCantSalida = document.getElementById("cantidad");
-        const ayudaStock = document.getElementById("ayuda-stock");
-        const saldoRestante = document.getElementById("saldo-restante");
-        const cajaSaldo = document.getElementById("caja-saldo");
-
-        function obtenerStockSeleccionado() {
-            if (!selectLote) return 0;
-            const opcion = selectLote.options[selectLote.selectedIndex];
-            if (!opcion || !opcion.hasAttribute("data-stock")) return 0;
-            return Number.parseInt(opcion.getAttribute("data-stock"), 10) || 0;
-        }
-
-        function obtenerUnidadSeleccionada() {
-            if (!selectLote) return "";
-            const opcion = selectLote.options[selectLote.selectedIndex];
-            return (opcion && opcion.getAttribute("data-unidad")) || "";
-        }
-
-        function actualizarProyeccion() {
-            const stockActual = obtenerStockSeleccionado();
-            const unidad = obtenerUnidadSeleccionada();
-
-            if (selectLote && selectLote.value) {
-                ayudaStock.textContent = `Stock disponible en lote: ${stockActual} ${unidad}`;
-                inputCantSalida.max = stockActual;
-            } else {
-                ayudaStock.textContent = "Selecciona un lote para verificar existencias.";
-                inputCantSalida.removeAttribute("max");
-            }
-
-            const retiro = Number.parseInt(inputCantSalida.value, 10) || 0;
-            const restante = stockActual - retiro;
-            saldoRestante.textContent = selectLote.value ? `${restante} ${unidad}` : "0";
-
-            if (selectLote.value && (restante < 0 || retiro <= 0)) {
-                cajaSaldo.style.background = "#fff8f9";
-                cajaSaldo.style.borderColor = "#fecdd3";
-                saldoRestante.style.color = "#be123c";
-            } else if (selectLote.value) {
-                cajaSaldo.style.background = "#e9f4f0";
-                cajaSaldo.style.borderColor = "#d3ebe3";
-                saldoRestante.style.color = "#166a55";
-            } else {
-                cajaSaldo.style.background = "";
-                cajaSaldo.style.borderColor = "";
-                saldoRestante.style.color = "";
-            }
-        }
-
-        if (selectLote && inputCantSalida) {
-            selectLote.addEventListener("change", actualizarProyeccion);
-            inputCantSalida.addEventListener("input", actualizarProyeccion);
-            actualizarProyeccion();
-        }
-    </script>
+    <script th:src="@{/js/modulos/salidas-form.js}" defer></script>
 </body>
 
 </html>

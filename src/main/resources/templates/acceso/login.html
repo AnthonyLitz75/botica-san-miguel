@@ -72,14 +72,7 @@
         </section>
     </main>
 
-    <script>
-        const mostrarPassword = document.getElementById("mostrar-password");
-        const password = document.getElementById("password");
-
-        mostrarPassword.addEventListener("change", () => {
-            password.type = mostrarPassword.checked ? "text" : "password";
-        });
-    </script>
+    <script th:src="@{/js/modulos/login.js}" defer></script>
 </body>
 
 </html>

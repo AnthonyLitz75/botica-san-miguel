@@ -23,8 +23,10 @@ import java.util.Map;
 @Controller
 public class AuditoriaControlador {
     private static final List<String> RESULTADOS = List.of("EXITO", "FALLO", "DENEGADO");
-    private static final List<String> ENTIDADES = List.of("SESION", "RUTA", "MEDICAMENTO", "PROVEEDOR", "CLIENTE",
-            "ORDEN_COMPRA", "LOTE", "VENTA", "AUDITORIA");
+    private static final List<String> ENTIDADES = List.of(
+            "SESION", "RUTA", "MEDICAMENTO", "CATEGORIA", "PROVEEDOR", "CLIENTE", "USUARIO",
+            "ORDEN_COMPRA", "LOTE", "VENTA", "AUDITORIA",
+            "REPORTE_VENTAS", "REPORTE_MAS_VENDIDOS", "REPORTE_MERMAS", "REPORTE_INVENTARIO", "REPORTE_COMPRAS");
 
     private final AuditoriaServicio servicio;
 

@@ -32,7 +32,7 @@ public final class CsvEscritor {
         }
         String texto = valor.toString();
         // Evita que una hoja de cálculo interprete el valor como fórmula (inyección CSV).
-        if (!texto.isEmpty() && "=+-@".indexOf(texto.charAt(0)) >= 0 && !esNumero(texto)) {
+        if (!texto.isEmpty() && "=+-@\t\r".indexOf(texto.charAt(0)) >= 0 && !esNumero(texto)) {
             texto = "'" + texto;
         }
         if (texto.contains(",") || texto.contains("\"") || texto.contains("\n") || texto.contains("\r")) {

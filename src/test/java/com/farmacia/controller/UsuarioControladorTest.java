@@ -36,6 +36,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -397,6 +398,36 @@ class UsuarioControladorTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("usuarios/formulario"))
                 .andExpect(model().hasErrors());
+    }
+
+    @Test
+    @DisplayName("POST /usuarios con DuplicateKeyException devuelve error amigable en nombreUsuario en HTML y AJAX")
+    void guardar_conDuplicateKeyException_htmlYAjax() throws Exception {
+        when(servicio.crear(eq("admin"), any()))
+                .thenThrow(new DuplicateKeyException("llave duplicada"));
+
+        mvc.perform(post("/usuarios")
+                        .with(user("admin").roles("ADMINISTRADOR"))
+                        .with(csrf())
+                        .header("X-Requested-With", "XMLHttpRequest")
+                        .param("nombre", "Usuario Uno")
+                        .param("nombreUsuario", "usuario1")
+                        .param("rol", "VENDEDOR")
+                        .param("clave", "ClaveSegura2026!"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.nombreUsuario")
+                        .value("Ya existe un usuario con el nombre de usuario: usuario1"));
+
+        mvc.perform(post("/usuarios")
+                        .with(user("admin").roles("ADMINISTRADOR"))
+                        .with(csrf())
+                        .param("nombre", "Usuario Uno")
+                        .param("nombreUsuario", "usuario1")
+                        .param("rol", "VENDEDOR")
+                        .param("clave", "ClaveSegura2026!"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("usuarios/formulario"))
+                .andExpect(model().attributeHasFieldErrors("formulario", "nombreUsuario"));
     }
 
     @Test

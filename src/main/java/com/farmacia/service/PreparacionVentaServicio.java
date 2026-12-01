@@ -20,6 +20,8 @@ import java.util.UUID;
 @Service
 @SessionScope
 public class PreparacionVentaServicio {
+    public static final int MAX_LINEAS_PREPARACION = 100;
+
     private final MedicamentoRepositorio medicamentoRepositorio;
     private final UsuarioRepositorio usuarioRepositorio;
     private final LotePrioridadServicio lotePrioridadServicio;
@@ -58,6 +60,10 @@ public class PreparacionVentaServicio {
                 .orElseThrow(() -> new IllegalArgumentException("Medicamento no encontrado o inactivo"));
         var anterior = detalles.buscar(linea -> linea.idMedicamento().equals(formulario.idMedicamento()))
                 .orElse(null);
+        if (anterior == null && detalles.tamanio() >= MAX_LINEAS_PREPARACION) {
+            throw new IllegalArgumentException(
+                    "La preparación no puede superar los " + MAX_LINEAS_PREPARACION + " productos distintos");
+        }
         int cantidad;
         try {
             cantidad = Math.addExact(formulario.cantidad(), anterior == null ? 0 : anterior.cantidad());

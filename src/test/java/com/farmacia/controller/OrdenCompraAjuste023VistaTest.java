@@ -1,6 +1,7 @@
 package com.farmacia.controller;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -97,7 +98,8 @@ class OrdenCompraAjuste023VistaTest {
                 .andExpect(content().string(containsString("Datos del proveedor")))
                 .andExpect(content().string(containsString("Medicamento solicitado")))
                 // Nota bajo proveedor
-                .andExpect(content().string(containsString("La orden queda como Pendiente y no cambia el stock hasta que registres la recepción.")))
+                .andExpect(content().string(matchesPattern(
+                        "(?s).*La orden queda como Pendiente y\\s+no cambia el stock hasta que registres la recepción\\..*")))
                 // Resumen de la orden a la derecha
                 .andExpect(content().string(containsString("Resumen de la orden")))
                 .andExpect(content().string(containsString("aria-live=\"polite\"")))
