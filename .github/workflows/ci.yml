@@ -31,4 +31,6 @@ jobs:
         run: npm ci
 
       - name: Run Maven build and tests
-        run: ./mvnw test -B
+        run: |
+          chmod +x ./mvnw
+          ./mvnw test -B
