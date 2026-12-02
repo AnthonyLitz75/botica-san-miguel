@@ -8,8 +8,10 @@ import org.springframework.ui.ExtendedModelMap;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -34,6 +36,23 @@ class NavegacionCompartidaTest {
         navegacion.configurarNavegacion(modelo, autenticacionAdministrador());
 
         assertFalse(modelo.containsAttribute("totalAlertas"));
+        assertEquals(true, modelo.get("puedeVerFragmentacion"));
+    }
+
+    @Test
+    void soloAdministradorPuedeVerFragmentacion() {
+        var navegacion = new NavegacionCompartida(null);
+
+        for (String rol : List.of("ROLE_VENDEDOR", "ROLE_ALMACENERO", "ROLE_COMPRAS")) {
+            var modelo = new ExtendedModelMap();
+            navegacion.configurarNavegacion(modelo,
+                    new UsernamePasswordAuthenticationToken("user", "", List.of(new SimpleGrantedAuthority(rol))));
+            assertFalse((Boolean) modelo.get("puedeVerFragmentacion"), "No debe permitir fragmentación a " + rol);
+        }
+
+        var modeloAdmin = new ExtendedModelMap();
+        navegacion.configurarNavegacion(modeloAdmin, autenticacionAdministrador());
+        assertTrue((Boolean) modeloAdmin.get("puedeVerFragmentacion"));
     }
 
     private UsernamePasswordAuthenticationToken autenticacionAdministrador() {

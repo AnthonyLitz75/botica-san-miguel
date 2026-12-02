@@ -77,6 +77,7 @@ class MatrizRutasTest {
     @MockitoBean private com.farmacia.service.UsuarioServicio usuarioServicio;
     @MockitoBean private com.farmacia.service.ReporteServicio reporteServicio;
     @MockitoBean private com.farmacia.service.AuditoriaServicio auditoriaServicio;
+    @MockitoBean private com.farmacia.service.FragmentacionServicio fragmentacionServicio;
     @MockitoBean private com.farmacia.config.DatosBotica datosBotica;
     @MockitoBean private com.farmacia.service.CategoriaServicio categoriaServicio;
 
@@ -140,6 +141,8 @@ class MatrizRutasTest {
                 // Auditoría (spec 014)
                 ruta("GET", "/auditoria", A),
                 ruta("GET", "/auditoria.csv", A),
+                // Fragmentación (BD II)
+                ruta("GET", "/fragmentacion", A),
                 // Usuarios (spec 007)
                 ruta("GET", "/usuarios", A),
                 ruta("GET", "/usuarios/nuevo", A),

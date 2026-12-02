@@ -221,6 +221,10 @@ public class SeguridadConfiguracion {
                                                 .requestMatchers(HttpMethod.GET, "/auditoria", "/auditoria.csv")
                                                 .hasRole("ADMINISTRADOR")
 
+                                                // Fragmentación (BD II): solo ADMINISTRADOR
+                                                .requestMatchers(HttpMethod.GET, "/fragmentacion")
+                                                .hasRole("ADMINISTRADOR")
+
                                                 // Historial general de ventas (spec 005): solo ADMINISTRADOR
                                                 .requestMatchers(HttpMethod.GET, "/ventas")
                                                 .hasRole("ADMINISTRADOR")

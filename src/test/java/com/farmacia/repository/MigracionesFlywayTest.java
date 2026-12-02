@@ -117,10 +117,11 @@ class MigracionesFlywayTest extends AbstractRepositorioIntegrationTest {
     }
 
     @Test
-    @DisplayName("V8 crea indices unicos parciales para correo y telefono en cliente y proveedor")
+    @DisplayName("V8 y V12 mantienen indices unicos parciales para correo y telefono en fragmentos de cliente y proveedor")
     void indicesUnicosContactoExistenYBloqueanDuplicados() {
         List<String> indices = List.of(
-                "uq_cliente_correo", "uq_cliente_telefono",
+                "uq_cliente_dni_correo", "uq_cliente_dni_telefono",
+                "uq_cliente_ruc_correo", "uq_cliente_ruc_telefono",
                 "uq_proveedor_correo", "uq_proveedor_telefono");
 
         for (String indice : indices) {

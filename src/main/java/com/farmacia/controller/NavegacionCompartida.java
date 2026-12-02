@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
                 VentaWebControlador.class, AuditoriaControlador.class,
                 HistorialVentasControlador.class, ExistenciaInicialControlador.class,
                 UsuarioControlador.class, ReporteControlador.class,
-                CategoriaControlador.class
+                CategoriaControlador.class, FragmentacionControlador.class
 })
 public class NavegacionCompartida {
         private final AlertaInventarioServicio alertaInventarioServicio;
@@ -64,6 +64,7 @@ public class NavegacionCompartida {
                 modelo.addAttribute("puedeConsultarMovimientos", puedeConsultarMovimientos);
                 modelo.addAttribute("puedeRegistrarSalida", puedeConsultarMovimientos);
                 modelo.addAttribute("puedeConsultarAuditoria", roles.contains("ROLE_ADMINISTRADOR"));
+                modelo.addAttribute("puedeVerFragmentacion", roles.contains("ROLE_ADMINISTRADOR"));
                 modelo.addAttribute("puedeGestionarUsuarios", roles.contains("ROLE_ADMINISTRADOR"));
                 modelo.addAttribute("puedeVerReportes", roles.contains("ROLE_ADMINISTRADOR"));
                 modelo.addAttribute("puedeGestionarCategorias", roles.contains("ROLE_ADMINISTRADOR"));

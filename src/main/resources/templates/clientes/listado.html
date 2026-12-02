@@ -80,6 +80,7 @@
                             <tr th:each="cliente : ${clientes}">
                                 <td>
                                     <span class="chip cliente-tipo-documento" th:text="${cliente.tipoDocumento()}">DNI</span>
+                                    <span class="chip text-[11px] px-2 py-0.5 text-ink-2" th:text="${cliente.fragmento()}" title="Fragmento horizontal">cliente_dni</span>
                                     <span class="mono codigo-medicamento" th:text="${cliente.numeroDocumento()}">64359654</span>
                                 </td>
                                 <td>
