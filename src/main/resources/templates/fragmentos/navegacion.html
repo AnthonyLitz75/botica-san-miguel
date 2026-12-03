@@ -96,8 +96,19 @@
                     </svg>
                 </button>
             </div>
+            <button id="btn-alternar-sidebar"
+                    class="btn-alternar-sidebar"
+                    type="button"
+                    aria-label="Contraer menú"
+                    aria-expanded="true"
+                    aria-controls="sidebar-lateral"
+                    title="Contraer menú">
+                <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+            </button>
             <nav th:replace="~{fragmentos/navegacion :: menu(${seccion})}"></nav>
-            <div class="foot">
+            <div class="foot" title="Sistema de Inventario">
                 <span class="dot" aria-hidden="true"></span>
                 <span>Sistema de Inventario</span>
             </div>

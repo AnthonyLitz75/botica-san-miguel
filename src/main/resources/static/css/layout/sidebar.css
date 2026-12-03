@@ -228,3 +228,69 @@ aside.inventario-lateral {
   box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.25);
   flex: none;
 }
+
+/* Botón y estado colapsado en escritorio (>= 1025px) */
+.btn-alternar-sidebar { display: none; }
+
+@media (min-width: 1025px) {
+  .inventario-lateral, aside.inventario-lateral { transition: width 0.18s ease, padding 0.18s ease; }
+  .inventario-area { transition: margin-left 0.18s ease; }
+
+  .btn-alternar-sidebar {
+    position: absolute; top: 50%; right: -13px; margin-top: -22px;
+    width: 26px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
+    padding: 0; border-radius: 999px; background: #ffffff; color: #143a31;
+    border: 1px solid #cfd8d4; box-shadow: 0 2px 8px rgba(15, 42, 36, 0.16);
+    cursor: pointer; z-index: 30;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .btn-alternar-sidebar:hover { background: var(--pine-50, #e9f4f0); color: var(--pine-700, #166a55); border-color: var(--pine-700, #166a55); }
+  .btn-alternar-sidebar:focus-visible { outline: 2px solid var(--pine-700, #166a55); outline-offset: 2px; }
+  .btn-alternar-sidebar .ico { display: block; transition: transform 0.18s ease; }
+
+  html.sidebar-colapsada .btn-alternar-sidebar .ico { transform: rotate(180deg); }
+  html.sidebar-colapsada .inventario-lateral,
+  html.sidebar-colapsada aside.inventario-lateral { width: 72px; padding: 18px 10px 20px; }
+  html.sidebar-colapsada .inventario-area { margin-left: 72px; }
+  html.sidebar-colapsada .sidebar-top-bar { justify-content: center; }
+  html.sidebar-colapsada .inventario-lateral .brand { justify-content: center; gap: 0; padding: 4px 0 18px; position: relative; }
+  html.sidebar-colapsada .inventario-lateral .brand > div:not(.lg),
+  html.sidebar-colapsada .inventario-lateral .foot > span:not(.dot) {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  html.sidebar-colapsada .inventario-lateral .grp {
+    font-size: 0; line-height: 0; color: transparent; height: 1px; padding: 0;
+    margin: 10px 8px; background: rgba(255, 255, 255, 0.14); overflow: hidden;
+  }
+  html.sidebar-colapsada .inventario-lateral .grp:first-child { height: 0; margin: 4px 0; background: transparent; }
+  html.sidebar-colapsada .inventario-lateral .it { justify-content: center; gap: 0; padding: 9px 0; }
+  html.sidebar-colapsada .inventario-lateral .it[aria-current="page"]::before,
+  html.sidebar-colapsada .inventario-lateral .it.on::before { left: -10px; }
+  html.sidebar-colapsada .inventario-lateral .it > span:not(.bd) {
+    position: absolute; left: calc(100% + 12px); top: 50%; transform: translateY(-50%) translateX(-4px);
+    background: #10201b; color: #ffffff; font-size: 12.5px; font-weight: 600; line-height: 1.2;
+    padding: 6px 10px; border-radius: 8px; white-space: nowrap; pointer-events: none;
+    box-shadow: 0 8px 20px rgba(15, 42, 36, 0.28); border: 1px solid rgba(255, 255, 255, 0.12);
+    opacity: 0; clip-path: inset(50%); z-index: 60; transition: opacity 0.15s ease, transform 0.15s ease;
+  }
+  html.sidebar-colapsada .inventario-lateral .it:hover > span:not(.bd),
+  html.sidebar-colapsada .inventario-lateral .it:focus-visible > span:not(.bd) {
+    opacity: 1; clip-path: none; transform: translateY(-50%) translateX(0);
+  }
+  html.sidebar-colapsada .inventario-lateral .it .bd,
+  html.sidebar-colapsada .inventario-lateral .sidebar-badge {
+    position: absolute; top: 7px; right: 11px; width: 9px; height: 9px; min-width: 9px; padding: 0; margin: 0;
+    font-size: 0; line-height: 0; color: transparent; overflow: hidden; border-radius: 999px;
+    background: #e11d48; box-shadow: 0 0 0 2px #143a31;
+  }
+  html.sidebar-colapsada .inventario-lateral .it.on .bd,
+  html.sidebar-colapsada .inventario-lateral .it[aria-current="page"] .bd { box-shadow: 0 0 0 2px #e9f4f0; }
+  html.sidebar-colapsada .inventario-lateral .foot { justify-content: center; gap: 0; padding: 14px 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inventario-area, .btn-alternar-sidebar, .btn-alternar-sidebar .ico,
+  html.sidebar-colapsada .inventario-lateral .it > span:not(.bd) {
+    transition-duration: 0.01ms !important;
+  }
+}
