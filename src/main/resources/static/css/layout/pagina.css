@@ -4,8 +4,9 @@
    ========================================================================== */
 
 .page {
-  padding: 28px 32px 48px;
-  max-width: 1500px;
+  padding: 24px 32px 44px;
+  max-width: 1560px;
+  margin: 0 auto;
 }
 
 @media (max-width: 640px) {

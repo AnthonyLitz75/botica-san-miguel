@@ -67,12 +67,12 @@
 
 .cli {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   align-items: center;
   background: var(--pine-50, #e9f4f0);
-  border-radius: 12px;
-  padding: 12px 14px;
-  margin-top: 10px;
+  border-radius: 10px;
+  padding: 9px 12px;
+  margin-top: 8px;
 }
 
 .cli .av {
@@ -180,11 +180,27 @@
 }
 
 .sum .tot b {
-  font-size: 38px;
+  font-size: 32px;
   letter-spacing: -0.02em;
   color: var(--pine-800, #143a31);
   line-height: 1;
   font-variant-numeric: tabular-nums;
+}
+
+.pos-acciones-cobro {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line, #dfe6e3);
+}
+
+.pos-card-compacta {
+  padding: 14px 16px;
+}
+
+.pos-card-cobro {
+  padding: 16px 18px;
 }
 
 .hint {

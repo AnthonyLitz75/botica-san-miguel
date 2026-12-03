@@ -15,10 +15,9 @@
     <div class="inventario-area">
         <header th:replace="~{fragmentos/navegacion :: cabecera('Caja', 'Ventas')}"></header>
         <main id="contenido" class="page">
-            <!-- Encabezado de la página (idéntico al boceto) -->
-            <div class="head">
+            <!-- Encabezado de la página -->
+            <div class="head" style="margin-bottom:16px">
                 <div>
-                    <div class="eyebrow">VENTAS / MOSTRADOR</div>
                     <h1>Caja</h1>
                     <div class="sub">Escanea el código de barras o escribe para buscar. Atajos: F2 buscar · F4 cliente · Ctrl+Z deshacer · F9 cobrar.</div>
                 </div>
@@ -85,7 +84,7 @@
                     </div>
 
                     <!-- 2. Tarjeta "Canasta de venta" -->
-                    <div class="card" style="margin-top:22px">
+                    <div class="card" style="margin-top:16px">
                         <!-- Cabecera de la canasta -->
                         <div class="pad" style="display:flex;align-items:center;justify-content:space-between;padding-bottom:6px">
                             <h2 style="font-size:17px;font-weight:700;margin:0;display:flex;align-items:center">
@@ -104,7 +103,7 @@
                         </div>
 
                         <!-- Estado Vacío -->
-                        <div id="estado-vacio" class="py-14 text-center px-4">
+                        <div id="estado-vacio" class="py-9 text-center px-4">
                             <svg class="mx-auto text-slate-300 mb-3" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                                 <circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/>
                                 <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>
@@ -134,11 +133,11 @@
                     </div>
                 </div>
 
-                <!-- Columna Derecha: Cliente + Método de Pago y Totales + Confirmación -->
-                <div style="display:flex;flex-direction:column;gap:22px;position:sticky;top:86px">
+                <!-- Columna Derecha: Cliente + Cobro unificado -->
+                <div class="pos-col-cobro">
                     <!-- 1. Tarjeta "Cliente" -->
-                    <div class="card pad space-y-3">
-                        <div class="mb-2.5 flex items-center gap-2">
+                    <div class="card pos-card-compacta">
+                        <div class="mb-2 flex items-center gap-2">
                             <label for="cliente-caja" class="m-0 text-sm font-semibold leading-none text-slate-700">
                                 Cliente
                             </label>
@@ -146,13 +145,12 @@
                                 F4
                             </kbd>
                         </div>
-                        <div class="relative">
-                            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <div class="inp">
+                            <svg class="ico shrink-0 text-ink-3" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
                             </svg>
                             <input id="cliente-caja" type="text" placeholder="DNI / RUC o nombre…" autocomplete="off"
-                                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugerencias-cliente"
-                                   class="w-full pl-9 pr-3 py-2 text-sm bg-white rounded-xl border border-slate-200 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/10 text-slate-800 placeholder:text-slate-400 outline-none transition">
+                                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugerencias-cliente">
                         </div>
 
                         <!-- Dropdown de sugerencias de clientes en flujo normal (H-04) -->
@@ -189,8 +187,8 @@
                         </select>
                     </div>
 
-                    <!-- 2. Tarjeta "Método de pago" y Resumen de Totales (.card.pad.sum) -->
-                    <div class="card pad sum">
+                    <!-- 2. Tarjeta unificada de "Cobro": Método de pago, Totales y Confirmación -->
+                    <div class="card pos-card-cobro sum">
                         <div id="label-metodo-pago" class="lbl">Método de pago</div>
                         <div class="seg" id="selector-pago" role="group" aria-labelledby="label-metodo-pago">
                             <button type="button" class="on" data-metodo="EFECTIVO" aria-pressed="true">
@@ -214,7 +212,7 @@
                         </div>
 
                         <!-- Separador y desglose (.ln) -->
-                        <div style="height:16px"></div>
+                        <div style="height:10px"></div>
                         <div class="ln">
                             <span>Subtotal (<span id="subtotal-cant">0</span> unidades)</span>
                             <span id="subtotal-venta">S/ 0.00</span>
@@ -245,28 +243,28 @@
                                 <strong id="vuelto-calculado" aria-live="polite">Monto exacto</strong>
                             </div>
                         </div>
-                    </div>
 
-                    <!-- 3. Tarjeta de Acción / Confirmar Venta -->
-                    <div class="card pad" style="display:grid;gap:12px">
-                        <button type="button" id="boton-confirmar" disabled class="btn p lg"
-                                style="border:none;cursor:pointer">
-                            <svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/>
-                            </svg>
-                            <span>Confirmar venta</span>
-                            <span class="kbd" style="background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.4);color:#fff">F9</span>
-                        </button>
+                        <!-- Acciones de cobro integradas en la misma tarjeta -->
+                        <div class="pos-acciones-cobro">
+                            <button type="button" id="boton-confirmar" disabled class="btn p lg"
+                                    style="border:none;cursor:pointer">
+                                <svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/>
+                                </svg>
+                                <span>Confirmar venta</span>
+                                <span class="kbd" style="background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.4);color:#fff">F9</span>
+                            </button>
 
-                        <button type="button" id="btn-cancelar-venta" class="btn s"
-                                style="justify-content:center;cursor:pointer">
-                            <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M18 6 6 18M6 6l12 12"/>
-                            </svg>
-                            <span>Cancelar venta</span>
-                        </button>
+                            <button type="button" id="btn-cancelar-venta" class="btn s"
+                                    style="justify-content:center;cursor:pointer">
+                                <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M18 6 6 18M6 6l12 12"/>
+                                </svg>
+                                <span>Cancelar venta</span>
+                            </button>
 
-                        <div class="hint">Al confirmar se descuenta el stock por fecha de vencimiento y se imprime la boleta.</div>
+                            <div class="hint" style="margin-top:2px">Al confirmar se descuenta el stock por fecha de vencimiento y se imprime la boleta.</div>
+                        </div>
                     </div>
                 </div>
             </div>
