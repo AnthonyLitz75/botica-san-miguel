@@ -32,11 +32,104 @@
                 <div><p th:text="${error}">Error</p></div>
             </div>
 
-            <!-- Bloque 1: Fragmentación Horizontal -->
+            <!-- Resumen superior -->
+            <section th:if="${vista != null}" aria-label="Resumen de fragmentos y verificaciones"
+                     class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 mb-7">
+                <article class="card p-4">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-ink-3 font-mono">cliente_dni</div>
+                    <div class="text-2xl font-extrabold text-ink mt-1 tabular-nums"
+                         th:text="${#numbers.formatInteger(vista.totalClienteDni(), 1, 'COMMA')}">0</div>
+                    <div class="text-xs text-ink-3 mt-0.5"
+                         th:text="${vista.totalClienteDni() == 1 ? 'fila (DNI)' : 'filas (DNI)'}">filas (DNI)</div>
+                </article>
+                <article class="card p-4">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-ink-3 font-mono">cliente_ruc</div>
+                    <div class="text-2xl font-extrabold text-ink mt-1 tabular-nums"
+                         th:text="${#numbers.formatInteger(vista.totalClienteRuc(), 1, 'COMMA')}">0</div>
+                    <div class="text-xs text-ink-3 mt-0.5"
+                         th:text="${vista.totalClienteRuc() == 1 ? 'fila (RUC)' : 'filas (RUC)'}">filas (RUC)</div>
+                </article>
+                <article class="card p-4">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-pine-700 font-mono">vista cliente</div>
+                    <div class="text-2xl font-extrabold text-pine-700 mt-1 tabular-nums"
+                         th:text="${#numbers.formatInteger(vista.totalClientesVista(), 1, 'COMMA')}">0</div>
+                    <div class="text-xs text-ink-3 mt-0.5">total vista cliente</div>
+                </article>
+                <article class="card p-4">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-ink-3 font-mono">usuario_publico</div>
+                    <div class="text-2xl font-extrabold text-ink mt-1 tabular-nums"
+                         th:text="${#numbers.formatInteger(vista.totalUsuarioPublico(), 1, 'COMMA')}">0</div>
+                    <div class="text-xs text-ink-3 mt-0.5"
+                         th:text="${vista.totalUsuarioPublico() == 1 ? 'fila pública' : 'filas públicas'}">filas públicas</div>
+                </article>
+                <article class="card p-4">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-ink-3 font-mono">usuario_credencial</div>
+                    <div class="text-2xl font-extrabold text-ink mt-1 tabular-nums"
+                         th:text="${#numbers.formatInteger(vista.totalUsuarioCredencial(), 1, 'COMMA')}">0</div>
+                    <div class="text-xs text-ink-3 mt-0.5"
+                         th:text="${vista.totalUsuarioCredencial() == 1 ? 'fila aislada' : 'filas aisladas'}">filas aisladas</div>
+                </article>
+                <article class="card p-4"
+                         th:classappend="${vista.todasVerificacionesOk()} ? 'border-emerald-200 bg-ok-bg/40' : 'border-rose-200 bg-rose-bg/40'">
+                    <div class="text-[11px] font-bold uppercase tracking-wider"
+                         th:classappend="${vista.todasVerificacionesOk()} ? 'text-ok' : 'text-rose'">Integridad</div>
+                    <div class="text-2xl font-extrabold mt-1 tabular-nums"
+                         th:classappend="${vista.todasVerificacionesOk()} ? 'text-ok' : 'text-rose'"
+                         th:text="${vista.verificacionesOk() + ' / ' + vista.totalVerificaciones()}">5 / 5</div>
+                    <div class="text-xs font-semibold mt-0.5"
+                         th:classappend="${vista.todasVerificacionesOk()} ? 'text-ok' : 'text-rose'"
+                         th:text="${vista.verificacionesOk() + ' de ' + vista.totalVerificaciones() + ' verificaciones OK'}">5 de 5 verificaciones OK</div>
+                </article>
+            </section>
+
+            <!-- Bloque 1: Verificaciones -->
+            <section th:if="${vista != null}" aria-labelledby="titulo-verificaciones" class="mb-8">
+                <div class="sec">
+                    <h2 id="titulo-verificaciones">Verificaciones</h2>
+                    <span class="cnt" th:text="${vista.totalVerificaciones() + (vista.totalVerificaciones() == 1 ? ' regla' : ' reglas')}">5 reglas</span>
+                </div>
+                <p class="text-xs text-ink-2 mb-4">
+                    Criterio de verificación: comprobación de las propiedades formales de fragmentación (disjunción, pertenencia y completitud horizontal; correspondencia y reconstrucción vertical sin pérdida). Se esperan 0 violaciones.
+                </p>
+
+                <div class="card overflow-hidden">
+                    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabla de verificaciones de fragmentación">
+                        <table>
+                            <caption class="sr-only">Resultados de las verificaciones de integridad sobre los fragmentos</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Código</th>
+                                    <th scope="col">Regla verificada</th>
+                                    <th scope="col" class="c">Estado</th>
+                                    <th scope="col" class="r">Violaciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="v : ${vista.verificaciones()}">
+                                    <td><span class="chip font-mono font-bold" th:text="${v.codigo()}">H1</span></td>
+                                    <td class="text-xs text-ink-2 font-medium" th:text="${v.descripcion()}">Descripción</td>
+                                    <td class="c">
+                                        <span class="badge" th:classappend="${v.ok()} ? 't-ok' : 't-rose'"
+                                              th:text="${v.ok()} ? 'OK' : 'FALLA'">OK</span>
+                                    </td>
+                                    <td class="r">
+                                        <span class="num text-base font-extrabold px-2.5 h-8 min-w-[2.5rem]"
+                                              th:classappend="${v.violaciones() == 0} ? 'ok' : 'bad'"
+                                              th:text="${v.violaciones()}">0</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Bloque 2: Fragmentación Horizontal -->
             <section th:if="${vista != null}" aria-labelledby="titulo-horizontal" class="mb-8">
                 <div class="sec">
                     <h2 id="titulo-horizontal">Horizontal: cliente por tipo de documento</h2>
-                    <span class="cnt" th:text="${#numbers.formatInteger(vista.totalClienteDni() + vista.totalClienteRuc(), 1, 'COMMA')}">0</span>
+                    <span class="cnt"
+                          th:text="${#numbers.formatInteger(vista.totalClientesVista(), 1, 'COMMA') + (vista.totalClientesVista() == 1 ? ' fila en total (' : ' filas en total (') + #numbers.formatInteger(vista.totalClienteDni(), 1, 'COMMA') + ' + ' + #numbers.formatInteger(vista.totalClienteRuc(), 1, 'COMMA') + ')'}">0 filas en total (0 + 0)</span>
                 </div>
                 <p class="text-xs text-ink-2 mb-4">
                     Criterio de fragmentación: partición horizontal disjunta por <code class="font-mono">tipo_documento</code> — personas naturales (<code class="font-mono">DNI</code>) en <code class="font-mono">cliente_dni</code> y empresas (<code class="font-mono">RUC</code>) en <code class="font-mono">cliente_ruc</code>; la vista <code class="font-mono">cliente</code> los reúne mediante <code class="font-mono">UNION ALL</code>.
@@ -121,11 +214,11 @@
                 </div>
             </section>
 
-            <!-- Bloque 2: Fragmentación Vertical -->
-            <section th:if="${vista != null}" aria-labelledby="titulo-vertical" class="mb-8">
+            <!-- Bloque 3: Fragmentación Vertical -->
+            <section th:if="${vista != null}" aria-labelledby="titulo-vertical">
                 <div class="sec">
                     <h2 id="titulo-vertical">Vertical: usuario: datos públicos vs credenciales</h2>
-                    <span class="cnt" th:text="${#numbers.formatInteger(vista.totalUsuarioPublico(), 1, 'COMMA')}">0</span>
+                    <span class="cnt" th:text="${#numbers.formatInteger(vista.totalUsuarioPublico(), 1, 'COMMA') + (vista.totalUsuarioPublico() == 1 ? ' fila' : ' filas')}">0 filas</span>
                 </div>
                 <p class="text-xs text-ink-2 mb-4">
                     Criterio de fragmentación: separación vertical entre atributos públicos (<code class="font-mono">usuario_publico</code>) y credenciales sensibles (<code class="font-mono">usuario_credencial</code>), vinculados 1:1 por <code class="font-mono">id_usuario</code>; la vista <code class="font-mono">usuario</code> los reconstruye mediante <code class="font-mono">JOIN</code>.
@@ -211,45 +304,6 @@
                                 </tbody>
                             </table>
                         </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Bloque 3: Verificaciones -->
-            <section th:if="${vista != null}" aria-labelledby="titulo-verificaciones">
-                <div class="sec">
-                    <h2 id="titulo-verificaciones">Verificaciones</h2>
-                    <span class="cnt" th:text="${#lists.size(vista.verificaciones())}">5</span>
-                </div>
-                <p class="text-xs text-ink-2 mb-4">
-                    Criterio de verificación: comprobación de las propiedades formales de fragmentación (disjunción, pertenencia y completitud horizontal; correspondencia y reconstrucción vertical sin pérdida). Se esperan 0 violaciones.
-                </p>
-
-                <div class="card overflow-hidden">
-                    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabla de verificaciones de fragmentación">
-                        <table>
-                            <caption class="sr-only">Resultados de las verificaciones de integridad sobre los fragmentos</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col">Código</th>
-                                    <th scope="col">Regla verificada</th>
-                                    <th scope="col" class="c">Estado</th>
-                                    <th scope="col" class="r">Violaciones</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr th:each="v : ${vista.verificaciones()}">
-                                    <td><span class="chip font-mono font-bold" th:text="${v.codigo()}">H1</span></td>
-                                    <td class="text-xs text-ink-2 font-medium" th:text="${v.descripcion()}">Descripción</td>
-                                    <td class="c">
-                                        <span class="badge" th:classappend="${v.ok()} ? 't-ok' : 't-rose'"
-                                              th:text="${v.ok()} ? 'OK' : 'FALLA'">OK</span>
-                                    </td>
-                                    <td class="r text-xs font-mono font-bold" th:classappend="${v.ok()} ? 'text-pine-700' : 'text-rose-700'"
-                                        th:text="${v.violaciones()}">0</td>
-                                </tr>
-                            </tbody>
-                        </table>
                     </div>
                 </div>
             </section>
