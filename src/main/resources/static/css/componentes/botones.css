@@ -4,28 +4,30 @@
    botones de inventario y botones de icono (.btn-ico)
    ========================================================================== */
 
-button {
-  min-height: 38px;
-  padding: 8px 14px;
-  border: 1px solid var(--borde-suave, #dde5e2);
-  border-radius: var(--radio-sm, 6px);
-  background: var(--bg-superficie, #ffffff);
-  color: var(--texto-principal, #10201b);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    background-color var(--transicion, 0.18s ease-in-out),
-    border-color var(--transicion, 0.18s ease-in-out),
-    transform 0.1s ease;
-}
+@layer components {
+  button {
+    min-height: 38px;
+    padding: 8px 14px;
+    border: 1px solid var(--borde-suave, #dde5e2);
+    border-radius: var(--radio-sm, 6px);
+    background: var(--bg-superficie, #ffffff);
+    color: var(--texto-principal, #10201b);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background-color var(--transicion, 0.18s ease-in-out),
+      border-color var(--transicion, 0.18s ease-in-out),
+      transform 0.1s ease;
+  }
 
-button:hover {
-  background-color: #eef2f0;
-}
+  button:hover {
+    background-color: #eef2f0;
+  }
 
-button:active {
-  transform: translateY(1px);
+  button:active {
+    transform: translateY(1px);
+  }
 }
 
 /* Sistema de Botones Moderno (.btn) */
@@ -129,7 +131,7 @@ a.ibtn {
   font-family: inherit;
   font-size: 13px;
   flex-shrink: 0;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .ibtn:hover,
@@ -200,7 +202,7 @@ a.ibtn.dng:focus-visible {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .btn-ico:hover {
@@ -252,5 +254,5 @@ a.ibtn.dng:focus-visible {
   font-size: 14px;
   font-weight: 600;
   line-height: 1.4;
-  transition: all 0.18s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }

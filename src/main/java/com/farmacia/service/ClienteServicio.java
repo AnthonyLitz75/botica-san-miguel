@@ -54,6 +54,14 @@ public class ClienteServicio {
                 .toList();
     }
 
+    public List<ClienteResumenVista> listar(String texto, int limite) {
+        int tope = Math.clamp(limite, 1, 50);
+        List<ClienteResumenVista> clientes = repositorio.listar(texto == null ? "" : texto.strip(), tope);
+        return clientes.stream()
+                .map(c -> c.conFrecuencia(esClienteFrecuente(c.compras())))
+                .toList();
+    }
+
     public Optional<Cliente> buscarPorId(Integer id) {
         return repositorio.buscarPorId(id);
     }

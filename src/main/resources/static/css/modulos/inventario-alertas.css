@@ -85,6 +85,7 @@
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .alerta-metrica-etiqueta,
@@ -203,64 +204,6 @@
   margin-bottom: 24px;
 }
 
-/* Árbol Jerárquico de Categorías Farmacológicas */
-.tr {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 13px 18px;
-  border-bottom: 1px solid #edf1ef;
-  transition: background 0.15s ease;
-}
-
-.tr:hover {
-  background-color: #fafcfb;
-}
-
-.tr:last-child {
-  border-bottom: 0;
-}
-
-.tr .cnt2 {
-  margin-left: auto;
-  color: #5b6d66;
-  font-size: 13px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.tr.l1 {
-  padding-left: 48px;
-  background: #fcfdfc;
-}
-
-.tr.l2 {
-  padding-left: 80px;
-  background: #fafcfb;
-}
-
-.tr .fi {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  background: #e9f4f0;
-  color: #166a55;
-  flex: none;
-}
-
-.tr.l1 .fi {
-  background: #eef2f0;
-  color: #33463f;
-}
-
-.tr.l2 .fi {
-  background: #f1f4f3;
-  color: #5b6d66;
-}
-
 @media (max-width: 1100px) {
   .alertas-metricas,
   .kpis {
@@ -276,60 +219,5 @@
   .alerta-metrica {
     min-height: 108px;
   }
-}
-
-/* Barras e Histogramas de Reportes en CSS (Spec 021, Boceto 07) */
-.grafico-scroll-contenedor {
-  overflow-x: auto;
-  max-width: 100%;
-  -webkit-overflow-scrolling: touch;
-}
-
-.bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  height: 150px;
-  padding-top: 10px;
-  margin-bottom: 22px;
-  min-width: 100%;
-}
-
-.bars div {
-  flex: 1 1 0;
-  min-width: 14px;
-  background: linear-gradient(180deg, #1b7f66, #166a55);
-  border-radius: 6px 6px 0 0;
-  position: relative;
-  min-height: 6px;
-  transition: opacity 0.15s ease;
-}
-
-.bars div.barra-cero,
-.bars div[style*="height: 0%"] {
-  min-height: 0 !important;
-  height: 0 !important;
-  background: transparent !important;
-}
-
-.bars div:hover,
-.bars div:focus {
-  opacity: 0.85;
-  cursor: pointer;
-}
-
-.bars div:focus-visible {
-  outline: 2px solid #166a55;
-  outline-offset: 2px;
-}
-
-.bars small {
-  position: absolute;
-  bottom: -20px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 11px;
-  color: #5b6d66;
-  white-space: nowrap;
 }
 

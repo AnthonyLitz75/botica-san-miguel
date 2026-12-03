@@ -1,7 +1,7 @@
 /**
  * pos-modal-descuento.js — Componente Modal Flotante de Descuentos para Caja POS
  * Botica San Miguel (AyE)
- * 
+ *
  * Permite aplicar descuentos por Monto fijo (S/) o por Porcentaje (%) a una
  * línea seleccionada de la canasta, con vista previa reactiva en tiempo real,
  * validación estricta de límites (no negativo, no superior al subtotal) y
@@ -9,10 +9,13 @@
  */
 
 import { formatearMoneda } from "../core/api-cliente.js";
+import { manejarFocusTrap, notificarCambioModal } from "../core/focus-trap.js";
+import { calcularVistaPreviaDescuento } from "./pos-calculo-descuento.js";
 
 // Estado interno del modal
 let contextoActual = null;
 let modoActivo = "monto"; // 'monto' | 'porcentaje'
+let ultimoDisparadorDescuento = null;
 
 /**
  * Elementos del DOM cacheados para máxima eficiencia
@@ -36,57 +39,51 @@ function obtenerElementos() {
     mensajeError: document.getElementById("mensaje-error-descuento"),
     btnCancelar: document.getElementById("btn-cancelar-descuento"),
     btnAplicar: document.getElementById("btn-aplicar-descuento"),
-    nombreMedicamento: document.getElementById("modal-descuento-producto-nombre"),
+    nombreMedicamento: document.getElementById(
+      "modal-descuento-producto-nombre",
+    ),
   };
   return dom;
 }
 
-/**
- * Alterna visualmente la pestaña activa entre 'monto' y 'porcentaje'.
- * @param {'monto' | 'porcentaje'} nuevoModo 
- */
+function aplicarEstadoTabs(els, modo) {
+  const esMonto = modo === "monto";
+  els.tabMonto.classList.toggle("tab-activa", esMonto);
+  els.tabMonto.classList.toggle("tab-inactiva", !esMonto);
+  els.tabMonto.setAttribute("aria-selected", esMonto ? "true" : "false");
+  els.tabPorcentaje.classList.toggle("tab-activa", !esMonto);
+  els.tabPorcentaje.classList.toggle("tab-inactiva", esMonto);
+  els.tabPorcentaje.setAttribute("aria-selected", esMonto ? "false" : "true");
+  els.labelInput.textContent = esMonto
+    ? "Monto del descuento (S/)"
+    : "Porcentaje de descuento (%)";
+  els.indicadorUnidad.textContent = esMonto ? "S/" : "%";
+  els.inputValor.placeholder = esMonto ? "0.00" : "0";
+}
+
 function cambiarModo(nuevoModo) {
   if (modoActivo === nuevoModo) return;
   const els = obtenerElementos();
   if (!els.backdrop) return;
 
-  const valorActual = Number.parseFloat(els.inputValor.value) || 0;
+  const valorActual =
+    Number.parseFloat(String(els.inputValor.value || "").replace(",", ".")) ||
+    0;
   const subtotal = contextoActual ? contextoActual.subtotal : 0;
-
   modoActivo = nuevoModo;
+  aplicarEstadoTabs(els, nuevoModo);
 
   if (nuevoModo === "monto") {
-    // Convertir de porcentaje a monto
-    const montoCalculado = Math.min(subtotal, (subtotal * (valorActual / 100)));
-    els.labelInput.textContent = "Monto del descuento (S/)";
-    els.indicadorUnidad.textContent = "S/";
-    els.inputValor.value = montoCalculado.toFixed(2);
-    els.inputValor.placeholder = "0.00";
-
-    // Estilos tabs
-    els.tabMonto.classList.add("tab-activa");
-    els.tabMonto.classList.remove("tab-inactiva");
-    els.tabPorcentaje.classList.remove("tab-activa");
-    els.tabPorcentaje.classList.add("tab-inactiva");
+    els.inputValor.value = Math.min(
+      subtotal,
+      subtotal * (valorActual / 100),
+    ).toFixed(2);
   } else {
-    // Convertir de monto a porcentaje
-    let pctCalculado = 0;
-    if (subtotal > 0) {
-      pctCalculado = Math.min(100, Math.max(0, (valorActual / subtotal) * 100));
-    }
-    els.labelInput.textContent = "Porcentaje de descuento (%)";
-    els.indicadorUnidad.textContent = "%";
-    // Si es entero mostrar sin decimales, sino con hasta 2 decimales
-    els.inputValor.value = Number.isInteger(pctCalculado)
-      ? String(pctCalculado)
-      : pctCalculado.toFixed(2);
-    els.inputValor.placeholder = "0";
-
-    // Estilos tabs
-    els.tabPorcentaje.classList.add("tab-activa");
-    els.tabPorcentaje.classList.remove("tab-inactiva");
-    els.tabMonto.classList.remove("tab-activa");
-    els.tabMonto.classList.add("tab-inactiva");
+    const pct =
+      subtotal > 0
+        ? Math.min(100, Math.max(0, (valorActual / subtotal) * 100))
+        : 0;
+    els.inputValor.value = Number.isInteger(pct) ? String(pct) : pct.toFixed(2);
   }
 
   recalcularVistaPrevia();
@@ -105,77 +102,35 @@ function recalcularVistaPrevia() {
     return { esValido: false, descuentoFinalSoles: 0 };
   }
 
-  const subtotal = contextoActual.subtotal;
-  const texto = els.inputValor.value.trim();
-  const valor = Number.parseFloat(texto);
+  const { esValido, descuentoFinalSoles, nuevoTotal, mensaje } =
+    calcularVistaPreviaDescuento(
+      contextoActual.subtotal,
+      els.inputValor.value,
+      modoActivo,
+    );
 
-  let esValido = true;
-  let mensaje = "";
-  let descuentoSoles = 0;
-
-  if (texto === "" || Number.isNaN(valor)) {
-    descuentoSoles = 0;
-  } else if (valor < 0) {
-    esValido = false;
-    mensaje = "El descuento no puede ser un valor negativo.";
-  } else if (modoActivo === "monto") {
-    if (valor > subtotal + 0.0001) {
-      esValido = false;
-      mensaje = `El descuento no puede superar el subtotal (${formatearMoneda(subtotal)}).`;
-    } else {
-      descuentoSoles = valor;
-    }
-  } else {
-    // modo porcentaje
-    if (valor > 100) {
-      esValido = false;
-      mensaje = "El porcentaje de descuento no puede ser mayor a 100%.";
-    } else {
-      descuentoSoles = (subtotal * (valor / 100));
-    }
-  }
-
-  // Redondear a 2 decimales
-  descuentoSoles = Math.round(descuentoSoles * 100) / 100;
-  if (descuentoSoles > subtotal) {
-    descuentoSoles = subtotal;
-  }
-  const nuevoTotal = Math.max(0, subtotal - descuentoSoles);
-
-  // Actualizar textos informativos
   if (els.textoPreviaDesc) {
-    els.textoPreviaDesc.textContent = `Se aplicará un descuento de ${formatearMoneda(descuentoSoles)}`;
+    els.textoPreviaDesc.textContent = `Se aplicará un descuento de ${formatearMoneda(descuentoFinalSoles)}`;
   }
   if (els.textoPreviaTotal) {
     els.textoPreviaTotal.textContent = `Nuevo total: ${formatearMoneda(nuevoTotal)}`;
   }
 
-  // Manejo de mensajes de error y estado del botón aplicar
   if (els.mensajeError) {
-    if (!esValido) {
-      els.mensajeError.textContent = mensaje;
-      els.mensajeError.classList.remove("hidden");
-      els.mensajeError.style.display = "block";
-    } else {
-      els.mensajeError.textContent = "";
-      els.mensajeError.classList.add("hidden");
-      els.mensajeError.style.display = "none";
-    }
+    els.mensajeError.textContent = esValido ? "" : mensaje;
+    els.mensajeError.classList.toggle("hidden", esValido);
+    els.mensajeError.style.display = esValido ? "none" : "block";
   }
 
   if (els.cajaPrevia) {
-    if (!esValido) {
-      els.cajaPrevia.classList.add("caja-previa-error");
-    } else {
-      els.cajaPrevia.classList.remove("caja-previa-error");
-    }
+    els.cajaPrevia.classList.toggle("caja-previa-error", !esValido);
   }
 
   if (els.btnAplicar) {
     els.btnAplicar.disabled = !esValido;
   }
 
-  return { esValido, descuentoFinalSoles: descuentoSoles };
+  return { esValido, descuentoFinalSoles };
 }
 
 /**
@@ -208,9 +163,15 @@ export function abrirModalDescuento(opciones) {
   const els = obtenerElementos();
   if (!els.backdrop) return;
 
-  const nombreTexto = (opciones && opciones.nombre && typeof opciones.nombre === "string" && opciones.nombre.trim().length > 0)
-    ? opciones.nombre.trim()
-    : "este medicamento";
+  ultimoDisparadorDescuento = document.activeElement;
+
+  const nombreTexto =
+    opciones &&
+    opciones.nombre &&
+    typeof opciones.nombre === "string" &&
+    opciones.nombre.trim().length > 0
+      ? opciones.nombre.trim()
+      : "este medicamento";
 
   contextoActual = {
     idMedicamento: opciones ? opciones.idMedicamento : null,
@@ -222,16 +183,8 @@ export function abrirModalDescuento(opciones) {
     onAplicar: opciones ? opciones.onAplicar : null,
   };
 
-  // Restablecer modo inicial por defecto: Monto (CA-3)
   modoActivo = "monto";
-  els.tabMonto.classList.add("tab-activa");
-  els.tabMonto.classList.remove("tab-inactiva");
-  els.tabPorcentaje.classList.remove("tab-activa");
-  els.tabPorcentaje.classList.add("tab-inactiva");
-
-  els.labelInput.textContent = "Monto del descuento (S/)";
-  els.indicadorUnidad.textContent = "S/";
-  els.inputValor.placeholder = "0.00";
+  aplicarEstadoTabs(els, "monto");
   els.inputValor.value = contextoActual.descuentoActual.toFixed(2);
 
   if (els.nombreMedicamento) {
@@ -244,6 +197,7 @@ export function abrirModalDescuento(opciones) {
   els.backdrop.classList.remove("hidden");
   els.backdrop.style.display = "flex";
   document.body.classList.add("modal-abierto");
+  notificarCambioModal();
 
   // Foco automático en el input
   setTimeout(() => {
@@ -262,10 +216,20 @@ export function cerrarModalDescuento() {
   els.backdrop.classList.add("hidden");
   els.backdrop.style.display = "none";
   document.body.classList.remove("modal-abierto");
+  notificarCambioModal();
   if (els.nombreMedicamento) {
     els.nombreMedicamento.textContent = "este medicamento";
   }
   contextoActual = null;
+  if (
+    ultimoDisparadorDescuento &&
+    typeof ultimoDisparadorDescuento.focus === "function" &&
+    document.contains(ultimoDisparadorDescuento)
+  ) {
+    const target = ultimoDisparadorDescuento;
+    requestAnimationFrame(() => target.focus());
+  }
+  ultimoDisparadorDescuento = null;
 }
 
 /**
@@ -282,13 +246,16 @@ export function inicializarModalDescuento() {
 
   // Clic en pestaña Porcentaje
   if (els.tabPorcentaje) {
-    els.tabPorcentaje.addEventListener("click", () => cambiarModo("porcentaje"));
+    els.tabPorcentaje.addEventListener("click", () =>
+      cambiarModo("porcentaje"),
+    );
   }
 
   // Entrada reactiva en el input
   if (els.inputValor) {
     els.inputValor.addEventListener("input", recalcularVistaPrevia);
     els.inputValor.addEventListener("keydown", (e) => {
+      if (e.isComposing || e.keyCode === 229) return;
       if (e.key === "Enter") {
         e.preventDefault();
         confirmarYAplicar();
@@ -319,10 +286,19 @@ export function inicializarModalDescuento() {
     }
   });
 
-  // Tecla Escape global cuando el modal está abierto
+  // Tecla Escape y Focus Trap (Tab / Shift+Tab) cuando el modal está abierto
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !els.backdrop.classList.contains("hidden")) {
+    if (
+      els.backdrop.classList.contains("hidden") ||
+      els.backdrop.style.display === "none"
+    )
+      return;
+
+    if (e.key === "Escape") {
       cerrarModalDescuento();
+      return;
     }
+
+    manejarFocusTrap(e, els.dialogo || els.backdrop);
   });
 }

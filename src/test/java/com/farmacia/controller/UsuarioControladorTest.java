@@ -534,4 +534,18 @@ class UsuarioControladorTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attribute("error", "No encontrado"));
     }
+
+    @Test
+    @DisplayName("Modal de clave unificado: /usuarios usa contenedor .ov/.md compartido en lugar de <dialog>")
+    void listar_renderizaModalClaveUnificadoConOvYMd() throws Exception {
+        var u1 = new UsuarioListadoVista(1, "Administrador Uno", "admin1", "ADMINISTRADOR", true, null);
+        when(servicio.listarParaListado("admin", 1))
+                .thenReturn(new UsuarioServicio.UsuariosPaginados(List.of(u1), 1, 1, 1));
+
+        mvc.perform(get("/usuarios").with(user("admin").roles("ADMINISTRADOR")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-modal-open=\"modal-clave\"")))
+                .andExpect(content().string(containsString("id=\"modal-clave\" class=\"ov\"")))
+                .andExpect(content().string(not(containsString("<dialog id=\"modal-clave\""))));
+    }
 }

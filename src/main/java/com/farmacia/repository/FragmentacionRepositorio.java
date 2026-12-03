@@ -11,17 +11,19 @@ import org.springframework.stereotype.Repository;
 
 /**
  * Lectura directa de los fragmentos físicos de BD II (cliente_dni, cliente_ruc,
- * usuario_publico, usuario_credencial) y verificaciones de integridad sobre ellos.
+ * usuario_publico, usuario_credencial) y verificaciones de integridad sobre
+ * ellos.
  */
 @Repository
 public class FragmentacionRepositorio {
 
-    private static final RowMapper<ClienteFragmentoFila> MAPEO_CLIENTE_FRAGMENTO = (fila, numero) -> new ClienteFragmentoFila(
-            fila.getInt("id_cliente"),
-            fila.getString("numero_documento"),
-            fila.getString("nombre_completo"),
-            fila.getString("telefono"),
-            fila.getString("correo"));
+    private static final RowMapper<ClienteFragmentoFila> MAPEO_CLIENTE_FRAGMENTO = (fila,
+            numero) -> new ClienteFragmentoFila(
+                    fila.getInt("id_cliente"),
+                    fila.getString("numero_documento"),
+                    fila.getString("nombre_completo"),
+                    fila.getString("telefono"),
+                    fila.getString("correo"));
 
     private static final RowMapper<UsuarioPublicoFila> MAPEO_USUARIO_PUBLICO = (fila, numero) -> new UsuarioPublicoFila(
             fila.getInt("id_usuario"),
@@ -31,8 +33,9 @@ public class FragmentacionRepositorio {
             fila.getBoolean("activo"),
             fila.getObject("ultimo_acceso", LocalDateTime.class));
 
-    private static final RowMapper<UsuarioCredencialFila> MAPEO_USUARIO_CREDENCIAL = (fila, numero) -> new UsuarioCredencialFila(
-            fila.getInt("id_usuario"));
+    private static final RowMapper<UsuarioCredencialFila> MAPEO_USUARIO_CREDENCIAL = (fila,
+            numero) -> new UsuarioCredencialFila(
+                    fila.getInt("id_usuario"));
 
     private final JdbcTemplate jdbcTemplate;
 
@@ -106,7 +109,9 @@ public class FragmentacionRepositorio {
         return consultarConteo(sql);
     }
 
-    /** H2: filas fuera de su criterio de fragmentación en cliente_dni o cliente_ruc. */
+    /**
+     * H2: filas fuera de su criterio de fragmentación en cliente_dni o cliente_ruc.
+     */
     public long verificarH2FilasFueraDeCriterioCliente() {
         String sql = """
                 SELECT (SELECT COUNT(*) FROM cliente_dni WHERE tipo_documento <> 'DNI')
@@ -115,7 +120,10 @@ public class FragmentacionRepositorio {
         return consultarConteo(sql);
     }
 
-    /** H3: |COUNT(*) de la vista cliente - (filas de cliente_dni + filas de cliente_ruc)|. */
+    /**
+     * H3: |COUNT(*) de la vista cliente - (filas de cliente_dni + filas de
+     * cliente_ruc)|.
+     */
     public long verificarH3CompletitudHorizontalCliente() {
         String sql = """
                 SELECT ABS(

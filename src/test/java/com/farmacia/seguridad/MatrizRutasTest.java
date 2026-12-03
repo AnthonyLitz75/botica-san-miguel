@@ -128,6 +128,8 @@ class MatrizRutasTest {
                 // Ventas
                 ruta("GET", "/ventas/nueva", A, V),
                 ruta("GET", "/ventas/preparacion", A, V),
+                ruta("GET", "/ventas/preparacion/medicamentos", A, V),
+                ruta("GET", "/ventas/preparacion/clientes", A, V),
                 ruta("POST", "/ventas/preparacion", A, V),
                 ruta("POST", "/ventas/preparacion/deshacer", A, V),
                 ruta("DELETE", "/ventas/preparacion/1", A, V),

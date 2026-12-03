@@ -11,8 +11,10 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
 /**
- * Repositorio JDBC para operaciones CRUD y consultas agregadas sobre la tabla {@code categoria}.
- * Todas las sentencias utilizan sentencias SQL preparadas estrictamente parametrizadas.
+ * Repositorio JDBC para operaciones CRUD y consultas agregadas sobre la tabla
+ * {@code categoria}.
+ * Todas las sentencias utilizan sentencias SQL preparadas estrictamente
+ * parametrizadas.
  */
 @Repository
 public class CategoriaRepositorio {
@@ -23,8 +25,7 @@ public class CategoriaRepositorio {
             rs.getInt("id_categoria"),
             rs.getString("nombre"),
             rs.getObject("id_padre", Integer.class),
-            rs.getBoolean("activo")
-    );
+            rs.getBoolean("activo"));
 
     public CategoriaRepositorio(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;

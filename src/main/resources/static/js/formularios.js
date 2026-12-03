@@ -4,14 +4,14 @@
  * Refactorizado: Consume core/validador-docs.js (Principio DRY)
  */
 
-document.addEventListener("DOMContentLoaded", async () => {
-  // Carga modular dinámica del núcleo de validación
-  const {
-    aplicarEstadoVisualDocumento,
-    limpiarDigitos,
-    obtenerConfiguracionDoc
-  } = await import("./core/validador-docs.js");
-  const { validarTelefonoPeruano } = await import("./core/validador-contactos.js");
+import {
+  aplicarEstadoVisualDocumento,
+  limpiarDigitos,
+  obtenerConfiguracionDoc,
+} from "./core/validador-docs.js";
+import { validarTelefonoPeruano } from "./core/validador-contactos.js";
+
+document.addEventListener("DOMContentLoaded", () => {
 
   const inputRucProveedor = document.getElementById("ruc");
   if (inputRucProveedor) {

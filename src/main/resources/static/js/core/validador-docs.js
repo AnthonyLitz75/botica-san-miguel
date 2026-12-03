@@ -6,7 +6,7 @@
 
 /**
  * Sanitiza una cadena permitiendo estrictamente dígitos numéricos (0-9).
- * @param {string} valor 
+ * @param {string} valor
  * @returns {string}
  */
 export function limpiarDigitos(valor) {
@@ -30,7 +30,7 @@ export function obtenerConfiguracionDoc(tipoDocumento) {
       : "8 dígitos numéricos (ej. 72345678)",
     mensajeAyuda: esRuc
       ? "RUC: 11 dígitos, prefijo tributario y dígito de control válidos."
-      : "DNI: requiere exactamente 8 dígitos numéricos."
+      : "DNI: requiere exactamente 8 dígitos numéricos.",
   };
 }
 
@@ -38,16 +38,17 @@ function rucPeruanoValido(ruc) {
   if (!/^(10|15|17|20)\d{9}$/.test(ruc)) return false;
 
   const pesos = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
-  const suma = pesos.reduce((total, peso, indice) => (
-    total + Number(ruc[indice]) * peso
-  ), 0);
+  const suma = pesos.reduce(
+    (total, peso, indice) => total + Number(ruc[indice]) * peso,
+    0,
+  );
   return (11 - (suma % 11)) % 10 === Number(ruc[10]);
 }
 
 /**
  * Valida un número de documento según el tipo especificado.
- * @param {string} valor 
- * @param {'DNI' | 'RUC'} tipo 
+ * @param {string} valor
+ * @param {'DNI' | 'RUC'} tipo
  * @returns {{ valido: boolean, vacio: boolean, longitudActual: number, longitudEsperada: number, mensaje: string }}
  */
 export function validarDocumento(valor, tipo) {
@@ -62,12 +63,13 @@ export function validarDocumento(valor, tipo) {
       vacio: true,
       longitudActual: 0,
       longitudEsperada: cfg.longitud,
-      mensaje: `${tipo}: ${cfg.longitud} dígitos numéricos.`
+      mensaje: `${tipo}: ${cfg.longitud} dígitos numéricos.`,
     };
   }
 
   const longitudValida = textoLimpio.length === cfg.longitud;
-  const rucValido = !cfg.esRuc || (soloDigitos && rucPeruanoValido(textoLimpio));
+  const rucValido =
+    !cfg.esRuc || (soloDigitos && rucPeruanoValido(textoLimpio));
   const esValido = longitudValida && rucValido;
   const mensajeInvalido = !longitudValida
     ? `El ${tipo} debe tener ${cfg.longitud} dígitos numéricos (ingresaste ${textoLimpio.length}).`
@@ -80,18 +82,24 @@ export function validarDocumento(valor, tipo) {
     longitudActual: textoLimpio.length,
     longitudEsperada: cfg.longitud,
     mensaje: esValido
-      ? (cfg.esRuc ? "RUC válido · dígito de control correcto" : `${cfg.longitud} dígitos · validado`)
-      : mensajeInvalido
+      ? cfg.esRuc
+        ? "RUC válido · dígito de control correcto"
+        : `${cfg.longitud} dígitos · validado`
+      : mensajeInvalido,
   };
 }
 
 /**
  * Helper para sincronizar clases visuales de error/éxito (.err, .ok2) y textos de ayuda en el DOM.
- * @param {HTMLInputElement} inputElement 
- * @param {HTMLElement|null} contenedorHelp 
- * @param {'DNI' | 'RUC'} tipo 
+ * @param {HTMLInputElement} inputElement
+ * @param {HTMLElement|null} contenedorHelp
+ * @param {'DNI' | 'RUC'} tipo
  */
-export function aplicarEstadoVisualDocumento(inputElement, contenedorHelp, tipo) {
+export function aplicarEstadoVisualDocumento(
+  inputElement,
+  contenedorHelp,
+  tipo,
+) {
   if (!inputElement) return;
 
   const resultado = validarDocumento(inputElement.value, tipo);
@@ -126,6 +134,6 @@ if (typeof window !== "undefined") {
     limpiarDigitos,
     obtenerConfiguracionDoc,
     validarDocumento,
-    aplicarEstadoVisualDocumento
+    aplicarEstadoVisualDocumento,
   };
 }

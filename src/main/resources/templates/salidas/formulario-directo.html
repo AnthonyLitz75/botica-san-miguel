@@ -33,8 +33,8 @@
             <div class="note mb-4" th:unless="${#lists.isEmpty(lotes)}" style="background:#eef7f4;border-color:#bfe0d5;color:#134e40">
                 <svg class="ico flex-none text-pine-700" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
                 <div class="text-xs">
-                    <strong>Despacho asistido por Cola de Prioridad (FEFO):</strong>
-                    <span> Los lotes identificados con <strong class="text-pine-800">★ PRIORITARIO FEFO</strong> tienen la fecha de vencimiento más próxima y deben despacharse primero según la regla <em>First Expired, First Out</em>.</span>
+                    <strong>Prioridad de salida por vencimiento (FEFO):</strong>
+                    <span> Los lotes marcados con <strong class="text-pine-800">★ PRIORITARIO FEFO</strong> tienen la fecha de vencimiento más próxima y deben despacharse primero.</span>
                 </div>
             </div>
 
@@ -70,7 +70,7 @@
                                 </div>
                                 <div class="lbl mt-1 campo-ayuda flex items-center gap-1.5 text-pine-800">
                                     <span class="fefo-indicador" aria-hidden="true"></span>
-                                    <span><strong>PRIORITARIO FEFO:</strong> Lote con prioridad temporal #1 según la Cola de Prioridad por menor vencimiento.</span>
+                                    <span><strong>PRIORITARIO FEFO:</strong> Lote con prioridad #1 por tener la fecha de vencimiento más cercana.</span>
                                 </div>
                                 <p class="error text-xs text-rose-600 font-semibold mt-1" id="error-idLote"
                                     th:if="${#fields.hasErrors('idLote')}" th:errors="*{idLote}"></p>
@@ -132,7 +132,7 @@
         </main>
     </div>
 
-    <script th:src="@{/js/formularios.js}" defer></script>
+    <script type="module" th:src="@{/js/formularios.js}"></script>
     <script th:src="@{/js/modulos/salidas-form.js}" defer></script>
 </body>
 

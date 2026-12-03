@@ -7,8 +7,11 @@
 @import './base/resets.css';
 
 /* 2. Layout y Estructura */
+@import './layout/pagina.css';
 @import './layout/sidebar.css';
+@import './layout/sidebar-movil.css';
 @import './layout/cabecera.css';
+@import './layout/cabecera-responsive.css';
 @import './layout/modales.css';
 
 /* 3. Componentes Reutilizables */
@@ -21,8 +24,13 @@
 /* 4. Módulos de Dominio Específicos */
 @import './modulos/auth.css';
 @import './modulos/caja-pos.css';
+@import './modulos/pos-panel.css';
+@import './modulos/pos-modales.css';
+@import './modulos/pos-cancelar.css';
+@import './modulos/proveedores.css';
 @import './modulos/compras.css';
 @import './modulos/inventario-alertas.css';
+@import './modulos/categorias-reportes.css';
 @import './modulos/ticket-print.css';
 
 @tailwind base;

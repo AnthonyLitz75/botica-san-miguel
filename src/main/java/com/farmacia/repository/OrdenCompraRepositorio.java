@@ -18,253 +18,254 @@ import java.util.List;
 @Repository
 public class OrdenCompraRepositorio {
 
-        private final JdbcTemplate jdbcTemplate;
-        private final Clock clock;
+    private final JdbcTemplate jdbcTemplate;
+    private final Clock clock;
 
-        public OrdenCompraRepositorio(JdbcTemplate jdbcTemplate, Clock clock) {
-                this.jdbcTemplate = jdbcTemplate;
-                this.clock = clock;
+    public OrdenCompraRepositorio(JdbcTemplate jdbcTemplate, Clock clock) {
+        this.jdbcTemplate = jdbcTemplate;
+        this.clock = clock;
+    }
+
+    public int contar(String estado) {
+        StringBuilder sql = new StringBuilder("SELECT COUNT(*) FROM orden_compra oc");
+        List<Object> parametros = new ArrayList<>();
+        if (estado != null && !estado.isBlank()) {
+            sql.append(" WHERE oc.estado = ?");
+            parametros.add(estado.strip());
         }
+        Integer total = jdbcTemplate.queryForObject(sql.toString(), Integer.class, parametros.toArray());
+        return total != null ? total : 0;
+    }
 
-        public int contar(String estado) {
-                StringBuilder sql = new StringBuilder("SELECT COUNT(*) FROM orden_compra oc");
-                List<Object> parametros = new ArrayList<>();
-                if (estado != null && !estado.isBlank()) {
-                        sql.append(" WHERE oc.estado = ?");
-                        parametros.add(estado.strip());
-                }
-                Integer total = jdbcTemplate.queryForObject(sql.toString(), Integer.class, parametros.toArray());
-                return total != null ? total : 0;
+    public List<OrdenCompraListadoVista> listarVista(String estado, int limite, int offset) {
+        StringBuilder sql = new StringBuilder("""
+                SELECT oc.id_orden, oc.numero_orden, oc.id_usuario, oc.id_proveedor,
+                       p.razon_social AS razon_social_proveedor,
+                       oc.fecha_hora, oc.estado, oc.total_estimado, oc.observaciones
+                FROM orden_compra oc
+                LEFT JOIN proveedor p ON oc.id_proveedor = p.id_proveedor
+                """);
+
+        List<Object> parametros = new ArrayList<>();
+        if (estado != null && !estado.isBlank()) {
+            sql.append(" WHERE oc.estado = ?");
+            parametros.add(estado.strip());
         }
+        sql.append(" ORDER BY oc.fecha_hora DESC, oc.id_orden DESC LIMIT ? OFFSET ?");
+        parametros.add(limite);
+        parametros.add(offset);
 
-        public List<OrdenCompraListadoVista> listarVista(String estado, int limite, int offset) {
-                StringBuilder sql = new StringBuilder("""
-                                SELECT oc.id_orden, oc.numero_orden, oc.id_usuario, oc.id_proveedor,
-                                       p.razon_social AS razon_social_proveedor,
-                                       oc.fecha_hora, oc.estado, oc.total_estimado, oc.observaciones
-                                FROM orden_compra oc
-                                LEFT JOIN proveedor p ON oc.id_proveedor = p.id_proveedor
-                                """);
+        return jdbcTemplate.query(
+                sql.toString(),
+                (fila, numeroFila) -> new OrdenCompraListadoVista(
+                        fila.getInt("id_orden"),
+                        fila.getString("numero_orden"),
+                        fila.getInt("id_usuario"),
+                        fila.getInt("id_proveedor"),
+                        fila.getString("razon_social_proveedor"),
+                        fila.getObject("fecha_hora", LocalDateTime.class),
+                        fila.getString("estado"),
+                        fila.getBigDecimal("total_estimado"),
+                        fila.getString("observaciones")),
+                parametros.toArray());
+    }
 
-                List<Object> parametros = new ArrayList<>();
-                if (estado != null && !estado.isBlank()) {
-                        sql.append(" WHERE oc.estado = ?");
-                        parametros.add(estado.strip());
-                }
-                sql.append(" ORDER BY oc.fecha_hora DESC, oc.id_orden DESC LIMIT ? OFFSET ?");
-                parametros.add(limite);
-                parametros.add(offset);
+    public List<OrdenCompraListadoVista> listarVista(String estado) {
+        StringBuilder sql = new StringBuilder("""
+                SELECT oc.id_orden, oc.numero_orden, oc.id_usuario, oc.id_proveedor,
+                       p.razon_social AS razon_social_proveedor,
+                       oc.fecha_hora, oc.estado, oc.total_estimado, oc.observaciones
+                FROM orden_compra oc
+                LEFT JOIN proveedor p ON oc.id_proveedor = p.id_proveedor
+                """);
 
-                return jdbcTemplate.query(
-                                sql.toString(),
-                                (fila, numeroFila) -> new OrdenCompraListadoVista(
-                                                fila.getInt("id_orden"),
-                                                fila.getString("numero_orden"),
-                                                fila.getInt("id_usuario"),
-                                                fila.getInt("id_proveedor"),
-                                                fila.getString("razon_social_proveedor"),
-                                                fila.getObject("fecha_hora", LocalDateTime.class),
-                                                fila.getString("estado"),
-                                                fila.getBigDecimal("total_estimado"),
-                                                fila.getString("observaciones")),
-                                parametros.toArray());
+        List<Object> parametros = new ArrayList<>();
+        if (estado != null && !estado.isBlank()) {
+            sql.append(" WHERE oc.estado = ?");
+            parametros.add(estado.strip());
         }
+        sql.append(" ORDER BY oc.fecha_hora DESC, oc.id_orden DESC");
 
-        public List<OrdenCompraListadoVista> listarVista(String estado) {
-                StringBuilder sql = new StringBuilder("""
-                                SELECT oc.id_orden, oc.numero_orden, oc.id_usuario, oc.id_proveedor,
-                                       p.razon_social AS razon_social_proveedor,
-                                       oc.fecha_hora, oc.estado, oc.total_estimado, oc.observaciones
-                                FROM orden_compra oc
-                                LEFT JOIN proveedor p ON oc.id_proveedor = p.id_proveedor
-                                """);
+        return jdbcTemplate.query(
+                sql.toString(),
+                (fila, numeroFila) -> new OrdenCompraListadoVista(
+                        fila.getInt("id_orden"),
+                        fila.getString("numero_orden"),
+                        fila.getInt("id_usuario"),
+                        fila.getInt("id_proveedor"),
+                        fila.getString("razon_social_proveedor"),
+                        fila.getObject("fecha_hora", LocalDateTime.class),
+                        fila.getString("estado"),
+                        fila.getBigDecimal("total_estimado"),
+                        fila.getString("observaciones")),
+                parametros.toArray());
+    }
 
-                List<Object> parametros = new ArrayList<>();
-                if (estado != null && !estado.isBlank()) {
-                        sql.append(" WHERE oc.estado = ?");
-                        parametros.add(estado.strip());
-                }
-                sql.append(" ORDER BY oc.fecha_hora DESC, oc.id_orden DESC");
+    public List<OrdenCompraListadoVista> listarVista() {
+        return listarVista(null);
+    }
 
-                return jdbcTemplate.query(
-                                sql.toString(),
-                                (fila, numeroFila) -> new OrdenCompraListadoVista(
-                                                fila.getInt("id_orden"),
-                                                fila.getString("numero_orden"),
-                                                fila.getInt("id_usuario"),
-                                                fila.getInt("id_proveedor"),
-                                                fila.getString("razon_social_proveedor"),
-                                                fila.getObject("fecha_hora", LocalDateTime.class),
-                                                fila.getString("estado"),
-                                                fila.getBigDecimal("total_estimado"),
-                                                fila.getString("observaciones")),
-                                parametros.toArray());
-        }
+    public Optional<OrdenCompraListadoVista> buscarVistaPorId(Integer idOrden) {
+        String sql = """
+                SELECT oc.id_orden, oc.numero_orden, oc.id_usuario, oc.id_proveedor,
+                       p.razon_social AS razon_social_proveedor,
+                       oc.fecha_hora, oc.estado, oc.total_estimado, oc.observaciones
+                FROM orden_compra oc
+                LEFT JOIN proveedor p ON oc.id_proveedor = p.id_proveedor
+                WHERE oc.id_orden = ?
+                """;
 
-        public List<OrdenCompraListadoVista> listarVista() {
-                return listarVista(null);
-        }
+        List<OrdenCompraListadoVista> ordenes = jdbcTemplate.query(
+                sql,
+                (fila, numeroFila) -> new OrdenCompraListadoVista(
+                        fila.getInt("id_orden"),
+                        fila.getString("numero_orden"),
+                        fila.getInt("id_usuario"),
+                        fila.getInt("id_proveedor"),
+                        fila.getString("razon_social_proveedor"),
+                        fila.getObject("fecha_hora", LocalDateTime.class),
+                        fila.getString("estado"),
+                        fila.getBigDecimal("total_estimado"),
+                        fila.getString("observaciones")),
+                idOrden);
 
-        public Optional<OrdenCompraListadoVista> buscarVistaPorId(Integer idOrden) {
-                String sql = """
-                                SELECT oc.id_orden, oc.numero_orden, oc.id_usuario, oc.id_proveedor,
-                                       p.razon_social AS razon_social_proveedor,
-                                       oc.fecha_hora, oc.estado, oc.total_estimado, oc.observaciones
-                                FROM orden_compra oc
-                                LEFT JOIN proveedor p ON oc.id_proveedor = p.id_proveedor
-                                WHERE oc.id_orden = ?
-                                """;
+        return ordenes.stream().findFirst();
+    }
 
-                List<OrdenCompraListadoVista> ordenes = jdbcTemplate.query(
-                                sql,
-                                (fila, numeroFila) -> new OrdenCompraListadoVista(
-                                                fila.getInt("id_orden"),
-                                                fila.getString("numero_orden"),
-                                                fila.getInt("id_usuario"),
-                                                fila.getInt("id_proveedor"),
-                                                fila.getString("razon_social_proveedor"),
-                                                fila.getObject("fecha_hora", LocalDateTime.class),
-                                                fila.getString("estado"),
-                                                fila.getBigDecimal("total_estimado"),
-                                                fila.getString("observaciones")),
-                                idOrden);
+    public Map<String, Integer> contarPorEstado() {
+        String sql = """
+                SELECT estado, COUNT(*) as cantidad
+                FROM orden_compra
+                GROUP BY estado
+                """;
+        Map<String, Integer> conteos = new HashMap<>();
+        conteos.put("TODAS", 0);
+        conteos.put("PENDIENTE", 0);
+        conteos.put("PARCIALMENTE_RECIBIDA", 0);
+        conteos.put("RECIBIDA", 0);
+        conteos.put("CANCELADA", 0);
 
-                return ordenes.stream().findFirst();
-        }
+        jdbcTemplate.query(sql, rs -> {
+            String estado = rs.getString("estado");
+            int cantidad = rs.getInt("cantidad");
+            conteos.put(estado, cantidad);
+        });
 
-        public Map<String, Integer> contarPorEstado() {
-                String sql = """
-                                SELECT estado, COUNT(*) as cantidad
-                                FROM orden_compra
-                                GROUP BY estado
-                                """;
-                Map<String, Integer> conteos = new HashMap<>();
-                conteos.put("TODAS", 0);
-                conteos.put("PENDIENTE", 0);
-                conteos.put("PARCIALMENTE_RECIBIDA", 0);
-                conteos.put("RECIBIDA", 0);
-                conteos.put("CANCELADA", 0);
+        int total = conteos.values().stream().mapToInt(Integer::intValue).sum();
+        conteos.put("TODAS", total);
+        return conteos;
+    }
 
-                jdbcTemplate.query(sql, rs -> {
-                        String estado = rs.getString("estado");
-                        int cantidad = rs.getInt("cantidad");
-                        conteos.put(estado, cantidad);
-                });
+    public List<OrdenCompra> listar() {
+        String sql = """
+                SELECT id_orden, numero_orden, id_usuario,
+                       id_proveedor, fecha_hora, estado,
+                       total_estimado, observaciones
+                FROM orden_compra
+                ORDER BY fecha_hora DESC, id_orden DESC
+                """;
 
-                int total = conteos.values().stream().mapToInt(Integer::intValue).sum();
-                conteos.put("TODAS", total);
-                return conteos;
-        }
+        return jdbcTemplate.query(
+                sql,
+                (fila, numeroFila) -> new OrdenCompra(
+                        fila.getInt("id_orden"),
+                        fila.getString("numero_orden"),
+                        fila.getInt("id_usuario"),
+                        fila.getInt("id_proveedor"),
+                        fila.getObject("fecha_hora", LocalDateTime.class),
+                        fila.getString("estado"),
+                        fila.getBigDecimal("total_estimado"),
+                        fila.getString("observaciones")));
+    }
 
-        public List<OrdenCompra> listar() {
-                String sql = """
-                                SELECT id_orden, numero_orden, id_usuario,
-                                       id_proveedor, fecha_hora, estado,
-                                       total_estimado, observaciones
-                                FROM orden_compra
-                                ORDER BY fecha_hora DESC, id_orden DESC
-                                """;
+    public Optional<OrdenCompra> buscarPorId(Integer idOrden) {
+        String sql = """
+                SELECT id_orden, numero_orden, id_usuario,
+                       id_proveedor, fecha_hora, estado,
+                       total_estimado, observaciones
+                FROM orden_compra
+                WHERE id_orden = ?
+                """;
 
-                return jdbcTemplate.query(
-                                sql,
-                                (fila, numeroFila) -> new OrdenCompra(
-                                                fila.getInt("id_orden"),
-                                                fila.getString("numero_orden"),
-                                                fila.getInt("id_usuario"),
-                                                fila.getInt("id_proveedor"),
-                                                fila.getObject("fecha_hora", LocalDateTime.class),
-                                                fila.getString("estado"),
-                                                fila.getBigDecimal("total_estimado"),
-                                                fila.getString("observaciones")));
-        }
+        List<OrdenCompra> ordenes = jdbcTemplate.query(
+                sql,
+                (fila, numeroFila) -> new OrdenCompra(
+                        fila.getInt("id_orden"),
+                        fila.getString("numero_orden"),
+                        fila.getInt("id_usuario"),
+                        fila.getInt("id_proveedor"),
+                        fila.getObject("fecha_hora", LocalDateTime.class),
+                        fila.getString("estado"),
+                        fila.getBigDecimal("total_estimado"),
+                        fila.getString("observaciones")),
+                idOrden);
 
-        public Optional<OrdenCompra> buscarPorId(Integer idOrden) {
-                String sql = """
-                                SELECT id_orden, numero_orden, id_usuario,
-                                       id_proveedor, fecha_hora, estado,
-                                       total_estimado, observaciones
-                                FROM orden_compra
-                                WHERE id_orden = ?
-                                """;
+        return ordenes.stream().findFirst();
+    }
 
-                List<OrdenCompra> ordenes = jdbcTemplate.query(
-                                sql,
-                                (fila, numeroFila) -> new OrdenCompra(
-                                                fila.getInt("id_orden"),
-                                                fila.getString("numero_orden"),
-                                                fila.getInt("id_usuario"),
-                                                fila.getInt("id_proveedor"),
-                                                fila.getObject("fecha_hora", LocalDateTime.class),
-                                                fila.getString("estado"),
-                                                fila.getBigDecimal("total_estimado"),
-                                                fila.getString("observaciones")),
-                                idOrden);
+    public Optional<OrdenCompra> buscarPorIdParaActualizar(Integer idOrden) {
+        String sql = """
+                SELECT id_orden, numero_orden, id_usuario, id_proveedor,
+                       fecha_hora, estado, total_estimado, observaciones
+                FROM orden_compra WHERE id_orden = ? FOR UPDATE
+                """;
+        List<OrdenCompra> ordenes = jdbcTemplate.query(sql,
+                (fila, numeroFila) -> new OrdenCompra(fila.getInt("id_orden"),
+                        fila.getString("numero_orden"), fila.getInt("id_usuario"),
+                        fila.getInt("id_proveedor"), fila.getObject("fecha_hora", LocalDateTime.class),
+                        fila.getString("estado"), fila.getBigDecimal("total_estimado"),
+                        fila.getString("observaciones")),
+                idOrden);
+        return ordenes.stream().findFirst();
+    }
 
-                return ordenes.stream().findFirst();
-        }
+    public int actualizarEstado(Integer idOrden, String estado) {
+        String sql = """
+                UPDATE orden_compra SET estado = ?
+                WHERE id_orden = ? AND estado IN ('PENDIENTE', 'PARCIALMENTE_RECIBIDA')
+                """;
+        return jdbcTemplate.update(sql, estado, idOrden);
+    }
 
-        public Optional<OrdenCompra> buscarPorIdParaActualizar(Integer idOrden) {
-                String sql = """
-                                SELECT id_orden, numero_orden, id_usuario, id_proveedor,
-                                       fecha_hora, estado, total_estimado, observaciones
-                                FROM orden_compra WHERE id_orden = ? FOR UPDATE
-                                """;
-                List<OrdenCompra> ordenes = jdbcTemplate.query(sql,
-                        (fila, numeroFila) -> new OrdenCompra(fila.getInt("id_orden"),
-                                fila.getString("numero_orden"), fila.getInt("id_usuario"),
-                                fila.getInt("id_proveedor"), fila.getObject("fecha_hora", LocalDateTime.class),
-                                fila.getString("estado"), fila.getBigDecimal("total_estimado"),
-                                fila.getString("observaciones")), idOrden);
-                return ordenes.stream().findFirst();
-        }
+    public boolean tieneRecepciones(Integer idOrden) {
+        String sql = """
+                SELECT EXISTS (
+                    SELECT 1 FROM movimiento_inventario
+                    WHERE id_orden = ? AND tipo = 'ENTRADA'
+                )
+                """;
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(sql, Boolean.class, idOrden));
+    }
 
-        public int actualizarEstado(Integer idOrden, String estado) {
-                String sql = """
-                                UPDATE orden_compra SET estado = ?
-                                WHERE id_orden = ? AND estado IN ('PENDIENTE', 'PARCIALMENTE_RECIBIDA')
-                                """;
-                return jdbcTemplate.update(sql, estado, idOrden);
-        }
+    public Integer guardar(
+            String numeroOrden,
+            Integer idUsuario,
+            Integer idProveedor,
+            BigDecimal totalEstimado,
+            String observaciones) {
 
-        public boolean tieneRecepciones(Integer idOrden) {
-                String sql = """
-                                SELECT EXISTS (
-                                    SELECT 1 FROM movimiento_inventario
-                                    WHERE id_orden = ? AND tipo = 'ENTRADA'
-                                )
-                                """;
-                return Boolean.TRUE.equals(jdbcTemplate.queryForObject(sql, Boolean.class, idOrden));
-        }
+        String sql = """
+                INSERT INTO orden_compra (
+                    numero_orden,
+                    id_usuario,
+                    id_proveedor,
+                    fecha_hora,
+                    estado,
+                    total_estimado,
+                    observaciones
+                )
+                VALUES (?, ?, ?, ?, 'PENDIENTE', ?, ?)
+                RETURNING id_orden
+                """;
 
-        public Integer guardar(
-                        String numeroOrden,
-                        Integer idUsuario,
-                        Integer idProveedor,
-                        BigDecimal totalEstimado,
-                        String observaciones) {
-
-                String sql = """
-                                INSERT INTO orden_compra (
-                                    numero_orden,
-                                    id_usuario,
-                                    id_proveedor,
-                                    fecha_hora,
-                                    estado,
-                                    total_estimado,
-                                    observaciones
-                                )
-                                VALUES (?, ?, ?, ?, 'PENDIENTE', ?, ?)
-                                RETURNING id_orden
-                                """;
-
-                return jdbcTemplate.queryForObject(
-                                sql,
-                                Integer.class,
-                                numeroOrden,
-                                idUsuario,
-                                idProveedor,
-                                LocalDateTime.now(clock),
-                                totalEstimado,
-                                observaciones);
-        }
+        return jdbcTemplate.queryForObject(
+                sql,
+                Integer.class,
+                numeroOrden,
+                idUsuario,
+                idProveedor,
+                LocalDateTime.now(clock),
+                totalEstimado,
+                observaciones);
+    }
 }

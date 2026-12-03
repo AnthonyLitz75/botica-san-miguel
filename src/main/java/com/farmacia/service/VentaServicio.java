@@ -194,7 +194,8 @@ public class VentaServicio {
             descuentoTotal = descuentoTotal.add(descuentoLinea);
         }
 
-        // 2. Reclamar la clave antes del stock. El índice único serializa los reintentos concurrentes.
+        // 2. Reclamar la clave antes del stock. El índice único serializa los
+        // reintentos concurrentes.
         String numero = ventaRepositorio.siguienteNumeroComprobante();
         BigDecimal total = subtotal.subtract(descuentoTotal);
         var idVentaInsertado = ventaRepositorio.insertarIdempotente(vendedor.idUsuario(), idCliente, subtotal,
@@ -207,7 +208,8 @@ public class VentaServicio {
         }
         Integer idVenta = idVentaInsertado.get();
 
-        // 3. Descontar en orden ascendente de id_lote; el lote debe seguir vigente y con stock.
+        // 3. Descontar en orden ascendente de id_lote; el lote debe seguir vigente y
+        // con stock.
         LocalDate hoy = LocalDate.now(clock);
         tramos.sort(Comparator.comparing(Tramo::idLote));
         for (var tramo : tramos) {
@@ -295,7 +297,8 @@ public class VentaServicio {
     }
 
     /**
-     * Consulta las ventas propias del vendedor autenticado (spec 005, US-4, RF-005).
+     * Consulta las ventas propias del vendedor autenticado (spec 005, US-4,
+     * RF-005).
      * Rango máximo de 30 días, por defecto hoy según Clock.
      */
     public MisVentas listarMisVentas(String nombreUsuario, LocalDate desde, LocalDate hasta) {
@@ -322,7 +325,8 @@ public class VentaServicio {
             throw new IllegalArgumentException("La fecha final no puede ser anterior a la inicial");
         }
 
-        if (desdeEfectivo.isBefore(hoy.minusDays(30)) || java.time.temporal.ChronoUnit.DAYS.between(desdeEfectivo, hastaEfectivo) > 30) {
+        if (desdeEfectivo.isBefore(hoy.minusDays(30))
+                || java.time.temporal.ChronoUnit.DAYS.between(desdeEfectivo, hastaEfectivo) > 30) {
             throw new IllegalArgumentException("El rango de fechas no puede superar los 30 días hacia atrás");
         }
 

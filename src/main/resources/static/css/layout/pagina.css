@@ -1,0 +1,44 @@
+/* ==========================================================================
+   BOTICA SAN MIGUEL — LAYOUT: CABECERAS DE PÁGINA Y CONTENEDOR PRINCIPAL
+   Clases transversales .page, .eyebrow, .head y .sub
+   ========================================================================== */
+
+.page {
+  padding: 28px 32px 48px;
+  max-width: 1500px;
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding: 16px 12px 32px;
+  }
+}
+
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pine-700, #166a55);
+  font-weight: 700;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 22px;
+  gap: 16px;
+}
+
+.head h1 {
+  font-size: 30px;
+  letter-spacing: -0.02em;
+  margin: 4px 0 4px;
+  font-weight: 700;
+  color: var(--ink, #10201b);
+}
+
+.sub {
+  color: var(--ink-3, #5b6d66);
+  font-size: 14px;
+}

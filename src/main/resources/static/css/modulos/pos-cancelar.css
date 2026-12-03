@@ -1,0 +1,78 @@
+/* ==========================================================================
+   BOTICA SAN MIGUEL — MÓDULO: MODAL DE CANCELACIÓN DE VENTA ACTIVA (H-06)
+   Alineado al sistema visual .ov / .md y tokens de variables.css
+   ========================================================================== */
+
+.modal-cancelar-card {
+  max-width: 440px;
+}
+
+.modal-cancelar-titulo {
+  color: #881337;
+}
+
+.modal-cancelar-subtitulo {
+  font-size: 13px;
+  color: var(--ink-3, #5b6d66);
+  margin: 2px 0 0 0;
+}
+
+.modal-cancelar-icono-wrap {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--rose-bg, #ffe4e6);
+  color: var(--rose, #be123c);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.modal-cancelar-cuerpo {
+  margin: 16px 0 20px 0;
+  background: var(--rose-bg, #ffe4e6);
+  border: 1px solid #fecdd3;
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.modal-cancelar-texto {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #881337;
+  margin: 0;
+  font-weight: 500;
+}
+
+.modal-cancelar-actions {
+  margin-top: 10px;
+}
+
+.modal-btn-peligro {
+  background: var(--rose, #be123c);
+  border: none;
+  border-radius: 10px;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 10px 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.modal-btn-peligro:hover:not(:disabled) {
+  background: #9f1239;
+}
+
+.modal-btn-peligro:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+body.modal-abierto {
+  overflow: hidden;
+}

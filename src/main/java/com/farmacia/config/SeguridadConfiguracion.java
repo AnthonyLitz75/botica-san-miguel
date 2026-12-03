@@ -203,7 +203,9 @@ public class SeguridadConfiguracion {
                                                 .requestMatchers(
                                                                 HttpMethod.GET,
                                                                 "/ventas/nueva",
-                                                                "/ventas/preparacion")
+                                                                "/ventas/preparacion",
+                                                                "/ventas/preparacion/medicamentos",
+                                                                "/ventas/preparacion/clientes")
                                                 .hasAnyRole("ADMINISTRADOR", "VENDEDOR")
                                                 .requestMatchers(HttpMethod.POST, "/ventas/preparacion", "/ventas/preparacion/deshacer")
                                                 .hasAnyRole("ADMINISTRADOR", "VENDEDOR")

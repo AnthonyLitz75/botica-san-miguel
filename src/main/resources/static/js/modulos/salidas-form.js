@@ -31,14 +31,17 @@ document.addEventListener("DOMContentLoaded", () => {
           ayudaStock.textContent = `Stock disponible en lote: ${stockActual} ${unidad}`;
           inputCantSalida.max = stockActual;
         } else {
-          ayudaStock.textContent = "Selecciona un lote para verificar existencias.";
+          ayudaStock.textContent =
+            "Selecciona un lote para verificar existencias.";
           inputCantSalida.removeAttribute("max");
         }
       }
 
       const retiro = Number.parseInt(inputCantSalida.value, 10) || 0;
       const restante = stockActual - retiro;
-      saldoRestante.textContent = selectLote.value ? `${restante} ${unidad}` : "0";
+      saldoRestante.textContent = selectLote.value
+        ? `${restante} ${unidad}`
+        : "0";
 
       if (selectLote.value && (restante < 0 || retiro <= 0)) {
         cajaSaldo.style.background = "#fff8f9";
@@ -63,7 +66,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Vista 2: Salida por lote específico (/lotes/{id}/salida)
   if (inputCantSalida && stockElemento && saldoRestante && cajaSaldo) {
-    const stockInicial = Number.parseInt(stockElemento.getAttribute("data-stock"), 10) || 0;
+    const stockInicial =
+      Number.parseInt(stockElemento.getAttribute("data-stock"), 10) || 0;
 
     const actualizarProyeccionSaldo = () => {
       const retiro = Number.parseInt(inputCantSalida.value, 10) || 0;

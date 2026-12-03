@@ -34,9 +34,12 @@ public class VentaWebControlador {
 
     @GetMapping("/nueva")
     public String nueva(Model model) {
-        List<Medicamento> medicamentos = medicamentoServicio.listarActivos();
-        model.addAttribute("medicamentos", medicamentos);
-        model.addAttribute("clientes", clienteServicio.listar(null));
+        List<Medicamento> todosActivos = medicamentoServicio.listarActivos();
+        List<Medicamento> muestraInicial = todosActivos.size() > 25
+                ? todosActivos.subList(0, 25)
+                : todosActivos;
+        model.addAttribute("medicamentos", muestraInicial);
+        model.addAttribute("clientes", clienteServicio.listar("", 25));
         return "ventas/preparacion";
     }
 
