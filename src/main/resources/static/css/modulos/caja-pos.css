@@ -67,7 +67,7 @@
 
 .tabla-caja {
   width: 100%;
-  min-width: 520px;
+  min-width: 526px;
   border-collapse: collapse;
   table-layout: fixed;
 }
@@ -127,7 +127,7 @@
 }
 
 .tabla-caja .col-acc {
-  width: 44px;
+  width: 50px;
   text-align: right;
   vertical-align: middle !important;
   padding-left: 4px !important;
@@ -255,4 +255,13 @@
 .btn-editar-descuento:focus-visible {
   outline: 2px solid var(--pine-700, #166a55);
   outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .stepper button,
+  .stepper span {
+    width: 42px;
+    height: 42px;
+    min-height: 42px;
+  }
 }

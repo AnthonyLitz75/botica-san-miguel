@@ -30,7 +30,7 @@
                 <p class="text-ink-2 font-bold">No hay lotes con existencias disponibles actualmente para registrar salidas.</p>
             </div>
 
-            <div class="note mb-4" th:unless="${#lists.isEmpty(lotes)}" style="background:#eef7f4;border-color:#bfe0d5;color:#134e40">
+            <div class="note note--pine mb-4" th:unless="${#lists.isEmpty(lotes)}">
                 <svg class="ico flex-none text-pine-700" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
                 <div class="text-xs">
                     <strong>Prioridad de salida por vencimiento (FEFO):</strong>
@@ -43,7 +43,7 @@
                     method="post" class="card pad proveedor-formulario space-y-6">
                     <input type="hidden" th:field="*{claveOperacion}">
 
-                    <div class="note aviso-operacion aviso-error" th:if="${#fields.hasGlobalErrors()}" role="alert" style="background:#fff8f9;border-color:#fecdd3;color:#be123c">
+                    <div class="note note--error aviso-operacion aviso-error" th:if="${#fields.hasGlobalErrors()}" role="alert">
                         <svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>
                         <div>
                             <p th:each="error : ${#fields.globalErrors()}" th:text="${error}">Error</p>
@@ -57,6 +57,12 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div class="md:col-span-2">
                                 <label for="idLote">Lote y medicamento <span class="text-rose-600">*</span></label>
+                                <div class="filtro-select-rapido mb-1.5">
+                                    <input type="search" id="filtro-lote" data-filtra-select="#idLote"
+                                        class="w-full px-2.5 py-1.5 rounded-lg border border-line bg-white text-xs text-ink"
+                                        placeholder="Filtrar por medicamento, código o número de lote..."
+                                        aria-label="Filtrar lista de lotes">
+                                </div>
                                 <div class="inp" th:classappend="${#fields.hasErrors('idLote') ? 'err border-rose-400 bg-rose-50/30' : ''}">
                                     <select id="idLote" th:field="*{idLote}" required
                                         class="w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold cursor-pointer"
@@ -109,7 +115,7 @@
                                     th:if="${#fields.hasErrors('motivo')}" th:errors="*{motivo}"></p>
                             </div>
 
-                            <div class="md:col-span-2 note" style="background:#fffbeb;border-color:#fde68a;color:#92400e">
+                            <div class="md:col-span-2 note note--amber">
                                 <svg class="ico flex-none text-amber-600" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg>
                                 <span class="text-xs font-medium">Esto descuenta el stock y queda registrado en Auditoría con tu usuario.</span>
                             </div>

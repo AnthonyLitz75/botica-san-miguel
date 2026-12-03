@@ -16,7 +16,8 @@
     max-width: 100vw;
     box-sizing: border-box;
   }
-  .inventario-contenido {
+  .inventario-contenido,
+  .page {
     padding: 20px 16px;
   }
 }

@@ -142,3 +142,25 @@
   margin-bottom: 18px;
 }
 
+.note.mb-0 {
+  margin-bottom: 0;
+}
+
+.note.note--pine {
+  background-color: var(--pine-50, #e9f4f0);
+  border-color: var(--pine-100, #d3ebe3);
+  color: var(--pine-800, #143a31);
+}
+
+.note.note--amber {
+  background-color: var(--amber-bg, #fef3c7);
+  border-color: #fde68a;
+  color: #92400e;
+}
+
+.note.note--error {
+  background-color: var(--rose-bg, #ffe4e6);
+  border-color: #fecdd3;
+  color: var(--rose, #be123c);
+}
+

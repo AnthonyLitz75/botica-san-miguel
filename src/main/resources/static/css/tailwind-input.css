@@ -29,6 +29,7 @@
 @import './modulos/pos-cancelar.css';
 @import './modulos/proveedores.css';
 @import './modulos/compras.css';
+@import './modulos/compras-recepcion.css';
 @import './modulos/inventario-alertas.css';
 @import './modulos/categorias-reportes.css';
 @import './modulos/ticket-print.css';

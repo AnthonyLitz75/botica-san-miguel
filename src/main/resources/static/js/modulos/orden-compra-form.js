@@ -10,6 +10,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const resumenProveedor = document.getElementById("resumen-proveedor");
   const resumenMedicamento = document.getElementById("resumen-medicamento");
   const resumenCalculo = document.getElementById("resumen-calculo");
+  const resumenLineasContenedor = document.getElementById(
+    "resumen-lineas-contenedor",
+  );
+  const resumenListaLineas = document.getElementById("resumen-lista-lineas");
   const observaciones = document.getElementById("observaciones");
   const contadorObservaciones = document.getElementById(
     "observaciones-contador",
@@ -116,19 +120,19 @@ document.addEventListener("DOMContentLoaded", () => {
     let totalAcumulado = 0;
     let totalUnidades = 0;
     const nombresSeleccionados = [];
+    const lineasResumen = [];
     let detalleUnico = "—";
 
-    filas.forEach((fila) => {
+    filas.forEach((fila, idx) => {
       const selMed = fila.querySelector(".campo-orden-medicamento");
       const inpCant = fila.querySelector(".campo-orden-cantidad");
       const inpCosto = fila.querySelector(".campo-orden-costo");
       const cant = Number.parseFloat(inpCant?.value) || 0;
       const costo = Number.parseFloat(inpCosto?.value) || 0;
+      const opt = selMed?.value ? selMed.options[selMed.selectedIndex] : null;
+      const nombreLinea = opt ? opt.text : `Línea #${idx + 1}`;
 
-      if (selMed && selMed.value) {
-        const opt = selMed.options[selMed.selectedIndex];
-        if (opt) nombresSeleccionados.push(opt.text);
-      }
+      if (opt) nombresSeleccionados.push(opt.text);
       if (cant > 0 && costo >= 0) {
         totalAcumulado += cant * costo;
         totalUnidades += cant;
@@ -136,6 +140,10 @@ document.addEventListener("DOMContentLoaded", () => {
           detalleUnico = `${cant} × S/ ${costo.toFixed(2)}`;
         }
       }
+      lineasResumen.push({
+        nombre: nombreLinea,
+        monto: cant > 0 && costo >= 0 ? `${cant} × S/ ${costo.toFixed(2)}` : "—",
+      });
     });
 
     if (importePrevio)
@@ -153,7 +161,7 @@ document.addEventListener("DOMContentLoaded", () => {
       } else if (nombresSeleccionados.length === 1) {
         resumenMedicamento.textContent = nombresSeleccionados[0];
       } else {
-        resumenMedicamento.textContent = `${nombresSeleccionados.length} medicamentos (${nombresSeleccionados[0]} + ${nombresSeleccionados.length - 1} más)`;
+        resumenMedicamento.textContent = `${nombresSeleccionados.length} medicamentos seleccionados`;
       }
     }
 
@@ -162,6 +170,26 @@ document.addEventListener("DOMContentLoaded", () => {
         filas.length <= 1
           ? detalleUnico
           : `${filas.length} líneas · ${totalUnidades} unidades totales`;
+    }
+
+    if (resumenLineasContenedor && resumenListaLineas) {
+      const mostrarLista = filas.length > 1;
+      resumenLineasContenedor.classList.toggle("hidden", !mostrarLista);
+      resumenListaLineas.replaceChildren();
+      if (mostrarLista) {
+        lineasResumen.forEach((item) => {
+          const li = document.createElement("li");
+          li.className = "resumen-linea-item";
+          const spanNombre = document.createElement("span");
+          spanNombre.className = "resumen-linea-nombre";
+          spanNombre.textContent = item.nombre;
+          const spanMonto = document.createElement("span");
+          spanMonto.className = "resumen-linea-monto";
+          spanMonto.textContent = item.monto;
+          li.append(spanNombre, spanMonto);
+          resumenListaLineas.appendChild(li);
+        });
+      }
     }
   }
 

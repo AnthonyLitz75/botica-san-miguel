@@ -12,7 +12,7 @@
 .inventario-contenido {
   max-width: 1560px;
   margin: 0 auto;
-  padding: 32px;
+  padding: 24px 32px 44px;
 }
 
 /* Cabecera Superior (Sticky Topbar) */

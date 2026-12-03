@@ -30,7 +30,7 @@
                     th:object="${formulario}" method="post"
                     class="card pad proveedor-formulario cliente-formulario space-y-6">
 
-                    <div class="note aviso-operacion aviso-error" th:if="${#fields.hasGlobalErrors()}" role="alert" style="background:#fff8f9;border-color:#fecdd3;color:#be123c">
+                    <div class="note note--error aviso-operacion aviso-error" th:if="${#fields.hasGlobalErrors()}" role="alert">
                         <svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>
                         <div>
                             <p th:each="error : ${#fields.globalErrors()}" th:text="${error}">Error</p>

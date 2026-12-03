@@ -24,13 +24,13 @@
     </div>
 
     <!-- (b) Subnavegación de reportes: pestañas unificadas -->
-    <div th:fragment="pestanas(activa)" class="flex items-center gap-2 mb-6 flex-wrap">
-        <a th:href="@{/reportes/ventas}" class="btn text-xs py-2 px-3.5" th:classappend="${activa == 'ventas' ? 'p' : 's'}">Ventas por período</a>
-        <a th:href="@{/reportes/mas-vendidos}" class="btn text-xs py-2 px-3.5" th:classappend="${activa == 'mas-vendidos' ? 'p' : 's'}">Más vendidos</a>
-        <a th:href="@{/reportes/mermas}" class="btn text-xs py-2 px-3.5" th:classappend="${activa == 'mermas' ? 'p' : 's'}">Mermas y bajas</a>
-        <a th:href="@{/reportes/inventario}" class="btn text-xs py-2 px-3.5" th:classappend="${activa == 'inventario' ? 'p' : 's'}">Inventario</a>
-        <a th:href="@{/reportes/compras}" class="btn text-xs py-2 px-3.5" th:classappend="${activa == 'compras' ? 'p' : 's'}">Estado de compras</a>
-        <a th:href="@{/reportes/panel}" class="btn text-xs py-2 px-3.5" th:classappend="${activa == 'panel' ? 'p' : 's'}">Panel resumen</a>
+    <div th:fragment="pestanas(activa)" class="reportes-tabs mb-6">
+        <a th:href="@{/reportes/ventas}" class="btn text-xs py-2 px-3.5" th:classappend="${activa == 'ventas' ? 'p' : 's'}" th:attr="aria-current=${activa == 'ventas' ? 'page' : null}">Ventas por período</a>
+        <a th:href="@{/reportes/mas-vendidos}" class="btn text-xs py-2 px-3.5" th:classappend="${activa == 'mas-vendidos' ? 'p' : 's'}" th:attr="aria-current=${activa == 'mas-vendidos' ? 'page' : null}">Más vendidos</a>
+        <a th:href="@{/reportes/mermas}" class="btn text-xs py-2 px-3.5" th:classappend="${activa == 'mermas' ? 'p' : 's'}" th:attr="aria-current=${activa == 'mermas' ? 'page' : null}">Mermas y bajas</a>
+        <a th:href="@{/reportes/inventario}" class="btn text-xs py-2 px-3.5" th:classappend="${activa == 'inventario' ? 'p' : 's'}" th:attr="aria-current=${activa == 'inventario' ? 'page' : null}">Inventario</a>
+        <a th:href="@{/reportes/compras}" class="btn text-xs py-2 px-3.5" th:classappend="${activa == 'compras' ? 'p' : 's'}" th:attr="aria-current=${activa == 'compras' ? 'page' : null}">Estado de compras</a>
+        <a th:href="@{/reportes/panel}" class="btn text-xs py-2 px-3.5" th:classappend="${activa == 'panel' ? 'p' : 's'}" th:attr="aria-current=${activa == 'panel' ? 'page' : null}">Panel resumen</a>
     </div>
 
     <!-- (c) Tarjeta KPI unificada -->

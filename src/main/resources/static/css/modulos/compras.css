@@ -265,3 +265,36 @@
     flex-direction: column;
   }
 }
+
+/* Barra segmentada de estados para Órdenes de Compra */
+.compras-chips {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 4px;
+  background: #ffffff;
+  border: 1px solid var(--line, #dfe6e3);
+  border-radius: 14px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.compras-chips .btn {
+  white-space: nowrap;
+  flex: none;
+  padding: 7px 14px;
+  font-size: 13.5px;
+  border-radius: 10px;
+}
+
+.compras-chips .btn.s {
+  border-color: transparent;
+  background: transparent;
+}
+
+.compras-chips .btn.s:hover {
+  background: var(--bg, #f3f5f4);
+}

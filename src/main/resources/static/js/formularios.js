@@ -136,4 +136,28 @@ document.addEventListener("DOMContentLoaded", () => {
   if (primerError) {
     setTimeout(() => primerError.focus(), 50);
   }
+
+  // -------------------------------------------------------------
+  // 4. Filtro rápido reutilizable sobre selectores largos
+  // -------------------------------------------------------------
+  document.addEventListener("input", (e) => {
+    const inputFiltro = e.target.closest("[data-filtra-select]");
+    if (!inputFiltro) return;
+    const selector = inputFiltro.dataset.filtraSelect;
+    const contenedor = inputFiltro.closest("[data-filtra-ambito]") || document;
+    const select = contenedor.querySelector(selector);
+    if (!select) return;
+    const termino = inputFiltro.value.trim().toLowerCase();
+    Array.from(select.options).forEach((opt) => {
+      if (!opt.value || opt.selected) {
+        opt.hidden = false;
+        opt.disabled = false;
+        return;
+      }
+      const coincide =
+        !termino || opt.textContent.toLowerCase().includes(termino);
+      opt.hidden = !coincide;
+      opt.disabled = !coincide;
+    });
+  });
 });

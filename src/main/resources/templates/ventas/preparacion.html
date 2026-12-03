@@ -291,6 +291,7 @@
                         <div class="modal-desc-producto-banner">
                             <span class="modal-desc-producto-label">Producto:</span>
                             <span id="modal-descuento-producto-nombre" class="modal-desc-producto-nombre">este medicamento</span>
+                            <span id="modal-descuento-subtotal-linea" class="modal-desc-producto-subtotal"></span>
                         </div>
                     </div>
                 </div>
@@ -328,6 +329,11 @@
                     <input type="text" id="input-valor-descuento" class="modal-desc-input" placeholder="0.00" value="0.00" autocomplete="off" inputmode="decimal">
                     <span id="indicador-unidad-descuento" class="modal-desc-badge">S/</span>
                 </div>
+                <div id="modal-desc-presets" class="modal-desc-presets hidden" aria-label="Porcentajes rápidos">
+                    <button type="button" class="modal-desc-preset-btn" data-pct="5">5%</button>
+                    <button type="button" class="modal-desc-preset-btn" data-pct="10">10%</button>
+                    <button type="button" class="modal-desc-preset-btn" data-pct="15">15%</button>
+                </div>
                 <div id="mensaje-error-descuento" class="modal-desc-error-msg" role="alert"></div>
             </div>
 
@@ -346,6 +352,7 @@
 
             <!-- Botones de Acción -->
             <div class="modal-desc-actions">
+                <button type="button" id="btn-quitar-descuento" class="modal-desc-btn-quitar hidden">Quitar</button>
                 <button type="button" id="btn-cancelar-descuento" class="modal-desc-btn-cancelar">Cancelar</button>
                 <button type="button" id="btn-aplicar-descuento" class="modal-desc-btn-aplicar">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

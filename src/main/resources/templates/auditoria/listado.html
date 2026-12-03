@@ -40,29 +40,29 @@
             <!-- Filtros de Auditoría -->
             <div class="card pad mb-6">
                 <form th:action="@{/auditoria}" method="get" th:object="${filtro}" aria-label="Filtros de auditoría">
-                    <div class="grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
-                        <div>
+                    <div class="flex flex-wrap items-end gap-3">
+                        <div class="min-w-[145px] flex-1">
                             <label for="desde">Desde</label>
                             <div class="inp">
                                 <input type="date" id="desde" name="desde"
                                     th:value="${consulta != null ? consulta.desde() : filtro.desde()}" class="w-full bg-transparent border-0 focus:outline-none text-ink font-semibold text-xs">
                             </div>
                         </div>
-                        <div>
+                        <div class="min-w-[145px] flex-1">
                             <label for="hasta">Hasta</label>
                             <div class="inp">
                                 <input type="date" id="hasta" name="hasta"
                                     th:value="${consulta != null ? consulta.hasta() : filtro.hasta()}" class="w-full bg-transparent border-0 focus:outline-none text-ink font-semibold text-xs">
                             </div>
                         </div>
-                        <div>
+                        <div class="min-w-[170px] flex-1">
                             <label for="usuario">Usuario</label>
                             <div class="inp">
                                 <input type="text" id="usuario" th:field="*{usuario}" maxlength="50"
                                     placeholder="Nombre de usuario" class="w-full bg-transparent border-0 focus:outline-none text-ink text-xs">
                             </div>
                         </div>
-                        <div>
+                        <div class="min-w-[170px] flex-1">
                             <label for="accion">Acción</label>
                             <div class="inp">
                                 <select id="accion" th:field="*{accion}" class="w-full bg-transparent border-0 focus:outline-none text-ink text-xs">
@@ -71,27 +71,7 @@
                                 </select>
                             </div>
                         </div>
-                        <div>
-                            <label for="entidad">Entidad</label>
-                            <div class="inp">
-                                <select id="entidad" th:field="*{entidad}" class="w-full bg-transparent border-0 focus:outline-none text-ink text-xs">
-                                    <option value="">Todas</option>
-                                    <option th:each="e : ${entidades}" th:value="${e}" th:text="${T(com.farmacia.model.EventoAuditoria).etiquetaEntidad(e)}"></option>
-                                </select>
-                            </div>
-                        </div>
-                        <div>
-                            <label for="resultado">Resultado</label>
-                            <div class="inp">
-                                <select id="resultado" th:field="*{resultado}" class="w-full bg-transparent border-0 focus:outline-none text-ink text-xs">
-                                    <option value="">Todos</option>
-                                    <option th:each="r : ${resultados}" th:value="${r}" th:text="${T(com.farmacia.model.EventoAuditoria).etiquetaResultado(r)}"></option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="flex flex-wrap items-center justify-between gap-3 mt-4 pt-3 border-t border-line">
-                        <div class="flex items-center gap-3">
+                        <div class="flex items-center gap-2 flex-none">
                             <button class="btn p" type="submit">
                                 <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                                     <path d="M22 3H2l8 9.46V19l4 2v-8.54z"/>
@@ -105,6 +85,41 @@
                                 <span>Limpiar</span>
                             </a>
                         </div>
+                    </div>
+
+                    <details class="filtros-avanzados"
+                        th:with="cntAvanzados=${filtro == null ? 0 : ((filtro.entidad() != null and !#strings.isEmpty(filtro.entidad()) ? 1 : 0) + (filtro.resultado() != null and !#strings.isEmpty(filtro.resultado()) ? 1 : 0))}"
+                        th:open="${cntAvanzados > 0}">
+                        <summary>
+                            <svg class="ico filtros-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path d="m6 9 6 6 6-6"/>
+                            </svg>
+                            <span>Más filtros</span>
+                            <span class="filtros-badge" th:if="${cntAvanzados > 0}" th:text="${cntAvanzados}">0</span>
+                        </summary>
+                        <div class="filtros-avanzados-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            <div>
+                                <label for="entidad">Entidad</label>
+                                <div class="inp">
+                                    <select id="entidad" th:field="*{entidad}" class="w-full bg-transparent border-0 focus:outline-none text-ink text-xs">
+                                        <option value="">Todas</option>
+                                        <option th:each="e : ${entidades}" th:value="${e}" th:text="${T(com.farmacia.model.EventoAuditoria).etiquetaEntidad(e)}"></option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label for="resultado">Resultado</label>
+                                <div class="inp">
+                                    <select id="resultado" th:field="*{resultado}" class="w-full bg-transparent border-0 focus:outline-none text-ink text-xs">
+                                        <option value="">Todos</option>
+                                        <option th:each="r : ${resultados}" th:value="${r}" th:text="${T(com.farmacia.model.EventoAuditoria).etiquetaResultado(r)}"></option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </details>
+
+                    <div class="mt-3">
                         <span class="text-xs text-ink-3" th:text="${'El CSV incluye hasta ' + #numbers.formatInteger(maxFilasCsv, 1, 'COMMA') + ' filas; acota las fechas si necesitas más.'}">
                             El CSV incluye hasta 10,000 filas; acota las fechas si necesitas más.
                         </span>

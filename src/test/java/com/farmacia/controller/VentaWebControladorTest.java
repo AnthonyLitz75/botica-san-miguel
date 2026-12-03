@@ -269,6 +269,9 @@ class VentaWebControladorTest {
                 .andExpect(content().string(containsString("id=\"bloque-efectivo-vuelto\"")))
                 .andExpect(content().string(containsString("id=\"efectivo-recibido\"")))
                 .andExpect(content().string(containsString("id=\"vuelto-calculado\"")))
+                .andExpect(content().string(containsString("id=\"modal-descuento-subtotal-linea\"")))
+                .andExpect(content().string(containsString("id=\"modal-desc-presets\"")))
+                .andExpect(content().string(containsString("id=\"btn-quitar-descuento\"")))
                 .andExpect(content().string(not(containsString("id=\"zona-alertas\" role=\"alert\" class=\"aviso-operacion aviso-error hidden\" style=\"margin-top:14px;\" aria-live=\"polite\""))));
     }
 }

@@ -1,0 +1,68 @@
+/* ==========================================================================
+   BOTICA SAN MIGUEL — SUBMÓDULO: RECEPCIÓN Y FILTROS DE COMPRA
+   Compactación de tabla de recepción, atenuación de filas inactivas y resumen
+   ========================================================================== */
+
+.recepcion-tabla {
+  min-width: 760px;
+}
+
+.recepcion-saldo-celda {
+  white-space: nowrap;
+}
+
+.recepcion-tabla tbody tr:not(.linea-seleccionada):not(.linea-completa) .recepcion-campos,
+.recepcion-tabla tbody tr:not(.linea-seleccionada):not(.linea-completa) .recepcion-cantidad-celda {
+  opacity: 0.45;
+  transition: opacity 0.16s ease;
+}
+
+.recepcion-tabla tbody tr.linea-seleccionada .recepcion-campos,
+.recepcion-tabla tbody tr.linea-seleccionada .recepcion-cantidad-celda {
+  opacity: 1;
+}
+
+.resumen-lista-lineas {
+  max-height: 168px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.resumen-linea-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px dashed var(--line, #dfe6e3);
+}
+
+.resumen-linea-item:last-child {
+  border-bottom: 0;
+}
+
+.resumen-linea-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink, #10201b);
+  font-weight: 600;
+}
+
+.resumen-linea-monto {
+  flex: none;
+  color: var(--ink-2, #33463f);
+  font-variant-numeric: tabular-nums;
+}
+
+.filtro-select-rapido input {
+  min-height: 34px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.filtro-select-rapido input:focus {
+  outline: none;
+  border-color: var(--pine-700, #166a55);
+  box-shadow: 0 0 0 3px rgba(22, 106, 85, 0.12);
+}

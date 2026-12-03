@@ -31,8 +31,9 @@
   border: 1px solid var(--line, #dfe6e3);
 }
 
-.modal-desc-header { display: flex; align-items: flex-start; justify-content: space-between; }
-.modal-desc-header-left { display: flex; align-items: center; gap: 12px; }
+.modal-desc-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.modal-desc-header-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+.modal-desc-header-left > div:last-child { min-width: 0; }
 .modal-desc-icono-wrap {
   width: 44px;
   height: 44px;
@@ -50,13 +51,14 @@
   margin-top: 6px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 5px;
   background: var(--pine-50, #e9f4f0);
   border: 1px solid var(--pine-100, #d3ebe3);
   border-radius: 8px;
   padding: 3px 10px;
   font-size: 12px;
-  max-width: 260px;
+  max-width: 100%;
 }
 
 .modal-desc-producto-label { color: var(--pine-700, #166a55); font-weight: 600; }
@@ -66,7 +68,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  max-width: 210px;
 }
+.modal-desc-producto-subtotal { color: var(--ink-3, #5b6d66); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .modal-desc-cerrar {
   width: 34px;
@@ -257,6 +261,35 @@
   font-family: inherit;
   transition: background-color 0.15s ease, opacity 0.15s ease;
 }
+
+.modal-desc-presets { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.modal-desc-preset-btn {
+  min-height: 28px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--pine-100, #d3ebe3);
+  background: var(--pine-50, #e9f4f0);
+  color: var(--pine-700, #166a55);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.modal-desc-preset-btn:hover { background: var(--pine-100, #d3ebe3); color: var(--pine-800, #143a31); }
+
+.modal-desc-btn-quitar {
+  margin-right: auto;
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid #fecdd3;
+  background: var(--rose-bg, #ffe4e6);
+  color: var(--rose, #be123c);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.modal-desc-btn-quitar:hover { background: #fecdd3; }
 
 .modal-desc-btn-aplicar:hover:not(:disabled) { background: var(--pine-600, #1b7f66); }
 .modal-desc-btn-aplicar:disabled { opacity: 0.5; cursor: not-allowed; }

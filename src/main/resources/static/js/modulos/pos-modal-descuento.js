@@ -1,25 +1,18 @@
 /**
- * pos-modal-descuento.js — Componente Modal Flotante de Descuentos para Caja POS
+ * pos-modal-descuento.js — Modal de Descuentos para Caja POS
  * Botica San Miguel (AyE)
- *
- * Permite aplicar descuentos por Monto fijo (S/) o por Porcentaje (%) a una
- * línea seleccionada de la canasta, con vista previa reactiva en tiempo real,
- * validación estricta de límites (no negativo, no superior al subtotal) y
- * control accesible (Escape, Enter, trampeo de foco).
  */
 
 import { formatearMoneda } from "../core/api-cliente.js";
 import { manejarFocusTrap, notificarCambioModal } from "../core/focus-trap.js";
-import { calcularVistaPreviaDescuento } from "./pos-calculo-descuento.js";
+import {
+  calcularVistaPreviaDescuento,
+  convertirValorDescuento,
+} from "./pos-calculo-descuento.js";
 
-// Estado interno del modal
 let contextoActual = null;
-let modoActivo = "monto"; // 'monto' | 'porcentaje'
+let modoActivo = "monto";
 let ultimoDisparadorDescuento = null;
-
-/**
- * Elementos del DOM cacheados para máxima eficiencia
- */
 let dom = null;
 
 function obtenerElementos() {
@@ -33,15 +26,16 @@ function obtenerElementos() {
     labelInput: document.getElementById("label-input-descuento"),
     inputValor: document.getElementById("input-valor-descuento"),
     indicadorUnidad: document.getElementById("indicador-unidad-descuento"),
+    presets: document.getElementById("modal-desc-presets"),
     cajaPrevia: document.getElementById("caja-previa-descuento"),
     textoPreviaDesc: document.getElementById("texto-previa-descuento"),
     textoPreviaTotal: document.getElementById("texto-previa-nuevo-total"),
     mensajeError: document.getElementById("mensaje-error-descuento"),
+    btnQuitar: document.getElementById("btn-quitar-descuento"),
     btnCancelar: document.getElementById("btn-cancelar-descuento"),
     btnAplicar: document.getElementById("btn-aplicar-descuento"),
-    nombreMedicamento: document.getElementById(
-      "modal-descuento-producto-nombre",
-    ),
+    nombreMedicamento: document.getElementById("modal-descuento-producto-nombre"),
+    subtotalLinea: document.getElementById("modal-descuento-subtotal-linea"),
   };
   return dom;
 }
@@ -59,43 +53,28 @@ function aplicarEstadoTabs(els, modo) {
     : "Porcentaje de descuento (%)";
   els.indicadorUnidad.textContent = esMonto ? "S/" : "%";
   els.inputValor.placeholder = esMonto ? "0.00" : "0";
+  if (els.presets) els.presets.classList.toggle("hidden", esMonto);
 }
 
-function cambiarModo(nuevoModo) {
+function cambiarModo(nuevoModo, enfocarTab = false) {
   if (modoActivo === nuevoModo) return;
   const els = obtenerElementos();
   if (!els.backdrop) return;
 
-  const valorActual =
-    Number.parseFloat(String(els.inputValor.value || "").replace(",", ".")) ||
-    0;
   const subtotal = contextoActual ? contextoActual.subtotal : 0;
   modoActivo = nuevoModo;
   aplicarEstadoTabs(els, nuevoModo);
-
-  if (nuevoModo === "monto") {
-    els.inputValor.value = Math.min(
-      subtotal,
-      subtotal * (valorActual / 100),
-    ).toFixed(2);
-  } else {
-    const pct =
-      subtotal > 0
-        ? Math.min(100, Math.max(0, (valorActual / subtotal) * 100))
-        : 0;
-    els.inputValor.value = Number.isInteger(pct) ? String(pct) : pct.toFixed(2);
-  }
-
+  els.inputValor.value = convertirValorDescuento(subtotal, els.inputValor.value, nuevoModo);
   recalcularVistaPrevia();
-  els.inputValor.focus();
-  els.inputValor.select();
+
+  if (enfocarTab) {
+    (nuevoModo === "monto" ? els.tabMonto : els.tabPorcentaje)?.focus();
+  } else {
+    els.inputValor.focus();
+    els.inputValor.select();
+  }
 }
 
-/**
- * Calcula el descuento en soles y el nuevo total con base en la entrada actual.
- * Actualiza la vista previa y valida límites de negocio.
- * @returns {{ esValido: boolean, descuentoFinalSoles: number }}
- */
 function recalcularVistaPrevia() {
   const els = obtenerElementos();
   if (!els.backdrop || !contextoActual) {
@@ -103,11 +82,7 @@ function recalcularVistaPrevia() {
   }
 
   const { esValido, descuentoFinalSoles, nuevoTotal, mensaje } =
-    calcularVistaPreviaDescuento(
-      contextoActual.subtotal,
-      els.inputValor.value,
-      modoActivo,
-    );
+    calcularVistaPreviaDescuento(contextoActual.subtotal, els.inputValor.value, modoActivo);
 
   if (els.textoPreviaDesc) {
     els.textoPreviaDesc.textContent = `Se aplicará un descuento de ${formatearMoneda(descuentoFinalSoles)}`;
@@ -115,100 +90,73 @@ function recalcularVistaPrevia() {
   if (els.textoPreviaTotal) {
     els.textoPreviaTotal.textContent = `Nuevo total: ${formatearMoneda(nuevoTotal)}`;
   }
-
   if (els.mensajeError) {
     els.mensajeError.textContent = esValido ? "" : mensaje;
     els.mensajeError.classList.toggle("hidden", esValido);
     els.mensajeError.style.display = esValido ? "none" : "block";
   }
-
-  if (els.cajaPrevia) {
-    els.cajaPrevia.classList.toggle("caja-previa-error", !esValido);
-  }
-
-  if (els.btnAplicar) {
-    els.btnAplicar.disabled = !esValido;
-  }
+  if (els.cajaPrevia) els.cajaPrevia.classList.toggle("caja-previa-error", !esValido);
+  if (els.btnAplicar) els.btnAplicar.disabled = !esValido;
 
   return { esValido, descuentoFinalSoles };
 }
 
-/**
- * Aplica el descuento confirmado y ejecuta la acción hacia el orquestador.
- */
-function confirmarYAplicar() {
-  const { esValido, descuentoFinalSoles } = recalcularVistaPrevia();
-  if (!esValido || !contextoActual) return;
-
+function ejecutarDescuento(montoFormateado) {
+  if (!contextoActual) return;
   const callback = contextoActual.onAplicar;
   cerrarModalDescuento();
-
-  if (typeof callback === "function") {
-    callback(descuentoFinalSoles.toFixed(2));
-  }
+  if (typeof callback === "function") callback(montoFormateado);
 }
 
-/**
- * Abre el modal de descuentos con la configuración de la línea seleccionada.
- * @param {Object} opciones
- * @param {number|string} opciones.idMedicamento
- * @param {string} opciones.nombre
- * @param {number} opciones.subtotal
- * @param {number} [opciones.precioUnitario=0]
- * @param {number} [opciones.cantidad=1]
- * @param {number} [opciones.descuentoActual=0]
- * @param {(descuentoFinal: string) => void} opciones.onAplicar
- */
+function confirmarYAplicar() {
+  const { esValido, descuentoFinalSoles } = recalcularVistaPrevia();
+  if (esValido) ejecutarDescuento(descuentoFinalSoles.toFixed(2));
+}
+
 export function abrirModalDescuento(opciones) {
   const els = obtenerElementos();
   if (!els.backdrop) return;
 
   ultimoDisparadorDescuento = document.activeElement;
-
   const nombreTexto =
-    opciones &&
-    opciones.nombre &&
-    typeof opciones.nombre === "string" &&
-    opciones.nombre.trim().length > 0
+    typeof opciones?.nombre === "string" && opciones.nombre.trim().length > 0
       ? opciones.nombre.trim()
       : "este medicamento";
 
   contextoActual = {
-    idMedicamento: opciones ? opciones.idMedicamento : null,
+    idMedicamento: opciones?.idMedicamento ?? null,
     nombre: nombreTexto,
-    subtotal: Number(opciones ? opciones.subtotal : 0) || 0,
-    precioUnitario: Number(opciones ? opciones.precioUnitario : 0) || 0,
-    cantidad: Number(opciones ? opciones.cantidad : 1) || 1,
-    descuentoActual: Number(opciones ? opciones.descuentoActual : 0) || 0,
-    onAplicar: opciones ? opciones.onAplicar : null,
+    subtotal: Number(opciones?.subtotal) || 0,
+    precioUnitario: Number(opciones?.precioUnitario) || 0,
+    cantidad: Number(opciones?.cantidad) || 1,
+    descuentoActual: Number(opciones?.descuentoActual) || 0,
+    onAplicar: opciones?.onAplicar ?? null,
   };
 
   modoActivo = "monto";
   aplicarEstadoTabs(els, "monto");
   els.inputValor.value = contextoActual.descuentoActual.toFixed(2);
 
-  if (els.nombreMedicamento) {
-    els.nombreMedicamento.textContent = contextoActual.nombre;
+  if (els.nombreMedicamento) els.nombreMedicamento.textContent = contextoActual.nombre;
+  if (els.subtotalLinea) {
+    els.subtotalLinea.textContent = `· Máx. ${formatearMoneda(contextoActual.subtotal)}`;
+  }
+  if (els.btnQuitar) {
+    els.btnQuitar.classList.toggle("hidden", contextoActual.descuentoActual <= 0);
   }
 
   recalcularVistaPrevia();
-
-  // Mostrar modal accesible
   els.backdrop.classList.remove("hidden");
   els.backdrop.style.display = "flex";
   document.body.classList.add("modal-abierto");
   notificarCambioModal();
 
-  // Foco automático en el input
   setTimeout(() => {
     els.inputValor.focus();
     els.inputValor.select();
   }, 50);
 }
 
-/**
- * Cierra la ventana modal sin aplicar cambios.
- */
 export function cerrarModalDescuento() {
   const els = obtenerElementos();
   if (!els.backdrop) return;
@@ -217,41 +165,47 @@ export function cerrarModalDescuento() {
   els.backdrop.style.display = "none";
   document.body.classList.remove("modal-abierto");
   notificarCambioModal();
-  if (els.nombreMedicamento) {
-    els.nombreMedicamento.textContent = "este medicamento";
-  }
+  if (els.nombreMedicamento) els.nombreMedicamento.textContent = "este medicamento";
+  if (els.subtotalLinea) els.subtotalLinea.textContent = "";
   contextoActual = null;
-  if (
-    ultimoDisparadorDescuento &&
-    typeof ultimoDisparadorDescuento.focus === "function" &&
-    document.contains(ultimoDisparadorDescuento)
-  ) {
+  if (ultimoDisparadorDescuento && typeof ultimoDisparadorDescuento.focus === "function" && document.contains(ultimoDisparadorDescuento)) {
     const target = ultimoDisparadorDescuento;
     requestAnimationFrame(() => target.focus());
   }
   ultimoDisparadorDescuento = null;
 }
 
-/**
- * Inicializa los escuchadores de eventos del modal de descuento.
- */
 export function inicializarModalDescuento() {
   const els = obtenerElementos();
   if (!els.backdrop) return;
 
-  // Clic en pestaña Monto
+  const manejarTeclaTab = (e) => {
+    if (e.key === "ArrowRight" || e.key === "End") {
+      e.preventDefault();
+      cambiarModo("porcentaje", true);
+    } else if (e.key === "ArrowLeft" || e.key === "Home") {
+      e.preventDefault();
+      cambiarModo("monto", true);
+    }
+  };
+
   if (els.tabMonto) {
     els.tabMonto.addEventListener("click", () => cambiarModo("monto"));
+    els.tabMonto.addEventListener("keydown", manejarTeclaTab);
   }
-
-  // Clic en pestaña Porcentaje
   if (els.tabPorcentaje) {
-    els.tabPorcentaje.addEventListener("click", () =>
-      cambiarModo("porcentaje"),
-    );
+    els.tabPorcentaje.addEventListener("click", () => cambiarModo("porcentaje"));
+    els.tabPorcentaje.addEventListener("keydown", manejarTeclaTab);
   }
-
-  // Entrada reactiva en el input
+  if (els.presets) {
+    els.presets.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-pct]");
+      if (!btn || !els.inputValor) return;
+      els.inputValor.value = btn.dataset.pct;
+      recalcularVistaPrevia();
+      els.inputValor.focus();
+    });
+  }
   if (els.inputValor) {
     els.inputValor.addEventListener("input", recalcularVistaPrevia);
     els.inputValor.addEventListener("keydown", (e) => {
@@ -266,39 +220,21 @@ export function inicializarModalDescuento() {
     });
   }
 
-  // Botón Aplicar
-  if (els.btnAplicar) {
-    els.btnAplicar.addEventListener("click", confirmarYAplicar);
-  }
+  els.btnQuitar?.addEventListener("click", () => ejecutarDescuento("0.00"));
+  els.btnAplicar?.addEventListener("click", confirmarYAplicar);
+  els.btnCancelar?.addEventListener("click", cerrarModalDescuento);
+  els.btnCerrar?.addEventListener("click", cerrarModalDescuento);
 
-  // Botón Cancelar y Botón X
-  if (els.btnCancelar) {
-    els.btnCancelar.addEventListener("click", cerrarModalDescuento);
-  }
-  if (els.btnCerrar) {
-    els.btnCerrar.addEventListener("click", cerrarModalDescuento);
-  }
-
-  // Clic en el backdrop exterior para cerrar
   els.backdrop.addEventListener("click", (e) => {
-    if (e.target === els.backdrop) {
-      cerrarModalDescuento();
-    }
+    if (e.target === els.backdrop) cerrarModalDescuento();
   });
 
-  // Tecla Escape y Focus Trap (Tab / Shift+Tab) cuando el modal está abierto
   document.addEventListener("keydown", (e) => {
-    if (
-      els.backdrop.classList.contains("hidden") ||
-      els.backdrop.style.display === "none"
-    )
-      return;
-
+    if (els.backdrop.classList.contains("hidden") || els.backdrop.style.display === "none") return;
     if (e.key === "Escape") {
       cerrarModalDescuento();
       return;
     }
-
     manejarFocusTrap(e, els.dialogo || els.backdrop);
   });
 }
