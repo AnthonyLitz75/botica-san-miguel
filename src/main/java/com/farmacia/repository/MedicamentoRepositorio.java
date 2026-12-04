@@ -210,7 +210,7 @@ public class MedicamentoRepositorio {
 
     /**
      * Suma el stock disponible (lotes con vencimiento >= fechaCorte) de medicamentos activos
-     * pertenecientes a la lista de categorías dada (CA-3.1).
+     * pertenecientes a la lista de categorías dada.
      */
     @SuppressWarnings("java:S2077")
     public int sumarStockDisponiblePorCategorias(List<Integer> idsCategorias, LocalDate fechaCorte) {
@@ -268,7 +268,7 @@ public class MedicamentoRepositorio {
     }
 
     /**
-     * Busca medicamentos activos filtrados por texto y restringidos a un conjunto de categorías (CA-3.2).
+     * Busca medicamentos filtrados por texto, estado y conjunto de categorías.
      */
     @SuppressWarnings("java:S2077")
     public List<Medicamento> buscarPorEstadoYCategorias(String texto, boolean activo, List<Integer> idsCategorias) {

@@ -62,7 +62,7 @@ class PreparacionVentaServicioTest {
 
     @Test
     void limpiarVaciaLaListaYLaPilaDeDeshacer() {
-        // Spec 003, T305: tras confirmar la venta no queda nada que deshacer.
+        // Tras confirmar/limpiar la venta no queda nada que deshacer.
         var medicamentos = mock(MedicamentoRepositorio.class);
         var usuarios = usuarioRepo();
         var prioridad = mock(LotePrioridadServicio.class);
@@ -247,7 +247,7 @@ class PreparacionVentaServicioTest {
         assertThrows(AccessDeniedException.class, () -> servicio.obtener("almacen"));
     }
 
-    // ------------------------------------------------------------------ spec 004: descuentos
+    // ------------------------------------------------------------------ descuentos
 
     /** Preparación con Paracetamol (id 10) a S/ 10.00 y lotes suficientes. */
     private PreparacionVentaServicio servicioConDiezSoles(PoliticaDescuento politica) {

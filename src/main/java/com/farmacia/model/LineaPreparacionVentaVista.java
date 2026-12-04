@@ -5,7 +5,7 @@ import java.math.RoundingMode;
 import java.util.List;
 
 /**
- * Línea de la venta en preparación. {@code importe} = cantidad × precio − descuento (spec 004).
+ * Línea de la venta en preparación. {@code importe} = cantidad × precio − descuento.
  */
 public record LineaPreparacionVentaVista(
         Integer idMedicamento,
@@ -22,7 +22,7 @@ public record LineaPreparacionVentaVista(
         descuento = descuento == null ? BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP) : descuento;
     }
 
-    /** Línea sin descuento (compatibilidad con el contrato anterior a la spec 004). */
+    /** Línea sin descuento explícito (asigna descuento 0.00). */
     public LineaPreparacionVentaVista(Integer idMedicamento, String codigo, String nombre, Integer cantidad,
             BigDecimal precioUnitario, BigDecimal importe, List<AsignacionLoteFefo> lotesFefo) {
         this(idMedicamento, codigo, nombre, cantidad, precioUnitario, null, importe, lotesFefo);

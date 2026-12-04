@@ -285,7 +285,7 @@ class MovimientoInventarioServicioTransaccionalTest {
     }
 
     // -------------------------------------------------------------------------
-    // Escenarios US-2 (spec 006): Bajas de lotes vencidos
+    // Escenarios de bajas de lotes vencidos
     // -------------------------------------------------------------------------
     @Test
     @DisplayName("CA-2.1: Lote vencido con stock 5 permite salida de 5 y queda con stock 0 y movimiento SALIDA sin venta")

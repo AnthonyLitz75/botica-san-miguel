@@ -1,7 +1,7 @@
 package com.farmacia.model;
 
 /**
- * Métodos de pago permitidos en la venta (Spec 016).
+ * Métodos de pago permitidos en la venta.
  */
 public enum MetodoPago {
     EFECTIVO("Efectivo"),

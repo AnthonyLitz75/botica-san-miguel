@@ -52,7 +52,7 @@ public class MovimientoInventarioRepositorio {
         }
 
         /**
-         * Lista movimientos paginados con filtros avanzados (spec 005, US-2, US-3, RF-002).
+         * Lista movimientos paginados con filtros opcionales.
          */
         @SuppressWarnings("java:S2077") // Consulta con clausulas SQL constantes y parametros posicionales '?' seguros contra SQLi
         public List<MovimientoInventario> listar(FiltroMovimientosFormulario filtro, int limite, int offset) {
@@ -101,7 +101,7 @@ public class MovimientoInventarioRepositorio {
         }
 
         /**
-         * Cuenta el total de movimientos que cumplen el filtro (spec 005, CA-3.4).
+         * Cuenta el total de movimientos que cumplen el filtro.
          */
         @SuppressWarnings("java:S2077") // Consulta con clausulas SQL constantes y parametros posicionales '?' seguros contra SQLi
         public int contar(FiltroMovimientosFormulario filtro) {
@@ -112,7 +112,7 @@ public class MovimientoInventarioRepositorio {
         }
 
         /**
-         * Conserva el comportamiento original sin filtros delegando a listar() completo (CA-2.3).
+         * Lista todos los movimientos sin filtros aplicados.
          */
         public List<MovimientoInventario> listar() {
                 return listar(FiltroMovimientosFormulario.vacio(), Integer.MAX_VALUE, 0);
@@ -271,7 +271,7 @@ public class MovimientoInventarioRepositorio {
         }
 
         /**
-         * Registra una entrada inicial (spec 006, RF-003, US-1) sin orden de compra.
+         * Registra una entrada inicial de inventario sin orden de compra.
          */
         public Integer registrarEntradaInicial(Integer idUsuario, String motivo) {
                 String sql = """

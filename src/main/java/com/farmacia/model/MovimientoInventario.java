@@ -3,8 +3,8 @@ package com.farmacia.model;
 import java.time.LocalDateTime;
 
 /**
- * Cabecera y vista resumida de un movimiento de inventario (spec 005, US-2, US-3).
- * {@code idProveedor} no es una columna de movimiento_inventario (3FN):
+ * Cabecera y vista resumida de un movimiento de inventario.
+ * {@code idProveedor} no es una columna de {@code movimiento_inventario} (3FN):
  * se deriva de la orden de compra en las recepciones y es nulo en el resto.
  */
 public record MovimientoInventario(
@@ -20,7 +20,7 @@ public record MovimientoInventario(
         String responsable,
         Integer cantidadMedicamento) {
 
-    /** Constructor de 8 parámetros para compatibilidad con código existente. */
+    /** Constructor resumido que deriva {@code origen} y deja {@code responsable} y {@code cantidadMedicamento} en nulo. */
     public MovimientoInventario(
             Integer idMovimiento,
             Integer idUsuario,

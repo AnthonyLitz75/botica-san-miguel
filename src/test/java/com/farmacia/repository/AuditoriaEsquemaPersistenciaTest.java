@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Spec 014 (CA-1.1, CA-1.3): bitácora de solo inserción con acciones y resultados de lista cerrada. */
+/** Bitácora de solo inserción con acciones y resultados de lista cerrada. */
 class AuditoriaEsquemaPersistenciaTest extends AbstractRepositorioIntegrationTest {
 
     private long insertar(String usuario, String accion, String resultado) {

@@ -36,7 +36,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ProveedorServicioTest {
-    /** Auditoría simulada (spec 014). */
+    /** Auditoría simulada. */
     private final AuditoriaServicio auditoria = org.mockito.Mockito.mock(AuditoriaServicio.class);
 
     @Mock

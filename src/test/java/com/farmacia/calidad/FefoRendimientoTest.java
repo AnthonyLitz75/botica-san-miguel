@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 /**
- * Spec 010 (US-4 / CA-4.3): Prueba de rendimiento del algoritmo FEFO.
+ * Prueba de rendimiento del algoritmo FEFO.
  * Comprueba que la planificación FEFO con 200 lotes responde en menos de 500 ms.
  * Excluida de la suite por defecto mediante @Tag("rendimiento").
  */
@@ -79,7 +79,7 @@ class FefoRendimientoTest {
                             + asignaciones.get(i + 1).numeroLote() + " (" + siguiente + ")");
         }
 
-        // 3. Verificar objetivo CA-4.3: duración < 500 ms
+        // 3. Verificar objetivo de rendimiento: duración < 500 ms
         assertTrue(duracionMs < 500,
                 "La planificación FEFO con 200 lotes tardó " + duracionMs + " ms (límite: 500 ms)");
 

@@ -54,7 +54,7 @@ class UsuarioControladorTest {
     private UsuarioDetallesServicio usuarios;
 
     // -------------------------------------------------------------------------
-    // CA-4.1: Seguridad y RBAC
+    // Seguridad y RBAC
     // -------------------------------------------------------------------------
 
     @Test
@@ -79,7 +79,7 @@ class UsuarioControladorTest {
     }
 
     // -------------------------------------------------------------------------
-    // CA-4.2: Listado sin hashes ni claves en el HTML
+    // Listado sin hashes ni claves en el HTML
     // -------------------------------------------------------------------------
 
     @Test
@@ -97,7 +97,7 @@ class UsuarioControladorTest {
                 .andExpect(content().string(containsString("Administrador Uno")))
                 .andExpect(content().string(containsString("admin1")))
                 .andExpect(content().string(containsString("Vendedor Dos")))
-                // Regla estricta CA-4.2: el hash jamás debe aparecer en el HTML renderizado
+                // Regla estricta: el hash jamás debe aparecer en el HTML renderizado
                 .andExpect(content().string(not(containsString("{bcrypt}"))))
                 .andExpect(content().string(not(containsString("HASH_SECRETO"))))
                 .andExpect(content().string(not(containsString("OTRO_HASH"))));

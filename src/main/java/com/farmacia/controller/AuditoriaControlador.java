@@ -19,7 +19,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
-/** Consulta de la bitácora de auditoría para el ADMINISTRADOR (spec 014, US-4). */
+/** Consulta de la bitácora de auditoría para el ADMINISTRADOR. */
 @Controller
 public class AuditoriaControlador {
     private static final List<String> RESULTADOS = List.of("EXITO", "FALLO", "DENEGADO");

@@ -23,7 +23,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Spec 013, CA-1.1 y CA-1.4: las rutas no declaradas se deniegan y "/" lleva al inicio. */
+/** Las rutas no declaradas se deniegan y "/" lleva al inicio. */
 @WebMvcTest({AccesoControlador.class, PanelAlertaControlador.class})
 @Import({SeguridadConfiguracion.class, NavegacionCompartida.class})
 class SeguridadPorDefectoTest {

@@ -23,11 +23,11 @@ import java.util.concurrent.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Spec 010 (US-4 / CA-4.1, CA-4.2, CA-4.4): Pruebas de rendimiento con datos de volumen (RNF-06).
+ * Pruebas de rendimiento con datos de volumen.
  * Verifica:
- * - CA-4.1: Carga de 5 000 medicamentos, 20 000 lotes y 50 000 ventas.
- * - CA-4.2: EXPLAIN (ANALYZE, BUFFERS) de consultas clave < 200 ms orientativo.
- * - CA-4.4: Búsqueda concurrente con 5 usuarios simultáneos (hilos) con P95 <= 3 s.
+ * - Carga de 5 000 medicamentos, 20 000 lotes y 50 000 ventas.
+ * - EXPLAIN (ANALYZE, BUFFERS) de consultas clave &lt; 200 ms orientativo.
+ * - Búsqueda concurrente con 5 usuarios simultáneos (hilos) con P95 &lt;= 3 s.
  * Excluida de la suite normal mediante @Tag("rendimiento").
  */
 @Tag("rendimiento")
@@ -124,7 +124,7 @@ class BusquedaConcurrenteRendimientoTest extends AbstractRepositorioIntegrationT
         System.out.printf("Rendimiento 5 hilos concurrentes (%d solicitudes): Promedio=%.2f ms, P95=%d ms, Max=%d ms%n",
                 ordenadas.size(), promedioMs, p95Ms, maxMs);
 
-        // Meta RNF-06 / CA-4.4: P95 <= 3000 ms (3 segundos)
+        // Meta de latencia: P95 <= 3000 ms (3 segundos)
         assertTrue(p95Ms <= 3000, "El percentil 95 fue " + p95Ms + " ms, debe ser <= 3000 ms");
     }
 
@@ -224,7 +224,7 @@ class BusquedaConcurrenteRendimientoTest extends AbstractRepositorioIntegrationT
         String planMasVendidosTexto = String.join("\n", planMasVendidos);
         System.out.println("=== EXPLAIN MAS VENDIDOS ===\n" + planMasVendidosTexto);
 
-        // 6. Listado de clientes con compras reales (Spec 019) sobre ventas y clientes
+        // 6. Listado de clientes con compras reales sobre ventas y clientes
         String sqlClientesCompras = """
                 EXPLAIN (ANALYZE, BUFFERS)
                 SELECT c.id_cliente, c.tipo_documento, c.numero_documento, c.nombre_completo, c.telefono, c.correo,

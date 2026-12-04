@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Pruebas de integración con persistencia real (PostgreSQL Testcontainers)
- * para VentaRepositorio.listar, contar y sumarTotal (Spec 005, T501).
+ * para VentaRepositorio.listar, contar y sumarTotal.
  */
 class VentaRepositorioPersistenciaTest extends AbstractRepositorioIntegrationTest {
 

@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.TreeSet;
 
 /**
- * Modelo de paginación reutilizable para listados largos (Spec 023).
+ * Modelo de paginación reutilizable para listados largos.
  */
 public record PaginacionModelo(
         int pagina,

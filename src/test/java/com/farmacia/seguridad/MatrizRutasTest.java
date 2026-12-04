@@ -44,9 +44,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 
 /**
- * Spec 013 (CA-1.2, CA-1.3): matriz de rutas web × roles según la sección Roles del README.
+ * Matriz de rutas web × roles según la sección de funcionalidades por rol del README.
  * Fija el comportamiento de permisos: cualquier cambio en {@code SeguridadConfiguracion} que abra o cierre
- * una ruta sin querer hace fallar esta prueba. Las specs siguientes añaden aquí sus rutas.
+ * una ruta sin querer hace fallar esta prueba. Cada nueva ruta debe declararse aquí también.
  * <p>
  * Solo se verifica la decisión de seguridad: los servicios son simulados, así que una ruta permitida puede
  * terminar en error de la vista; lo que importa es que no responda 403 ni redirija al login.
@@ -134,13 +134,13 @@ class MatrizRutasTest {
                 ruta("PUT", "/ventas/preparacion/1/cantidad", A, V),
                 ruta("POST", "/ventas/confirmar", A, V),
                 ruta("GET", "/ventas/1", A, V),
-                // Historial de ventas (spec 005)
+                // Historial de ventas
                 ruta("GET", "/ventas", A),
                 ruta("GET", "/ventas/mias", V),
-                // Auditoría (spec 014)
+                // Auditoría
                 ruta("GET", "/auditoria", A),
                 ruta("GET", "/auditoria.csv", A),
-                // Usuarios (spec 007)
+                // Usuarios
                 ruta("GET", "/usuarios", A),
                 ruta("GET", "/usuarios/nuevo", A),
                 ruta("POST", "/usuarios", A),
@@ -149,7 +149,7 @@ class MatrizRutasTest {
                 ruta("POST", "/usuarios/1/clave", A),
                 ruta("POST", "/usuarios/1/desactivar", A),
                 ruta("POST", "/usuarios/1/activar", A),
-                // Reportes (spec 008)
+                // Reportes
                 ruta("GET", "/reportes", A),
                 ruta("GET", "/reportes/ventas", A),
                 ruta("GET", "/reportes/ventas.csv", A),
@@ -162,7 +162,7 @@ class MatrizRutasTest {
                 ruta("GET", "/reportes/compras", A),
                 ruta("GET", "/reportes/compras.csv", A),
                 ruta("GET", "/reportes/panel", A),
-                // Categorías (spec 009)
+                // Categorías
                 ruta("GET", "/categorias", A, V, L, C),
                 ruta("GET", "/categorias/nueva", A),
                 ruta("POST", "/categorias/nueva", A),

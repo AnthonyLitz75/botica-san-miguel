@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Spec 004 (CA-3.1, CA-3.2): reparto del descuento de una línea entre sus tramos de lote. */
+/** Reparto proporcional del descuento de una línea entre sus tramos de lote. */
 class RepartoDescuentoTest {
 
     @Test

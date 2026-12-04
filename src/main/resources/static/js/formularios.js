@@ -1,7 +1,6 @@
 /**
  * formularios.js — Utilidades de usabilidad, micro-interacciones y prevención de doble envío.
  * Botica San Miguel (AyE)
- * Refactorizado: Consume core/validador-docs.js (Principio DRY)
  */
 
 document.addEventListener("DOMContentLoaded", async () => {

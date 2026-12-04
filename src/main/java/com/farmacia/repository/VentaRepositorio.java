@@ -163,8 +163,7 @@ public class VentaRepositorio {
             parsearMetodoPago(fila.getString("metodo_pago")));
 
     /**
-     * Lista ventas paginadas con filtros opcionales (spec 005, CA-1.1, 1.2, 1.3,
-     * 1.6).
+     * Lista ventas paginadas con filtros opcionales.
      */
     @SuppressWarnings("java:S2077") // Consulta con clausulas SQL constantes y parametros posicionales '?' seguros
                                     // contra SQLi
@@ -187,7 +186,7 @@ public class VentaRepositorio {
     }
 
     /**
-     * Cuenta el total de ventas que cumplen el filtro (spec 005, CA-1.6).
+     * Cuenta el total de ventas que cumplen el filtro.
      */
     @SuppressWarnings("java:S2077") // Consulta con clausulas SQL constantes y parametros posicionales '?' seguros
                                     // contra SQLi
@@ -199,8 +198,7 @@ public class VentaRepositorio {
     }
 
     /**
-     * Calcula la suma acumulada de total de todas las ventas del filtro (spec 005,
-     * CA-1.5).
+     * Calcula la suma acumulada del total de todas las ventas del filtro.
      */
     @SuppressWarnings("java:S2077") // Consulta con clausulas SQL constantes y parametros posicionales '?' seguros
                                     // contra SQLi

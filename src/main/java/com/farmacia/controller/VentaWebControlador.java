@@ -40,7 +40,7 @@ public class VentaWebControlador {
         return "ventas/preparacion";
     }
 
-    /** Comprobante interno imprimible (RF-13). El vendedor solo ve sus ventas (403 en otro caso). */
+    /** Comprobante interno imprimible. El vendedor solo ve sus ventas (403 en otro caso). */
     @GetMapping("/{idVenta:[0-9]+}")
     public String comprobante(@PathVariable("idVenta") Integer idVenta, Authentication autenticacion, Model model) {
         var comprobante = ventaServicio.obtenerComprobante(idVenta, autenticacion.getName())

@@ -78,7 +78,7 @@ export async function deshacer() {
 }
 
 /**
- * Fija el descuento en soles para una línea de producto (spec 004).
+ * Fija el descuento en soles para una línea de producto.
  * @param {number|string} idMedicamento 
  * @param {number|string} descuento 
  * @returns {Promise<Object>}
@@ -94,7 +94,7 @@ export async function aplicarDescuento(idMedicamento, descuento) {
 }
 
 /**
- * Confirma la venta y genera el comprobante interno (spec 003, spec 016).
+ * Confirma la venta y genera el comprobante interno.
  * @param {number|string|null} idCliente Vacío o null = "Público general"
  * @param {string} [metodoPago="EFECTIVO"] Método de pago (EFECTIVO, YAPE_PLIN, TARJETA)
  * @param {string} claveConfirmacion UUID de la preparación vigente

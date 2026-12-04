@@ -395,7 +395,7 @@ BEGIN
 END;
 $$;
 
--- Asegurar fechas de ultimo acceso de Spec 020 para repetibilidad E2E en bases ya inicializadas
+-- Asegurar fechas de ultimo acceso de demostración en bases ya inicializadas
 DO $$
 BEGIN
     UPDATE usuario SET ultimo_acceso = CURRENT_TIMESTAMP - INTERVAL '2 hours' WHERE nombre_usuario = 'admin_demo' AND ultimo_acceso IS NULL;

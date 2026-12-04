@@ -8,7 +8,7 @@ import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 
 /**
- * Cambio en la preparación. {@code descuento} es opcional (spec 004): si llega, reemplaza el descuento
+ * Cambio en la preparación. {@code descuento} es opcional: si llega, reemplaza el descuento
  * de la línea; si no, la línea conserva el que tenía.
  */
 public record PreparacionVentaCambioFormulario(
@@ -17,7 +17,7 @@ public record PreparacionVentaCambioFormulario(
         @DecimalMin(value = "0.00", message = "El descuento no puede ser negativo")
         @Digits(integer = 10, fraction = 2, message = "El descuento admite como máximo dos decimales") BigDecimal descuento) {
 
-    /** Cambio sin descuento (compatibilidad con el contrato anterior a la spec 004). */
+    /** Cambio sin descuento explícito (conserva o deja el descuento por defecto). */
     public PreparacionVentaCambioFormulario(Integer idMedicamento, Integer cantidad) {
         this(idMedicamento, cantidad, null);
     }

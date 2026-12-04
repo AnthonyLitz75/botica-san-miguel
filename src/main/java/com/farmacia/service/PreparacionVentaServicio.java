@@ -91,7 +91,7 @@ public class PreparacionVentaServicio {
     }
 
     /**
-     * Fija el descuento de una línea ya preparada (spec 004). Guarda una instantánea, de modo que
+     * Fija el descuento de una línea ya preparada. Guarda una instantánea, de modo que
      * "Deshacer" restaura el descuento anterior.
      */
     public synchronized PreparacionVentaVista aplicarDescuento(String nombreUsuario, Integer idMedicamento,

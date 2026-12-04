@@ -135,7 +135,7 @@ class VentaWebControladorTest {
         verify(medicamentoServicio).listarActivos();
     }
 
-    // ------------------------------------------------------------------ spec 003: comprobante
+    // ------------------------------------------------------------------ comprobante
 
     private ComprobanteVista comprobante() {
         return new ComprobanteVista(12, "B001-00000012", LocalDateTime.of(2026, 11, 10, 9, 30), 7,
@@ -217,7 +217,7 @@ class VentaWebControladorTest {
                 .andExpect(content().string(not(containsString("Código QR"))));
     }
 
-    // ------------------------------------------------------------------ spec 023: enlace historial por rol
+    // ------------------------------------------------------------------ enlace historial por rol
 
     @Test
     @DisplayName("Spec 023: Comprobante como ADMINISTRADOR renderiza botón Historial hacia /ventas y nunca /ventas/historial")

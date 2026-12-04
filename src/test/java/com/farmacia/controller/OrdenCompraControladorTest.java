@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 /**
- * Pruebas del controlador de órdenes de compra para spec 018 (CA-3.1, CA-3.2).
+ * Pruebas del controlador de órdenes de compra (listado y detalle).
  */
 @WebMvcTest(OrdenCompraControlador.class)
 @Import({SeguridadConfiguracion.class, NavegacionCompartida.class})

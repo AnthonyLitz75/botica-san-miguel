@@ -5,7 +5,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import java.time.LocalDate;
 
 /**
- * Filtros para GET /movimientos (spec 005, US-2, US-3, RF-002).
+ * Filtros para GET /movimientos.
  */
 public record FiltroMovimientosFormulario(
         String tipo,

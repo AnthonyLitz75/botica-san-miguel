@@ -39,7 +39,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Spec 010 (US-3 / CA-3.1): Prueba de humo del ciclo completo de persistencia real.
+ * Prueba de humo del ciclo completo de persistencia real.
  * Recorre:
  * 1. Crear orden de compra
  * 2. Recibir parcial (actualiza stock y saldo pendiente)

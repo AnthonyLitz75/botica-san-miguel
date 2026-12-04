@@ -98,7 +98,7 @@ public class SeguridadConfiguracion {
 
         /**
          * Publica AuthorizationDeniedEvent cuando una regla de rutas deniega el acceso; lo escucha
-         * AuditoriaSeguridadOyente (spec 014, CA-2.4).
+         * AuditoriaSeguridadOyente.
          */
         @Bean
         public org.springframework.security.authorization.AuthorizationEventPublisher publicadorEventosAutorizacion(
@@ -116,7 +116,7 @@ public class SeguridadConfiguracion {
                                 .authorizeHttpRequests(autorizacion -> autorizacion
                                                 .requestMatchers("/css/**", "/js/**", "/images/**", "/error", "/favicon.ico").permitAll()
 
-                                                // Inicio: redirige a la pantalla principal (spec 013, CA-1.4)
+                                                // Inicio: redirige a la pantalla principal
                                                 .requestMatchers(HttpMethod.GET, "/")
                                                 .hasAnyRole("ADMINISTRADOR", "VENDEDOR", "ALMACENERO", "COMPRAS")
 
@@ -159,7 +159,7 @@ public class SeguridadConfiguracion {
                                                                 "/lotes/{idLote}/salida")
                                                 .hasAnyRole("ADMINISTRADOR", "ALMACENERO")
 
-                                                // Existencias iniciales (spec 006): solo ADMINISTRADOR y ALMACENERO
+                                                // Existencias iniciales: solo ADMINISTRADOR y ALMACENERO
                                                 .requestMatchers("/inventario/existencias-iniciales")
                                                 .hasAnyRole("ADMINISTRADOR", "ALMACENERO")
 
@@ -172,7 +172,7 @@ public class SeguridadConfiguracion {
                                                 .requestMatchers("/clientes", "/clientes/**")
                                                 .hasAnyRole("ADMINISTRADOR", "VENDEDOR")
 
-                                                // Categorías taxonómicas (spec 009): consulta para los roles con acceso a catálogo, gestión solo ADMINISTRADOR
+                                                // Categorías taxonómicas: consulta para roles con acceso a catálogo, gestión solo ADMINISTRADOR
                                                 .requestMatchers(HttpMethod.GET, "/categorias")
                                                 .hasAnyRole("ADMINISTRADOR", "VENDEDOR", "ALMACENERO", "COMPRAS")
                                                 .requestMatchers("/categorias", "/categorias/**")
@@ -209,23 +209,23 @@ public class SeguridadConfiguracion {
                                                 .hasAnyRole("ADMINISTRADOR", "VENDEDOR")
                                                 .requestMatchers(HttpMethod.DELETE, "/ventas/preparacion", "/ventas/preparacion/{idMedicamento:[0-9]+}")
                                                 .hasAnyRole("ADMINISTRADOR", "VENDEDOR")
-                                                // Gestión de usuarios (spec 007): solo ADMINISTRADOR
+                                                // Gestión de usuarios: solo ADMINISTRADOR
                                                 .requestMatchers("/usuarios", "/usuarios/**")
                                                 .hasRole("ADMINISTRADOR")
 
-                                                // Reportes de gestión (spec 008): solo ADMINISTRADOR
+                                                // Reportes de gestión: solo ADMINISTRADOR
                                                 .requestMatchers("/reportes", "/reportes/**")
                                                 .hasRole("ADMINISTRADOR")
 
-                                                // Auditoría (spec 014): solo ADMINISTRADOR
+                                                // Auditoría: solo ADMINISTRADOR
                                                 .requestMatchers(HttpMethod.GET, "/auditoria", "/auditoria.csv")
                                                 .hasRole("ADMINISTRADOR")
 
-                                                // Historial general de ventas (spec 005): solo ADMINISTRADOR
+                                                // Historial general de ventas: solo ADMINISTRADOR
                                                 .requestMatchers(HttpMethod.GET, "/ventas")
                                                 .hasRole("ADMINISTRADOR")
 
-                                                // Mis ventas para el vendedor (spec 005, US-4): solo VENDEDOR
+                                                // Mis ventas para el vendedor: solo VENDEDOR
                                                 .requestMatchers(HttpMethod.GET, "/ventas/mias")
                                                 .hasRole("VENDEDOR")
 
@@ -238,7 +238,7 @@ public class SeguridadConfiguracion {
                                                 .requestMatchers(HttpMethod.GET, "/ventas/{idVenta:[0-9]+}")
                                                 .hasAnyRole("ADMINISTRADOR", "VENDEDOR")
 
-                                                // Seguridad por defecto (spec 013): toda ruta no declarada se deniega.
+                                                // Seguridad por defecto: toda ruta no declarada se deniega.
                                                 // Una ruta nueva debe tener su regla aquí y su caso en MatrizRutasTest.
                                                 .anyRequest().denyAll())
                                 .headers(headers -> headers

@@ -24,7 +24,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Spec 020, US-1 (CA-1.1 a CA-1.3) y RNF-02: registro de último acceso y resiliencia en login real. */
+/** Registro de último acceso y resiliencia en login real. */
 @AutoConfigureMockMvc
 class UsuarioUltimoAccesoLoginTest extends AbstractRepositorioIntegrationTest {
 

@@ -8,7 +8,7 @@ import java.math.BigDecimal;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-/** Spec 004, US-4 (CA-4.1) y CA-1.1 a CA-1.3 a nivel de política. */
+/** Validaciones y cálculo de DescuentoImporteFijo a nivel de política. */
 class DescuentoImporteFijoTest {
     private final PoliticaDescuento politica = new DescuentoImporteFijo();
 

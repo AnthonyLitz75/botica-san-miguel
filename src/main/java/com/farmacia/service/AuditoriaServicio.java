@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Bitácora de auditoría (spec 014).
+ * Bitácora de auditoría.
  * <ul>
  *   <li>{@link #registrarCambio}: cambios de datos, <b>dentro</b> de la transacción del negocio
  *       ({@code MANDATORY}): si la operación hace rollback, el evento tampoco queda.</li>

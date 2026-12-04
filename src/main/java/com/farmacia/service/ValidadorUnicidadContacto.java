@@ -7,7 +7,7 @@ import java.util.Optional;
 import org.springframework.dao.DataIntegrityViolationException;
 
 /**
- * Validador unificado y reutilizable de unicidad de teléfono y correo para Clientes y Proveedores (Spec 023).
+ * Validador unificado y reutilizable de unicidad de teléfono y correo para Clientes y Proveedores.
  */
 public final class ValidadorUnicidadContacto {
 

@@ -15,7 +15,7 @@
     <div class="inventario-area">
         <header th:replace="~{fragmentos/navegacion :: cabecera('Caja', 'Ventas')}"></header>
         <main id="contenido" class="page">
-            <!-- Encabezado de la página (idéntico al boceto) -->
+            <!--/* Encabezado de la página */-->
             <div class="head">
                 <div>
                     <div class="eyebrow">VENTAS / MOSTRADOR</div>
@@ -32,7 +32,7 @@
                 </div>
             </div>
 
-            <!-- Grid principal de 2 columnas (.pos) idéntico al boceto -->
+            <!--/* Grid principal de 2 columnas (.pos) */-->
             <div class="pos" th:unless="${#lists.isEmpty(medicamentos)}">
                 <!-- Columna Izquierda: Buscador de medicamentos + Canasta de venta -->
                 <div>
@@ -48,7 +48,7 @@
                             <span class="kbd">F2</span>
                         </div>
 
-                        <!-- Dropdown de resultados / autocompletado (H-03) -->
+                        <!--/* Dropdown de resultados y autocompletado */-->
                         <div class="sugg" id="sugerencias-caja" style="display:none;">
                             <!-- Filas generadas reactivamente por JavaScript -->
                         </div>
@@ -153,7 +153,7 @@
                                    class="w-full pl-9 pr-3 py-2 text-sm bg-white rounded-xl border border-slate-200 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/10 text-slate-800 placeholder:text-slate-400 outline-none transition">
                         </div>
 
-                        <!-- Dropdown de sugerencias de clientes en flujo normal (H-04) -->
+                        <!--/* Dropdown de sugerencias de clientes en flujo normal */-->
                         <div id="sugerencias-cliente" class="sugg" style="display:none;width:100%;margin-top:6px;max-height:200px;overflow-y:auto;background:#fff;border:1px solid var(--line, #dfe6e3);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,0.06);">
                             <!-- Opciones coincidentes generadas reactivamente -->
                         </div>
@@ -255,7 +255,7 @@
         </main>
     </div>
 
-    <!-- Modal Flotante de Descuentos (Idéntico a imagen de referencia) -->
+    <!--/* Modal flotante de descuentos */-->
     <div id="modal-descuento-backdrop" class="modal-descuento-backdrop hidden" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="modal-descuento-titulo">
         <div id="modal-descuento-dialogo" class="modal-descuento-card">
             <!-- Encabezado del Modal -->
@@ -342,7 +342,7 @@
         </div>
     </div>
 
-    <!-- Modal de Cancelación de Venta Activa (H-06) -->
+    <!--/* Modal de cancelación de venta activa */-->
     <div id="modal-cancelar-venta-backdrop" class="modal-descuento-backdrop hidden" style="display:none;" role="alertdialog" aria-modal="true" aria-labelledby="modal-cancelar-venta-titulo" aria-describedby="modal-cancelar-venta-descripcion">
         <div id="modal-cancelar-venta-dialogo" class="modal-descuento-card modal-cancelar-card">
             <!-- Encabezado del Modal -->

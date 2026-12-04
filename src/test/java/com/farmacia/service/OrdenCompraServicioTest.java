@@ -25,7 +25,7 @@ import static org.mockito.Mockito.*;
 
 @DisplayName("Pruebas Unitarias de OrdenCompraServicio")
 class OrdenCompraServicioTest {
-    /** Auditoría simulada (spec 014). */
+    /** Auditoría simulada. */
     private final AuditoriaServicio auditoria = org.mockito.Mockito.mock(AuditoriaServicio.class);
 
     private OrdenCompraRepositorio ordenRepositorio;

@@ -4,7 +4,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /**
- * Formulario para creación y edición de categorías taxonómicas (spec 009).
+ * Formulario para creación y edición de categorías taxonómicas.
  */
 public record CategoriaFormulario(
         @NotBlank(message = "El nombre de la categoría es obligatorio")

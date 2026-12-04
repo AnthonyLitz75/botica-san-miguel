@@ -32,7 +32,7 @@
                 <span th:text="${mensaje}">Operación completada exitosamente.</span>
             </div>
 
-            <!-- Chips de filtro por estado (Boceto 05, CA-3.1 y CA-3.2) -->
+            <!--/* Chips de filtro por estado */-->
             <div class="row flex-wrap mb-5 gap-2.5 items-center" th:if="${conteosPorEstado != null}" role="navigation" aria-label="Filtro rápido por estado de orden">
                 <a class="btn no-underline transition-all duration-150" style="padding:7px 14px; font-size:13.5px;"
                     th:classappend="${estadoSeleccionado == null || estadoSeleccionado == '' ? 'p' : 's'}"

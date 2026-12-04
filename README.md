@@ -73,7 +73,7 @@ Para ejecutar la aplicación localmente con PostgreSQL local (puerto 5432) y Nod
    ```
 
 4. Comprueba que la aplicación está operativa abriendo en tu navegador:
-   **[http://localhost:8080/acceso/login](http://localhost:8080/acceso/login)**
+   **[http://localhost:8090/login](http://localhost:8090/login)**
 
 ### Cuentas de demostración
 
@@ -124,7 +124,7 @@ Configuraciones admitidas por la aplicación (`application.properties`, `applica
 | `DB_USER` | Usuario de conexión a la base de datos | `postgres` | Sí |
 | `DB_PASSWORD` | Contraseña del usuario de base de datos | En `dev`: `postgres`; en `demo`/producción: sin valor por defecto | **Sí** |
 | `REDIS_URL` | URL interna de Render Key Value para límites de solicitudes | Sin valor por defecto | **Sí, en producción** |
-| `PORT` | Puerto de escucha HTTP del servidor web | `8080` | No |
+| `PORT` | Puerto de escucha HTTP del servidor web | `8090` | No |
 | `SPRING_PROFILES_ACTIVE` | Perfiles de Spring Boot activos | `prod` en la imagen Docker; ninguno al ejecutar el JAR directamente | Sí en producción |
 | `DIAS_POR_VENCER` | Ventana preventiva en días para alerta por vencer | `90` | No |
 | `BOTICA_NOMBRE` | Razón social institucional para comprobantes | *(Ficticio en dev/demo)* | **Sí** |
@@ -159,8 +159,8 @@ npm run build:css
 ./mvnw test
 ```
 
-- **Pruebas en Maven:** **1105 pruebas automatizadas** en verde. JaCoCo exige y verifica umbrales mínimos de cobertura del **85% en instrucciones** y **70% en ramas** (valores reales actuales: **90%** en instrucciones y **71%** en ramas).
-- **Pruebas End-to-End:** Las pruebas de interfaz E2E se ejecutan en el entorno local del desarrollador y no forman parte del repositorio.
+- **Pruebas en Maven:** **1279 pruebas automatizadas** en verde (excluyendo el grupo `rendimiento`). JaCoCo exige y verifica umbrales mínimos de cobertura del **85% en instrucciones** y **70% en ramas** (valores reales observados: **94.4%** en instrucciones y **77.2%** en ramas).
+- **Pruebas End-to-End:** Suite Playwright disponible en la carpeta `e2e/` (`npm run test:e2e`) para ejecución local contra el servidor en marcha.
 - **Scripts de Node (`package.json`):**
   - `npm run build:css`: Compila y minifica `tailwind.css`.
   - `npm run watch:css`: Compilador en modo escucha para desarrollo en vivo.
@@ -195,10 +195,10 @@ El sistema implementa control de acceso basado en roles (RBAC) con seguridad por
 - **Seguridad por Defecto:** Todas las rutas web y API deniegan el acceso por defecto (HTTP 403) a menos que estén explícitamente autorizadas en `SeguridadConfiguracion.java`.
 - **Protección CSRF:** Activa en todas las operaciones mutativas del cliente web.
 - **Cookies de Sesión:** Protegidas con banderas `HttpOnly` y atributo `SameSite=Lax`.
-- **Cabeceras HTTP Defensivas:** Incluye `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` y `Referrer-Policy: strict-origin-when-cross-origin`.
+- **Cabeceras HTTP Defensivas:** Incluye `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` y `Content-Security-Policy` (`default-src 'none'; frame-ancestors 'none'` en `/api/**` y `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'` en vistas web).
 - **Auditoría Transaccional:** Registro inmutable en PostgreSQL (`auditoria`) con trigger que rechaza `UPDATE` y `DELETE`.
 - **Accesibilidad (A11y):** Evaluada con escaneos de accesibilidad sin violaciones críticas en las pantallas principales.
-- **Limitación Conocida:** No se aplica cabecera `Content-Security-Policy` (CSP) estricta debido al uso de scripts y estilos en línea en fragmentos Thymeleaf; su migración hacia nonces dinámicos está catalogada como mejora futura.
+- **Nota sobre CSP en estilos:** La cadena web permite `'unsafe-inline'` en `style-src` para estilos puntuales en plantillas Thymeleaf; restringirlo mediante clases utilitarias o *nonces* dinámicos queda como mejora futura.
 
 ## Estructura del proyecto
 
@@ -231,9 +231,10 @@ botica-san-miguel/
 │   │       ├── templates/       # Vistas Thymeleaf por módulo
 │   │       ├── static/          # css, js e images
 │   │       └── db/
-│   │           ├── migration/   # Migraciones Flyway (V1 a V8)
+│   │           ├── migration/   # Migraciones Flyway (V1 a V11)
 │   │           └── demo/        # Datos de demostración (perfiles dev y demo)
 │   └── test/java/com/farmacia/  # Pruebas unitarias, de controlador, seguridad y persistencia
+├── e2e/                         # Pruebas End-to-End con Playwright
 ├── POSTMAN/                     # Colección Postman de la API
 ├── API_POSTMAN.md
 ├── GUIA_INSTALACION.txt

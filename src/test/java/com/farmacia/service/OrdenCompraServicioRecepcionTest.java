@@ -22,7 +22,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 class OrdenCompraServicioRecepcionTest {
-    /** Auditoría simulada (spec 014). */
+    /** Auditoría simulada. */
     private final AuditoriaServicio auditoria = org.mockito.Mockito.mock(AuditoriaServicio.class);
     private OrdenCompraRepositorio ordenes;
     private DetalleOrdenCompraRepositorio detalles;

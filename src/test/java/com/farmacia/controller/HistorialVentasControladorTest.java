@@ -37,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 /**
- * Pruebas del controlador del historial de ventas (spec 005, US-1, T504, T505).
+ * Pruebas del controlador del historial de ventas.
  */
 @WebMvcTest(HistorialVentasControlador.class)
 @Import({SeguridadConfiguracion.class, NavegacionCompartida.class})
@@ -287,7 +287,7 @@ class HistorialVentasControladorTest {
                 .andExpect(content().string(not(containsString(">EMITIDA<"))));
     }
 
-    // ------------------------------------------------------------------ spec 023: pulido historial
+    // ------------------------------------------------------------------ pulido historial
 
     @Test
     @DisplayName("Spec 023: Historial cuando descuento es cero renderiza '—' en gris y no muestra S/ 0.00 ni color rojo")

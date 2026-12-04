@@ -5,7 +5,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
 
-/** Filtros de GET /ventas (spec 005 y spec 016). Los campos nulos o vacíos no aplican filtro. */
+/** Filtros de GET /ventas. Los campos nulos o vacíos no aplican filtro. */
 public record FiltroVentasFormulario(
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,

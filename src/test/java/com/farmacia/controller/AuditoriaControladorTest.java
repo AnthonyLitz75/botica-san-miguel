@@ -32,7 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
-/** Spec 014, US-4: pantalla /auditoria, exportación CSV y permisos. */
+/** Pantalla /auditoria, exportación CSV y permisos. */
 @WebMvcTest(AuditoriaControlador.class)
 @Import({SeguridadConfiguracion.class, NavegacionCompartida.class})
 class AuditoriaControladorTest {

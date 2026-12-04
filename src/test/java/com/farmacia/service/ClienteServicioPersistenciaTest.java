@@ -69,7 +69,7 @@ class ClienteServicioPersistenciaTest extends AbstractRepositorioIntegrationTest
         var c12 = listado.stream().filter(c -> c.idCliente().equals(idCli12)).findFirst().orElseThrow();
         assertEquals(12L, c12.compras(), "Cliente con 12 ventas debe tener 12 compras");
 
-        // CA-2.3: Filtro por texto conserva el conteo
+        // Filtro por texto conserva el conteo de compras
         var filtroNombre = servicio.listar("Doce");
         assertEquals(1, filtroNombre.size());
         assertEquals(idCli12, filtroNombre.get(0).idCliente());

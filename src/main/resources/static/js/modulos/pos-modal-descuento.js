@@ -222,7 +222,7 @@ export function abrirModalDescuento(opciones) {
     onAplicar: opciones ? opciones.onAplicar : null,
   };
 
-  // Restablecer modo inicial por defecto: Monto (CA-3)
+  // Restablecer modo inicial por defecto: Monto
   modoActivo = "monto";
   els.tabMonto.classList.add("tab-activa");
   els.tabMonto.classList.remove("tab-inactiva");

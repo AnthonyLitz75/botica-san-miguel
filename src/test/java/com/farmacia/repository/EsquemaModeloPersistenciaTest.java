@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Spec 002 (US-2, US-3, US-4): movimiento_inventario en 3FN, coherencia movimiento-detalle
+ * Verifica movimiento_inventario en 3FN, coherencia movimiento-detalle
  * garantizada por la base (trigger) e índices. Cada prueba corre en una transacción que se revierte.
  */
 @Transactional
@@ -61,7 +61,7 @@ class EsquemaModeloPersistenciaTest extends AbstractRepositorioIntegrationTest {
                 """, Integer.class, idUsuario, "T-" + sufijo);
     }
 
-    // ---------------------------------------------------------------- US-2: 3FN
+    // ---------------------------------------------------------------- 3FN
 
     @Test
     @DisplayName("CA-2.1: movimiento_inventario ya no tiene la columna id_proveedor")
@@ -98,7 +98,7 @@ class EsquemaModeloPersistenciaTest extends AbstractRepositorioIntegrationTest {
         assertNotNull(insertarMovimientoRecepcion());
     }
 
-    // ---------------------------------------------------------------- US-3: trigger
+    // ---------------------------------------------------------------- trigger
 
     @Test
     @DisplayName("CA-3.1: un detalle de recepción sin id_detalle_orden se rechaza")
@@ -140,7 +140,7 @@ class EsquemaModeloPersistenciaTest extends AbstractRepositorioIntegrationTest {
         assertEquals(1, insertarDetalle(idMovimiento, idLote, null));
     }
 
-    // ---------------------------------------------------------------- US-4: índices
+    // ---------------------------------------------------------------- índices
 
     @Test
     @DisplayName("CA-4.1: existen los 10 índices idx_ de V2, incluido el parcial idx_lote_fefo")

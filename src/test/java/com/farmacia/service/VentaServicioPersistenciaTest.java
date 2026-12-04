@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Spec 003 con PostgreSQL real: CA-1.1, 1.2, 1.4, 2.1–2.3, 3.1, 3.2. */
+/** Reglas de VentaServicio con PostgreSQL real (Testcontainers). */
 class VentaServicioPersistenciaTest extends AbstractRepositorioIntegrationTest {
     private static final BigDecimal PRECIO = new BigDecimal("8.50");
 
@@ -65,7 +65,8 @@ class VentaServicioPersistenciaTest extends AbstractRepositorioIntegrationTest {
         assertEquals(new BigDecimal("34.00"), venta.get("total"));
         assertEquals(idVendedor, venta.get("id_usuario"));
         assertEquals(null, venta.get("id_cliente"), "Sin cliente: Público general");
-        assertTrue(resultado.numeroComprobante().matches("B001-\\d{8}"), resultado.numeroComprobante());        // Spec 014: la venta confirmada queda en la bitácora, en la misma transacción
+        assertTrue(resultado.numeroComprobante().matches("B001-\\d{8}"), resultado.numeroComprobante());
+        // La venta confirmada queda registrada en la bitácora dentro de la misma transacción
         assertEquals(1, contar("SELECT COUNT(*) FROM auditoria WHERE accion = 'CONFIRMAR_VENTA' "
                 + "AND entidad = 'VENTA' AND id_entidad = ?", String.valueOf(resultado.idVenta())));
         String detalleAuditoria = jdbcTemplate.queryForObject(

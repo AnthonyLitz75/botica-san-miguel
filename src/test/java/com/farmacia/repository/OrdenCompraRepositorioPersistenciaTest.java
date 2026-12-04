@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Pruebas de persistencia para OrdenCompraRepositorio (spec 018, CA-1.1 a CA-1.3).
+ * Pruebas de persistencia para OrdenCompraRepositorio.
  */
 class OrdenCompraRepositorioPersistenciaTest extends AbstractRepositorioIntegrationTest {
 

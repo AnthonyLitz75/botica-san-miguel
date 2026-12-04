@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Spec 003, CA-2.4: dos confirmaciones simultáneas de la última unidad, con dos hilos reales. */
+/** Dos confirmaciones simultáneas de la última unidad, con dos hilos reales. */
 class VentaConcurrenciaTransaccionalTest extends AbstractRepositorioIntegrationTest {
 
     @Autowired

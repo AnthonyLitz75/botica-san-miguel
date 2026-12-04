@@ -47,11 +47,10 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Spec 003 (US-1, US-2, US-3): reglas de VentaServicio con repositorios
- * simulados.
+ * Reglas de negocio de VentaServicio con repositorios simulados.
  */
 class VentaServicioTest {
-    /** Auditoría simulada (spec 014). */
+    /** Auditoría simulada. */
     private final AuditoriaServicio auditoria = org.mockito.Mockito.mock(AuditoriaServicio.class);
     private static final Clock RELOJ = Clock.fixed(Instant.parse("2026-11-10T15:00:00Z"), ZoneId.of("UTC"));
     private static final LocalDate HOY = LocalDate.of(2026, 11, 10);

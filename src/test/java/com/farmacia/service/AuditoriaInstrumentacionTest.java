@@ -28,7 +28,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Spec 014, CA-3.1 y CA-3.3: cada operación de catálogo registra su evento con el detalle correcto. */
+/** Cada operación de catálogo registra su evento de auditoría con el detalle de cambios. */
 class AuditoriaInstrumentacionTest {
     private final AuditoriaServicio auditoria = mock(AuditoriaServicio.class);
 

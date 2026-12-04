@@ -31,7 +31,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * Controlador web para la visualización del árbol y administración de categorías taxonómicas (spec 009).
+ * Controlador web para la visualización del árbol y administración de categorías taxonómicas.
  */
 @Controller
 @RequestMapping("/categorias")

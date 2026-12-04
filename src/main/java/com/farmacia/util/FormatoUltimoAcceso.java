@@ -7,7 +7,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
 /**
- * Formateador de fechas de último acceso según Spec 020 (CA-2.1 a CA-2.3).
+ * Formateador de fechas de último acceso.
  * Utiliza la zona horaria America/Lima y soporta Clock inyectado o por defecto.
  */
 public final class FormatoUltimoAcceso {
@@ -47,7 +47,7 @@ public final class FormatoUltimoAcceso {
     }
 
     /**
-     * Retorna "dd/MM/yyyy HH:mm" para el atributo title de la celda (CA-2.2), o null si es null.
+     * Retorna "dd/MM/yyyy HH:mm" para el atributo title de la celda, o null si es null.
      */
     public static String formatearCompleto(LocalDateTime fechaHora) {
         if (fechaHora == null) {

@@ -278,7 +278,7 @@
   }
 }
 
-/* Barras e Histogramas de Reportes en CSS (Spec 021, Boceto 07) */
+/* Barras e histogramas de reportes en CSS */
 .grafico-scroll-contenedor {
   overflow-x: auto;
   max-width: 100%;

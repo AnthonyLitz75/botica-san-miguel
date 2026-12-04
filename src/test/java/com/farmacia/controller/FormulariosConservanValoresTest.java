@@ -36,7 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Spec 013 (CA-4.1, CA-4.2, RNF-07): tras un error de validación, cada formulario CRUD vuelve con los valores
+ * Tras un error de validación, cada formulario CRUD vuelve con los valores
  * válidos que el usuario escribió y el error asociado a su campo; no se guarda nada.
  */
 @WebMvcTest({MedicamentoControlador.class, ProveedorControlador.class, ClienteWebControlador.class,

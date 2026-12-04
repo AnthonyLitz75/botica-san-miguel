@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * Pruebas unitarias de AccionAuditoria para la spec 018 (CA-2.1).
+ * Pruebas unitarias de AccionAuditoria y sus etiquetas legibles.
  */
 class AccionAuditoriaTest {
 

@@ -95,7 +95,7 @@ public class MovimientoInventarioServicio {
 
         /**
          * Resuelve el enlace de auditoría hacia la entidad de origen (venta u orden de compra)
-         * basándose en datos estructurados y validando los permisos del usuario autenticado (Ajuste 023).
+         * basándose en datos estructurados y validando los permisos del usuario autenticado.
          */
         public String resolverEnlaceOrigen(MovimientoInventario movimiento, Authentication authentication) {
                 if (movimiento == null || authentication == null) {

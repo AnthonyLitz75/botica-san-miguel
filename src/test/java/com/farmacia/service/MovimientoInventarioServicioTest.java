@@ -44,7 +44,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class MovimientoInventarioServicioTest {
-    /** Auditoría simulada (spec 014). */
+    /** Auditoría simulada. */
     private final AuditoriaServicio auditoria = org.mockito.Mockito.mock(AuditoriaServicio.class);
 
     private MovimientoInventarioRepositorio movimientoRepositorio;
@@ -418,7 +418,7 @@ class MovimientoInventarioServicioTest {
     }
 
     // -------------------------------------------------------------------------
-    // Pruebas TDD: Detalle de Movimiento (Ajuste 023)
+    // Detalle de Movimiento
     // -------------------------------------------------------------------------
 
     @Test

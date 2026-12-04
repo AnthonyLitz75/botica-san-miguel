@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 
-<!-- Fragmento principal de paginación para listados largos (Spec 023) -->
+<!--/* Fragmento principal de paginación para listados largos */-->
 <div th:fragment="control(p)" th:if="${p != null and p.total() > 0}"
      class="paginacion-contenedor flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-line">
     <!-- Texto informativo debajo de la tabla (a la izquierda en escritorio, centrado arriba en móvil) -->

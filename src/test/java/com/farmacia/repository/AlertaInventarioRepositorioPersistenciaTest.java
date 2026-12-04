@@ -67,7 +67,7 @@ class AlertaInventarioRepositorioPersistenciaTest extends AbstractRepositorioInt
 
     @Test
     void elHorizontePorVencerConfigurableExcluyeLotesFueraDeRango() {
-        // CA-5.2 (spec 002): reloj fijo y horizonte de 30 días; un lote a 45 días no figura, uno a 20 sí.
+        // Reloj fijo y horizonte de 30 días: un lote a 45 días no figura, uno a 20 sí.
         var reloj = java.time.Clock.fixed(java.time.Instant.parse("2026-11-10T15:00:00Z"), java.time.ZoneId.of("UTC"));
         LocalDate hoy = LocalDate.of(2026, 11, 10);
         String sufijo = UUID.randomUUID().toString().replace("-", "").substring(0, 10);

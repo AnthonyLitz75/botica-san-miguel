@@ -215,7 +215,7 @@ class MovimientoInventarioControladorTest {
     }
 
     // -------------------------------------------------------------------------
-    // Escenarios T508: Filtros, paginación, origen, responsable y cantidad
+    // Escenarios de filtros, paginación, origen, responsable y cantidad
     // -------------------------------------------------------------------------
     @Test
     @DisplayName("Escenario 8: GET /movimientos con filtros y página invoca servicio.listarKardex")

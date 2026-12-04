@@ -25,7 +25,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Controlador web para registrar existencias iniciales sin orden de compra (spec 006, RF-001, US-1).
+ * Controlador web para registrar existencias iniciales sin orden de compra.
  */
 @Controller
 @RequestMapping("/inventario/existencias-iniciales")

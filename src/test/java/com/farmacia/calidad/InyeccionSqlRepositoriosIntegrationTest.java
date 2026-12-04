@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
- * Pruebas de integración contra inyección SQL en repositorios relacionales con filtros (RNF-03, CA-1.3).
+ * Pruebas de integración contra inyección SQL en repositorios relacionales con filtros.
  * Verifica que payloads maliciosos tipo `' OR '1'='1` sean tratados como cadenas literales sin alterar
  * la sintaxis ni extraer registros no autorizados.
  */

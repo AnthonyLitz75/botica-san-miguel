@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Spec 003, US-5 (CA-5.1): la política FEFO decide la elegibilidad y el orden de los lotes. */
+/** La política FEFO decide la elegibilidad y el orden de prioridad de los lotes. */
 class PoliticaFefoTest {
     private static final LocalDate HOY = LocalDate.of(2026, 11, 10);
     private final PoliticaSeleccionLotes politica = new PoliticaFefo();

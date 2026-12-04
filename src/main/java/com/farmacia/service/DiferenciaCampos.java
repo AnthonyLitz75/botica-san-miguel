@@ -5,7 +5,7 @@ import java.util.Objects;
 import java.util.StringJoiner;
 
 /**
- * Describe qué campos cambiaron en una edición para el detalle de auditoría (spec 014, CA-3.3):
+ * Describe qué campos cambiaron en una edición para el detalle de auditoría:
  * {@code "precio_venta: 8.50 → 9.00; nombre: A → B"}. Solo se usa con datos no sensibles.
  */
 final class DiferenciaCampos {

@@ -7,7 +7,7 @@ import java.util.UUID;
 
 /**
  * Cuerpo de POST /ventas/confirmar.
- * Exige metodoPago (RF-02, CA-1.3); sin cliente, la venta es para "Público general".
+ * Exige {@code metodoPago}; sin cliente, la venta se registra para "Público general".
  */
 public record VentaConfirmacionFormulario(
         @Positive(message = "Selecciona un cliente válido") Integer idCliente,

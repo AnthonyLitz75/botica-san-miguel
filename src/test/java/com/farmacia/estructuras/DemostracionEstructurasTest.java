@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Pruebas demostrativas de las cuatro (4) estructuras de datos requeridas para la sustentación
- * académica de Algoritmos y Estructuras de Datos (AyE) (CA-4.3).
+ * académica de Algoritmos y Estructuras de Datos (AyE).
  */
 @DisplayName("Demostración Académica de Estructuras de Datos (AyE)")
 class DemostracionEstructurasTest {

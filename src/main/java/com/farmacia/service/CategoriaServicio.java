@@ -20,7 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Servicio de negocio para la gestión y navegación jerárquica de categorías de medicamentos (spec 009).
+ * Servicio de negocio para la gestión y navegación jerárquica de categorías de medicamentos.
  */
 @Service
 public class CategoriaServicio {
@@ -99,7 +99,7 @@ public class CategoriaServicio {
     }
 
     /**
-     * Registra una nueva categoría validando unicidad en el nivel y audita el evento (CA-2.1, CA-2.3, CA-2.4).
+     * Registra una nueva categoría validando unicidad en el nivel y audita el evento.
      */
     @Transactional(rollbackFor = Exception.class)
     public Integer crear(String nombre, Integer idPadre) {
@@ -125,7 +125,7 @@ public class CategoriaServicio {
     }
 
     /**
-     * Actualiza el nombre y/o padre de una categoría previniendo la formación de ciclos (CA-2.1, CA-2.3, CA-2.4).
+     * Actualiza el nombre y/o padre de una categoría previniendo la formación de ciclos.
      */
     @Transactional(rollbackFor = Exception.class)
     public void actualizar(Integer id, String nombre, Integer nuevoIdPadre) {
@@ -166,7 +166,7 @@ public class CategoriaServicio {
     }
 
     /**
-     * Desactiva una categoría asegurando que no tenga subcategorías ni medicamentos activos (CA-2.2, CA-2.4).
+     * Desactiva una categoría asegurando que no tenga subcategorías ni medicamentos activos.
      */
     @Transactional(rollbackFor = Exception.class)
     public void desactivar(Integer id) {
@@ -239,7 +239,7 @@ public class CategoriaServicio {
     }
 
     /**
-     * Calcula la suma de stock disponible de medicamentos activos de toda la rama (CA-3.1).
+     * Calcula la suma de stock disponible de medicamentos activos de toda la rama.
      * No cuenta lotes vencidos según la fecha de corte del reloj.
      */
     public int stockPorRama(Integer idCategoria) {

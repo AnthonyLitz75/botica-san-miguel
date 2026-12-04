@@ -37,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Spec 003, T310: POST /ventas/confirmar (200, 400, 403, 302) y vaciado de la preparación. */
+/** POST /ventas/confirmar (200, 400, 403, 302) y vaciado de la preparación. */
 @WebMvcTest(VentaControlador.class)
 @Import(SeguridadConfiguracion.class)
 class VentaControladorTest {

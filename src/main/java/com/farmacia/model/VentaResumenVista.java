@@ -3,7 +3,7 @@ package com.farmacia.model;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/** Fila resumida del historial de ventas (spec 005, CA-1.2, spec 016). */
+/** Fila resumida del historial de ventas. */
 public record VentaResumenVista(
         Integer idVenta,
         String numeroComprobante,

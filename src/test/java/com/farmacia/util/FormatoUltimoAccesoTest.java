@@ -11,7 +11,7 @@ import java.time.ZoneId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-/** Spec 020, US-2 (CA-2.1 a CA-2.3): formato de último acceso con Clock fijo. */
+/** Formato de último acceso con Clock fijo. */
 class FormatoUltimoAccesoTest {
 
     private static final ZoneId ZONA_LIMA = ZoneId.of("America/Lima");

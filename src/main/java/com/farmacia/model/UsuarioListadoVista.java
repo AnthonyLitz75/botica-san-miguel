@@ -4,7 +4,7 @@ import com.farmacia.util.FormatoUltimoAcceso;
 import java.time.LocalDateTime;
 
 /**
- * Vista de proyección para el listado de usuarios (Spec 020).
+ * Vista de proyección para el listado de usuarios.
  * Evita exponer el hash de contraseña y proporciona la fecha del último acceso con formato.
  */
 public record UsuarioListadoVista(

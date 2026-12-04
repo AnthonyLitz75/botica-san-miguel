@@ -11,7 +11,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * T1902: Prueba del umbral esFrecuente (9 -> no, 10 -> si, configurable). (CA-1.3)
+ * Prueba del umbral esFrecuente (9 -&gt; no, 10 -&gt; sí, configurable).
  */
 class ClienteFrecuenteTest {
 

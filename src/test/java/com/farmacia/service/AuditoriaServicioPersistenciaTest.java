@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Spec 014: propagaciones de AuditoriaServicio (CA-2.5, CA-3.2) y consulta filtrada (CA-4.1, CA-4.2). */
+/** Propagaciones transaccionales de AuditoriaServicio y consulta filtrada. */
 class AuditoriaServicioPersistenciaTest extends AbstractRepositorioIntegrationTest {
 
     @Autowired private AuditoriaServicio servicio;

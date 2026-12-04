@@ -18,7 +18,7 @@ public record Medicamento(
         Integer stockActual,
         Integer idCategoria) {
 
-    /** Constructor de compatibilidad (10 parámetros). */
+    /** Constructor sin categoría explícita (asigna {@code idCategoria = null}). */
     public Medicamento(
             Integer idMedicamento,
             String codigo,
@@ -33,7 +33,7 @@ public record Medicamento(
         this(idMedicamento, codigo, nombre, concentracion, presentacion, unidadControl, precioVenta, stockMinimo, activo, stockActual, null);
     }
 
-    /** Constructor de compatibilidad (9 parámetros). */
+    /** Constructor mínimo sin stock ni categoría explícitos (asigna {@code stockActual = 0} e {@code idCategoria = null}). */
     public Medicamento(
             Integer idMedicamento,
             String codigo,

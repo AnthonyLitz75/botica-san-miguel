@@ -1,7 +1,7 @@
 /**
  * modulos/pos-render-canasta.js — Renderizado seguro del DOM para la canasta de venta (Punto de Venta)
  * Botica San Miguel (AyE)
- * Renderizado sin innerHTML arbitrario en contenido de usuario (RNF-002, CA-2.4).
+ * Renderizado seguro del DOM sin innerHTML arbitrario en contenido de usuario.
  */
 
 import { formatearMoneda, MENSAJE_SESION_EXPIRADA, obtenerCsrf } from "../core/api-cliente.js";
@@ -66,7 +66,7 @@ export function mostrarAvisoCaja(mensaje) {
 }
 
 /**
- * Bloquea o desbloquea controles de acción durante peticiones activas (RF-007).
+ * Bloquea o desbloquea controles de acción durante peticiones activas.
  * @param {boolean} bloqueado 
  */
 export function toggleBotonesAccion(bloqueado) {
@@ -131,7 +131,7 @@ export function pintarEstado(estado, catalogoMedicamentos = []) {
   const detalles = estado.detalles || [];
   const tieneLineas = detalles.length > 0;
 
-  // Total en soles (RF-006) y resumen subtotal/descuento (spec 004)
+  // Total en soles y resumen de subtotal y descuento
   if (totalVenta) {
     totalVenta.textContent = formatearMoneda(estado.total);
   }
@@ -161,7 +161,7 @@ export function pintarEstado(estado, catalogoMedicamentos = []) {
     }
   }
 
-  // Botón Deshacer habilitado según puedeDeshacer (CA-4.2)
+  // Botón Deshacer habilitado según puedeDeshacer
   const contadorPila = document.getElementById("contador-pila");
   if (botonDeshacer) {
     const puede = Boolean(estado.puedeDeshacer);
@@ -178,7 +178,7 @@ export function pintarEstado(estado, catalogoMedicamentos = []) {
     }
   }
 
-  // Botón Confirmar deshabilitado con la preparación vacía (spec 003, CA-1.3)
+  // Botón Confirmar deshabilitado cuando la preparación está vacía
   const botonConfirmar = document.getElementById("boton-confirmar");
   if (botonConfirmar) {
     botonConfirmar.disabled = !tieneLineas;
@@ -199,13 +199,13 @@ export function pintarEstado(estado, catalogoMedicamentos = []) {
     btnCancelarVenta.style.cursor = "pointer";
   }
 
-  // Contador reactivo de productos en la canasta (estilo boceto)
+  // Contador reactivo de productos en la canasta
   const contadorCanasta = document.getElementById("contador-canasta");
   if (contadorCanasta) {
     contadorCanasta.textContent = `${detalles.length} ${detalles.length === 1 ? "producto" : "productos"}`;
   }
 
-  // Alternancia Estado Vacío (CA-1.1) vs Tabla de Líneas (CA-1.2)
+  // Alternancia entre estado vacío y tabla de líneas
   if (estadoVacio) {
     if (tieneLineas) {
       estadoVacio.classList.add("hidden");
@@ -222,7 +222,7 @@ export function pintarEstado(estado, catalogoMedicamentos = []) {
     }
   }
 
-  // Renderizado seguro de filas de la canasta (5 columnas integradas - Boceto 01)
+  // Renderizado seguro de filas de la canasta (5 columnas integradas)
   if (cuerpoLineas) {
     const activeEl = document.activeElement;
     let focusedStepSelector = null;

@@ -19,9 +19,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * Patrón Observer: escucha los eventos que publica Spring Security y los registra en la bitácora
- * (spec 014, US-2) sin acoplar la seguridad a la auditoría. Solo usa el nombre de usuario; nunca lee
+ * sin acoplar la seguridad a la auditoría. Solo usa el nombre de usuario; nunca lee
  * las credenciales del evento.
- * Actualiza también el último acceso del usuario de forma resiliente (spec 020, US-1 / RNF-02).
+ * Actualiza también el último acceso del usuario de forma resiliente.
  */
 @Component
 public class AuditoriaSeguridadOyente {
@@ -51,7 +51,7 @@ public class AuditoriaSeguridadOyente {
             try {
                 usuarioServicio.registrarAcceso(nombreUsuario);
             } catch (Exception excepcion) {
-                // RNF-02: una falla al actualizar el último acceso no interrumpe el login ni la auditoría
+                // Una falla al actualizar el último acceso no interrumpe el login ni la auditoría
                 log.warn("No se pudo actualizar el último acceso para el usuario {}: {}",
                         nombreUsuario, excepcion.getMessage());
             }

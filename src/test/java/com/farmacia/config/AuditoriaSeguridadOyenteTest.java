@@ -19,7 +19,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Spec 020: RNF-02 resiliencia ante excepciones en registrarAcceso. */
+/** Resiliencia ante excepciones en registrarAcceso al autenticar. */
 @ExtendWith(MockitoExtension.class)
 class AuditoriaSeguridadOyenteTest {
 

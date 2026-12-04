@@ -21,7 +21,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-/** Spec 014, US-2 (CA-2.1 a 2.4) y CA-1.2: eventos de acceso con login real. */
+/** Eventos de acceso en bitácora con login real. */
 @AutoConfigureMockMvc
 class AuditoriaAccesosTest extends AbstractRepositorioIntegrationTest {
     private static final String CLAVE = "ClaveSegura2026";

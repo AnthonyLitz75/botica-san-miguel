@@ -16,7 +16,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * Prueba estática de seguridad contra Inyección SQL (RNF-03, CA-1.2).
+ * Prueba estática de seguridad contra Inyección SQL.
  * Analiza el código fuente de los repositorios para garantizar que ninguna sentencia SQL
  * concatene variables directamente en lugar de usar parámetros posicionales '?'.
  */
@@ -33,7 +33,7 @@ class AuditoriaSqlTest {
             "\\b(?:SELECT|INSERT|UPDATE|DELETE|FROM|WHERE|AND|SET)\\b"
     );
 
-    // Lista blanca documentada de invocaciones seguras a métodos generadores de WHERE (CA-1.2, RNF-03)
+    // Lista blanca documentada de invocaciones seguras a métodos generadores de WHERE
     // Estos métodos no concatenan datos de usuario; solo devuelven fragmentos fijos con marcadores '?'
     private static final List<String> LISTA_BLANCA_METODOS_SEGUROS = List.of(
             "condiciones(filtro, parametros)",

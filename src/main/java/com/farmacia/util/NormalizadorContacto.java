@@ -3,7 +3,7 @@ package com.farmacia.util;
 import java.util.Locale;
 
 /**
- * Normalizador de datos de contacto (correo y teléfono) para Clientes y Proveedores (Spec 023).
+ * Normalizador de datos de contacto (correo y teléfono) para Clientes y Proveedores.
  */
 public final class NormalizadorContacto {
 

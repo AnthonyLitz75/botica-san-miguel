@@ -18,7 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Spec 013 (CA-2.1, CA-2.2): 403, 404 y 500 usan las plantillas propias de templates/error y no muestran
+ * 403, 404 y 500 usan las plantillas propias de templates/error y no muestran
  * detalles internos. MockMvc no reenvía los errores al contenedor, así que se invoca /error con los mismos
  * atributos que pondría el servidor. Usa el contexto completo (la resolución de vistas de error y las
  * propiedades server.error.* no se cargan en un @WebMvcTest).

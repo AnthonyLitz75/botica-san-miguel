@@ -67,7 +67,7 @@ public class AuditoriaRepositorio {
     }
 
     /**
-     * Cláusula WHERE con fragmentos constantes y marcadores {@code ?} (constitución 2): ningún dato del
+     * Cláusula WHERE con fragmentos constantes y marcadores {@code ?}: ningún dato del
      * usuario se concatena en el SQL.
      */
     private static String condiciones(Filtro filtro, List<Object> parametros) {

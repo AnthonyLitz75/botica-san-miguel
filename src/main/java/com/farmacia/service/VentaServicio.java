@@ -32,7 +32,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Confirmación de ventas (RF-12) y comprobante interno (RF-13).
+ * Confirmación de ventas y emisión del comprobante interno.
  * No depende de la sesión HTTP: recibe las líneas de la preparación y el
  * controlador la vacía
  * solo después de que la transacción se confirma.
@@ -63,7 +63,7 @@ public class VentaServicio {
     }
 
     /**
-     * Resultado de "Mis ventas" para el vendedor (spec 005, US-4).
+     * Resultado de "Mis ventas" para el vendedor.
      */
     public record MisVentas(
             List<VentaResumenVista> filas,
@@ -268,10 +268,9 @@ public class VentaServicio {
     }
 
     /**
-     * Consulta el historial general de ventas (solo ADMINISTRADOR; spec 005,
-     * RF-001, US-1).
-     * Por defecto consulta los últimos 30 días según el reloj; si hasta < desde se
-     * rechaza sin consultar (CA-1.4).
+     * Consulta el historial general de ventas (solo ADMINISTRADOR).
+     * Por defecto consulta los últimos 30 días según el reloj; si hasta &lt; desde se
+     * rechaza sin consultar.
      */
     public Historial listarHistorial(String nombreUsuario, FiltroVentasFormulario filtro, int pagina) {
         validarAdministrador(nombreUsuario);
@@ -295,7 +294,7 @@ public class VentaServicio {
     }
 
     /**
-     * Consulta las ventas propias del vendedor autenticado (spec 005, US-4, RF-005).
+     * Consulta las ventas propias del vendedor autenticado.
      * Rango máximo de 30 días, por defecto hoy según Clock.
      */
     public MisVentas listarMisVentas(String nombreUsuario, LocalDate desde, LocalDate hasta) {

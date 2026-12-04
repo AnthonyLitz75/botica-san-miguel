@@ -57,7 +57,7 @@ public class PreparacionVentaControlador {
         return servicio.obtener(autenticacion.getName());
     }
 
-    /** Fija el descuento (importe en soles) de una línea ya preparada (spec 004). */
+    /** Fija el descuento (importe en soles) de una línea ya preparada. */
     @PutMapping("/{idMedicamento:[0-9]+}/descuento")
     public PreparacionVentaVista aplicarDescuento(Authentication autenticacion,
             @PathVariable("idMedicamento") Integer idMedicamento,

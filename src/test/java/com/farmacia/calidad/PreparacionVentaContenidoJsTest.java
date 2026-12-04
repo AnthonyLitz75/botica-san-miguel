@@ -12,8 +12,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * T1903: Prueba de contenido: los scripts de la caja no deben contener el dato falso '14 compras'.
- * (CA-1.5, RNF-02).
+ * Prueba de contenido: los scripts de la caja no deben contener el literal '14 compras'.
  */
 class PreparacionVentaContenidoJsTest {
 

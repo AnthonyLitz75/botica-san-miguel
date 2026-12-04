@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Spec 024 / SEG-02: Verificación de cabeceras de seguridad HTTP en la web.
+ * Verificación de cabeceras de seguridad HTTP en la web.
  * Valida la presencia de Referrer-Policy strict-origin-when-cross-origin
  * preservando las cabeceras por defecto (X-Content-Type-Options, X-Frame-Options).
  */

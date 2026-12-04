@@ -35,7 +35,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * Pruebas TDD para AJUSTE 023 (paso 4A): detalle y confirmación de cancelación con modal compartido.
+ * Pruebas de vista de detalle y confirmación de cancelación de órdenes con modal compartido.
  */
 @WebMvcTest(OrdenCompraControlador.class)
 @Import({SeguridadConfiguracion.class, NavegacionCompartida.class})

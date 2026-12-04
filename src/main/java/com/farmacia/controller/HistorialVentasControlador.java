@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Consulta del historial general de ventas para el ADMINISTRADOR (spec 005, US-1, RF-001).
+ * Consulta del historial general de ventas para el ADMINISTRADOR.
  */
 @Controller
 public class HistorialVentasControlador {
@@ -76,7 +76,7 @@ public class HistorialVentasControlador {
     }
 
     /**
-     * Consulta de ventas propias del VENDEDOR autenticado para reimpresión (spec 005, US-4, RF-005).
+     * Consulta de ventas propias del VENDEDOR autenticado para reimpresión.
      */
     @GetMapping("/ventas/mias")
     public String misVentas(

@@ -1,7 +1,6 @@
 /**
-- Módulo de Control de Diálogos Modales Accesibles (Spec 015 - Bocetos 14 a 19).
-- Botica San Miguel - Vanilla JS con soporte WCAG 2.1 AA.
-- Refactorizado: Consume core/validador-docs.js (Principio DRY)
+ * Módulo de control de diálogos modales accesibles.
+ * Botica San Miguel - Vanilla JS con soporte WCAG 2.1 AA.
  */
 document.addEventListener("DOMContentLoaded", async () => {
   // Carga modular dinámica tolerante a fallos
@@ -30,8 +29,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   let ultimoElementoFoco = null;
 
   /**
-- Configura el formulario del modal según el disparador (modo crear, editar o subcategoría).
-     */
+   * Configura el formulario del modal según el disparador (modo crear, editar o subcategoría).
+   */
   function configurarFormularioModal(modal, disparador) {
     const form = modal.querySelector("form");
     if (!form) return;
@@ -312,7 +311,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         selPadreCat.value = "";
       }
 
-      // Existencias Iniciales (Spec 023)
+      // Existencias iniciales
       const inpMotivoExistencias = modal.querySelector(
         "#modal-existencias-motivo",
       );
@@ -329,10 +328,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   /**
-- Abre un modal por su ID, gestionando foco y estado accesible.
-- @param {string} modalId 
-- @param {HTMLElement} disparador 
-     */
+   * Abre un modal por su ID, gestionando foco y estado accesible.
+   * @param {string} modalId
+   * @param {HTMLElement|null} disparador
+   */
   function abrirModal(modalId, disparador = null) {
     const modal = document.getElementById(modalId);
     if (!modal) return;
@@ -384,8 +383,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   /**
-- Cierra el modal activo y devuelve el foco al disparador original.
-     */
+   * Cierra el modal activo y devuelve el foco al disparador original.
+   */
   function cerrarModalActivo() {
     if (!modalActivo) return;
 
@@ -409,7 +408,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
-  // Variable para rastrear el formulario pendiente de confirmación (Spec 023)
+  // Variable para rastrear el formulario pendiente de confirmación
   let formularioPendienteConfirmacion = null;
 
   // Interceptar clics en disparadores de modales (Progressive Enhancement)
@@ -498,7 +497,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
-  // Toggle segmentado DNI / RUC en modales (Boceto 14)
+  // Selector segmentado DNI / RUC en modales
   document.addEventListener("click", (e) => {
     const btnToggle = e.target.closest(".btn-toggle-doc");
     if (!btnToggle) return;
@@ -541,7 +540,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
-  // Validación interactiva en tiempo real para DNI / RUC según bocetos (reutiliza core/validador-docs.js)
+  // Validación interactiva en tiempo real para DNI / RUC y teléfono
   document.addEventListener("input", (e) => {
     const input = e.target;
 
@@ -618,7 +617,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
-  // Intercepción de formularios con confirmación previa (Spec 023)
+  // Intercepción de formularios con confirmación previa
   document.addEventListener(
     "submit",
     (e) => {

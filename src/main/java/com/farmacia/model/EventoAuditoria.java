@@ -4,7 +4,7 @@ import com.farmacia.service.AccionAuditoria;
 
 import java.time.LocalDateTime;
 
-/** Fila de la bitácora de auditoría (spec 014 y 018). */
+/** Fila de la bitácora de auditoría. */
 public record EventoAuditoria(
         Long idAuditoria,
         LocalDateTime fechaHora,
@@ -18,7 +18,7 @@ public record EventoAuditoria(
         String ipOrigen) {
 
     /**
-     * Devuelve la etiqueta legible de la acción o el código original si es desconocida (CA-2.1, CA-2.5).
+     * Devuelve la etiqueta legible de la acción o el código original si es desconocida.
      */
     public String etiquetaAccion() {
         return etiquetaAccion(this.accion);
@@ -36,7 +36,7 @@ public record EventoAuditoria(
     }
 
     /**
-     * Devuelve la etiqueta legible del resultado (CA-2.2).
+     * Devuelve la etiqueta legible del resultado.
      */
     public String etiquetaResultado() {
         return etiquetaResultado(this.resultado);
@@ -55,7 +55,7 @@ public record EventoAuditoria(
     }
 
     /**
-     * Devuelve la etiqueta humana legible de la entidad (Boceto 06).
+     * Devuelve la etiqueta legible de la entidad.
      */
     public String etiquetaEntidad() {
         return etiquetaEntidad(this.entidad);
