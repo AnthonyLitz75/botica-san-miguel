@@ -5,21 +5,17 @@ import com.farmacia.estructuras.ArbolCategorias;
 import com.farmacia.model.Medicamento;
 import com.farmacia.service.CategoriaServicio;
 import com.farmacia.service.MedicamentoServicio;
-import com.farmacia.util.AvisoFlash;
+import com.farmacia.util.RespuestaFormularioAjax;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -92,45 +88,15 @@ public class MedicamentoControlador {
             HttpServletResponse response,
             @RequestHeader(value = "X-Requested-With", required = false) String requestedWith,
             @RequestHeader(value = "Accept", required = false) String accept) {
-
-        boolean esAjax = "XMLHttpRequest".equalsIgnoreCase(requestedWith)
-                || (accept != null && accept.contains("application/json"));
-
+        boolean esAjax = RespuestaFormularioAjax.esAjax(requestedWith, accept);
         if (resultado.hasErrors()) {
-            if (esAjax) {
-                Map<String, String> errores = new LinkedHashMap<>();
-                for (FieldError err : resultado.getFieldErrors()) {
-                    errores.putIfAbsent(err.getField(), err.getDefaultMessage());
-                }
-                return ResponseEntity.badRequest().body(Map.of("errores", errores));
-            }
-            redireccion.addFlashAttribute("org.springframework.validation.BindingResult.formulario", resultado);
-            redireccion.addFlashAttribute("formulario", formulario);
-            redireccion.addFlashAttribute("abrirModal", "crear");
-            return "redirect:/medicamentos";
+            return responderErrorValidacion(esAjax, resultado, formulario, redireccion, null, "crear", null);
         }
-
         try {
             servicio.guardar(formulario);
-            if (esAjax) {
-                AvisoFlash.guardar(request, response, "/medicamentos", "Medicamento registrado correctamente.");
-                return ResponseEntity.ok(Map.of("ok", true, "url", "/medicamentos"));
-            }
-            redireccion.addFlashAttribute("mensaje", "Medicamento registrado correctamente.");
-            return "redirect:/medicamentos";
+            return responderExito(esAjax, request, response, redireccion, "Medicamento registrado correctamente.");
         } catch (DuplicateKeyException excepcion) {
-            if (esAjax) {
-                return ResponseEntity.badRequest().body(Map.of(
-                        "errores", Map.of("codigo", "Ya existe un medicamento con este código")));
-            }
-            resultado.rejectValue(
-                    "codigo",
-                    "codigo.duplicado",
-                    "Ya existe un medicamento con este código");
-            redireccion.addFlashAttribute("org.springframework.validation.BindingResult.formulario", resultado);
-            redireccion.addFlashAttribute("formulario", formulario);
-            redireccion.addFlashAttribute("abrirModal", "crear");
-            return "redirect:/medicamentos";
+            return responderDuplicado(esAjax, resultado, formulario, redireccion, null, "crear", null);
         }
     }
 
@@ -168,62 +134,61 @@ public class MedicamentoControlador {
             HttpServletResponse response,
             @RequestHeader(value = "X-Requested-With", required = false) String requestedWith,
             @RequestHeader(value = "Accept", required = false) String accept) {
-
-        boolean esAjax = "XMLHttpRequest".equalsIgnoreCase(requestedWith)
-                || (accept != null && accept.contains("application/json"));
-
+        boolean esAjax = RespuestaFormularioAjax.esAjax(requestedWith, accept);
         Medicamento existente = servicio.buscarPorId(id).orElseThrow(
-                () -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Medicamento no encontrado"));
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Medicamento no encontrado"));
+        String titulo = "Editar " + existente.nombre();
 
         if (resultado.hasErrors()) {
-            if (esAjax) {
-                Map<String, String> errores = new LinkedHashMap<>();
-                for (FieldError err : resultado.getFieldErrors()) {
-                    errores.putIfAbsent(err.getField(), err.getDefaultMessage());
-                }
-                return ResponseEntity.badRequest().body(Map.of("errores", errores));
-            }
-            redireccion.addFlashAttribute("org.springframework.validation.BindingResult.formulario", resultado);
-            redireccion.addFlashAttribute("formulario", formulario);
-            redireccion.addFlashAttribute("idMedicamentoEditar", id);
-            redireccion.addFlashAttribute("tituloModalEditar", "Editar " + existente.nombre());
-            redireccion.addFlashAttribute("abrirModal", "editar");
-            return "redirect:/medicamentos";
+            return responderErrorValidacion(esAjax, resultado, formulario, redireccion, id, "editar", titulo);
         }
-
         try {
-            boolean actualizado = servicio.actualizar(id, formulario);
-
-            if (!actualizado) {
-                throw new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Medicamento no encontrado");
+            if (!servicio.actualizar(id, formulario)) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Medicamento no encontrado");
             }
-            if (esAjax) {
-                AvisoFlash.guardar(request, response, "/medicamentos",
-                        "Cambios del medicamento guardados correctamente.");
-                return ResponseEntity.ok(Map.of("ok", true, "url", "/medicamentos"));
-            }
-            redireccion.addFlashAttribute("mensaje", "Cambios del medicamento guardados correctamente.");
-            return "redirect:/medicamentos";
+            return responderExito(esAjax, request, response, redireccion,
+                    "Cambios del medicamento guardados correctamente.");
         } catch (DuplicateKeyException excepcion) {
-            if (esAjax) {
-                return ResponseEntity.badRequest().body(Map.of(
-                        "errores", Map.of("codigo", "Ya existe un medicamento con este código")));
-            }
-            resultado.rejectValue(
-                    "codigo",
-                    "codigo.duplicado",
-                    "Ya existe un medicamento con este código");
-            redireccion.addFlashAttribute("org.springframework.validation.BindingResult.formulario", resultado);
-            redireccion.addFlashAttribute("formulario", formulario);
-            redireccion.addFlashAttribute("idMedicamentoEditar", id);
-            redireccion.addFlashAttribute("tituloModalEditar", "Editar " + existente.nombre());
-            redireccion.addFlashAttribute("abrirModal", "editar");
-            return "redirect:/medicamentos";
+            return responderDuplicado(esAjax, resultado, formulario, redireccion, id, "editar", titulo);
         }
+    }
+
+    private Object responderExito(boolean esAjax, HttpServletRequest request, HttpServletResponse response,
+            RedirectAttributes redireccion, String mensaje) {
+        if (esAjax) {
+            return RespuestaFormularioAjax.exito(request, response, "/medicamentos", mensaje);
+        }
+        redireccion.addFlashAttribute("mensaje", mensaje);
+        return "redirect:/medicamentos";
+    }
+
+    private Object responderDuplicado(boolean esAjax, BindingResult resultado, MedicamentoFormulario formulario,
+            RedirectAttributes redireccion, Integer idEditar, String modal, String tituloModal) {
+        if (esAjax) {
+            return RespuestaFormularioAjax.errorCampo("codigo", "Ya existe un medicamento con este código");
+        }
+        resultado.rejectValue("codigo", "codigo.duplicado", "Ya existe un medicamento con este código");
+        return redirigirConErrores(resultado, formulario, redireccion, idEditar, modal, tituloModal);
+    }
+
+    private Object responderErrorValidacion(boolean esAjax, BindingResult resultado, MedicamentoFormulario formulario,
+            RedirectAttributes redireccion, Integer idEditar, String modal, String tituloModal) {
+        if (esAjax) {
+            return RespuestaFormularioAjax.erroresValidacion(resultado);
+        }
+        return redirigirConErrores(resultado, formulario, redireccion, idEditar, modal, tituloModal);
+    }
+
+    private String redirigirConErrores(BindingResult resultado, MedicamentoFormulario formulario,
+            RedirectAttributes redireccion, Integer idEditar, String modal, String tituloModal) {
+        redireccion.addFlashAttribute("org.springframework.validation.BindingResult.formulario", resultado);
+        redireccion.addFlashAttribute("formulario", formulario);
+        if (idEditar != null) {
+            redireccion.addFlashAttribute("idMedicamentoEditar", idEditar);
+            redireccion.addFlashAttribute("tituloModalEditar", tituloModal);
+        }
+        redireccion.addFlashAttribute("abrirModal", modal);
+        return "redirect:/medicamentos";
     }
 
     @PostMapping("/{id}/desactivar")

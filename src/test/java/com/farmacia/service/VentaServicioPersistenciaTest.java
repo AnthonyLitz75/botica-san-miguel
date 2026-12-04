@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
@@ -27,7 +28,7 @@ class VentaServicioPersistenciaTest extends AbstractRepositorioIntegrationTest {
 
     private int idVendedor;
     private int idMedicamento;
-    private final LocalDate hoy = LocalDate.now();
+    private final LocalDate hoy = LocalDate.now(ZoneId.of("America/Lima"));
 
     @BeforeEach
     void preparar() {

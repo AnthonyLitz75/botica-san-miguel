@@ -251,14 +251,16 @@ class EsquemaModeloPersistenciaTest extends AbstractRepositorioIntegrationTest {
     @Test
     @DisplayName("PostgreSQL permite contactos opcionales nulos y valores canónicos")
     void contactoNuloYNormalizadoPasa() {
-        jdbcTemplate.update("""
+        int filasProveedor = jdbcTemplate.update("""
                 INSERT INTO proveedor(ruc, razon_social, telefono, correo)
                 VALUES (?, 'Proveedor contacto', '987654321', 'ventas@example.com')
                 """, RucDePrueba.generar());
-        jdbcTemplate.update("""
+        int filasCliente = jdbcTemplate.update("""
                 INSERT INTO cliente(tipo_documento, numero_documento, nombre_completo, telefono, correo)
                 VALUES ('DNI', '87654321', 'Cliente sin contacto', NULL, NULL)
                 """);
+        assertEquals(1, filasProveedor);
+        assertEquals(1, filasCliente);
     }
 
     // ---------------------------------------------------------------- auxiliares

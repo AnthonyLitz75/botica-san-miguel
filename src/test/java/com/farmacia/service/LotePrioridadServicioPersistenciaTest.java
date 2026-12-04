@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -37,12 +38,13 @@ class LotePrioridadServicioPersistenciaTest extends AbstractRepositorioIntegrati
 
     @Test
     void consultaLotesVigentesYProponeElMasProximoDesdePostgresql() {
+        LocalDate hoy = LocalDate.now(ZoneId.of("America/Lima"));
         jdbc.update("INSERT INTO lote(id_medicamento,numero_lote,fecha_vencimiento,stock_actual) VALUES (?,?,?,?)",
-                medicamentoId, "FEFO-LEJANO", LocalDate.now().plusDays(50), 8);
+                medicamentoId, "FEFO-LEJANO", hoy.plusDays(50), 8);
         jdbc.update("INSERT INTO lote(id_medicamento,numero_lote,fecha_vencimiento,stock_actual) VALUES (?,?,?,?)",
-                medicamentoId, "FEFO-VENCIDO", LocalDate.now().minusDays(1), 10);
+                medicamentoId, "FEFO-VENCIDO", hoy.minusDays(1), 10);
         jdbc.update("INSERT INTO lote(id_medicamento,numero_lote,fecha_vencimiento,stock_actual) VALUES (?,?,?,?)",
-                medicamentoId, "FEFO-CERCANO", LocalDate.now().plusDays(5), 2);
+                medicamentoId, "FEFO-CERCANO", hoy.plusDays(5), 2);
 
         var asignaciones = servicio.planificarSalida(medicamentoId, 5);
 

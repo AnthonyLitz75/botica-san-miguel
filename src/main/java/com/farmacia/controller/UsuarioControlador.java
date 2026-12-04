@@ -6,21 +6,18 @@ import com.farmacia.dto.UsuarioFormulario;
 import com.farmacia.model.Usuario;
 import com.farmacia.model.UsuarioListadoVista;
 import com.farmacia.service.UsuarioServicio;
-import com.farmacia.util.AvisoFlash;
+import com.farmacia.util.RespuestaFormularioAjax;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -84,60 +81,17 @@ public class UsuarioControlador {
             HttpServletResponse response,
             @RequestHeader(value = "X-Requested-With", required = false) String requestedWith,
             @RequestHeader(value = "Accept", required = false) String accept) {
-
-        boolean esAjax = "XMLHttpRequest".equalsIgnoreCase(requestedWith)
-                || (accept != null && accept.contains("application/json"));
-
+        boolean esAjax = RespuestaFormularioAjax.esAjax(requestedWith, accept);
         if (resultado.hasErrors()) {
-            if (esAjax) {
-                Map<String, String> errores = new LinkedHashMap<>();
-                for (FieldError err : resultado.getFieldErrors()) {
-                    errores.putIfAbsent(err.getField(), err.getDefaultMessage());
-                }
-                return ResponseEntity.badRequest().body(Map.of("errores", errores));
-            }
-            model.addAttribute("roles", ROLES_DISPONIBLES);
-            model.addAttribute("idUsuario", null);
-            return "usuarios/formulario";
+            return vistaErrorUsuario(esAjax, resultado, model, null);
         }
-
         try {
             servicio.crear(autenticacion.getName(), formulario);
-            if (esAjax) {
-                AvisoFlash.guardar(request, response, "/usuarios", "Usuario registrado correctamente.");
-                return ResponseEntity.ok(Map.of("ok", true, "url", "/usuarios"));
-            }
-            redireccion.addFlashAttribute("mensaje", "Usuario registrado correctamente.");
-            return "redirect:/usuarios";
+            return responderExitoUsuario(esAjax, request, response, redireccion, "Usuario registrado correctamente.");
         } catch (DuplicateKeyException excepcion) {
-            String nombreUsuario = formulario.nombreUsuario();
-            String mensaje = (nombreUsuario != null && !nombreUsuario.isBlank())
-                    ? "Ya existe un usuario con el nombre de usuario: " + nombreUsuario.strip()
-                    : "Ya existe un usuario con ese nombre de usuario";
-            if (esAjax) {
-                return ResponseEntity.badRequest().body(Map.of("errores", Map.of("nombreUsuario", mensaje)));
-            }
-            resultado.rejectValue("nombreUsuario", "usuario.duplicado", mensaje);
-            model.addAttribute("roles", ROLES_DISPONIBLES);
-            model.addAttribute("idUsuario", null);
-            return "usuarios/formulario";
+            return manejarUsuarioDuplicado(formulario, esAjax, resultado, model);
         } catch (IllegalArgumentException excepcion) {
-            if (esAjax) {
-                Map<String, String> errores = new LinkedHashMap<>();
-                String msg = excepcion.getMessage();
-                if (msg != null && msg.toLowerCase().contains("nombre de usuario")) {
-                    errores.put("nombreUsuario", msg);
-                } else if (msg != null && msg.toLowerCase().contains("contraseña")) {
-                    errores.put("clave", msg);
-                } else {
-                    errores.put("nombre", msg != null ? msg : "Error al registrar usuario");
-                }
-                return ResponseEntity.badRequest().body(Map.of("errores", errores));
-            }
-            resultado.reject("usuario.invalido", excepcion.getMessage());
-            model.addAttribute("roles", ROLES_DISPONIBLES);
-            model.addAttribute("idUsuario", null);
-            return "usuarios/formulario";
+            return manejarArgumentoInvalidoCreacion(excepcion, esAjax, resultado, model);
         }
     }
 
@@ -172,47 +126,87 @@ public class UsuarioControlador {
             HttpServletResponse response,
             @RequestHeader(value = "X-Requested-With", required = false) String requestedWith,
             @RequestHeader(value = "Accept", required = false) String accept) {
-
-        boolean esAjax = "XMLHttpRequest".equalsIgnoreCase(requestedWith)
-                || (accept != null && accept.contains("application/json"));
-
+        boolean esAjax = RespuestaFormularioAjax.esAjax(requestedWith, accept);
         if (resultado.hasErrors()) {
-            if (esAjax) {
-                Map<String, String> errores = new LinkedHashMap<>();
-                for (FieldError err : resultado.getFieldErrors()) {
-                    errores.putIfAbsent(err.getField(), err.getDefaultMessage());
-                }
-                return ResponseEntity.badRequest().body(Map.of("errores", errores));
-            }
-            model.addAttribute("idUsuario", idUsuario);
-            model.addAttribute("roles", ROLES_DISPONIBLES);
-            return "usuarios/formulario";
+            return vistaErrorUsuario(esAjax, resultado, model, idUsuario);
         }
-
         try {
             servicio.actualizar(autenticacion.getName(), idUsuario, formulario);
-            if (esAjax) {
-                AvisoFlash.guardar(request, response, "/usuarios", "Cambios del usuario guardados correctamente.");
-                return ResponseEntity.ok(Map.of("ok", true, "url", "/usuarios"));
-            }
-            redireccion.addFlashAttribute("mensaje", "Cambios del usuario guardados correctamente.");
-            return "redirect:/usuarios";
+            return responderExitoUsuario(esAjax, request, response, redireccion,
+                    "Cambios del usuario guardados correctamente.");
         } catch (IllegalStateException | IllegalArgumentException excepcion) {
-            if (esAjax) {
-                Map<String, String> errores = new LinkedHashMap<>();
-                String msg = excepcion.getMessage();
-                if (msg != null && msg.toLowerCase().contains("rol")) {
-                    errores.put("rol", msg);
-                } else {
-                    errores.put("nombre", msg != null ? msg : "Error al actualizar usuario");
-                }
-                return ResponseEntity.badRequest().body(Map.of("errores", errores));
-            }
-            resultado.reject("usuario.invalido", excepcion.getMessage());
-            model.addAttribute("idUsuario", idUsuario);
-            model.addAttribute("roles", ROLES_DISPONIBLES);
-            return "usuarios/formulario";
+            return manejarErrorActualizacion(excepcion, esAjax, resultado, model, idUsuario);
         }
+    }
+
+    private Object vistaErrorUsuario(boolean esAjax, BindingResult resultado, Model model, Integer idUsuario) {
+        if (esAjax) {
+            return RespuestaFormularioAjax.erroresValidacion(resultado);
+        }
+        model.addAttribute("roles", ROLES_DISPONIBLES);
+        model.addAttribute("idUsuario", idUsuario);
+        return "usuarios/formulario";
+    }
+
+    private Object responderExitoUsuario(boolean esAjax, HttpServletRequest request, HttpServletResponse response,
+            RedirectAttributes redireccion, String mensaje) {
+        if (esAjax) {
+            return RespuestaFormularioAjax.exito(request, response, "/usuarios", mensaje);
+        }
+        redireccion.addFlashAttribute("mensaje", mensaje);
+        return "redirect:/usuarios";
+    }
+
+    private Object manejarUsuarioDuplicado(UsuarioFormulario formulario, boolean esAjax,
+            BindingResult resultado, Model model) {
+        String nombreUsuario = formulario.nombreUsuario();
+        String mensaje = (nombreUsuario != null && !nombreUsuario.isBlank())
+                ? "Ya existe un usuario con el nombre de usuario: " + nombreUsuario.strip()
+                : "Ya existe un usuario con ese nombre de usuario";
+        if (esAjax) {
+            return RespuestaFormularioAjax.errorCampo("nombreUsuario", mensaje);
+        }
+        resultado.rejectValue("nombreUsuario", "usuario.duplicado", mensaje);
+        model.addAttribute("roles", ROLES_DISPONIBLES);
+        model.addAttribute("idUsuario", null);
+        return "usuarios/formulario";
+    }
+
+    private Object manejarArgumentoInvalidoCreacion(IllegalArgumentException excepcion, boolean esAjax,
+            BindingResult resultado, Model model) {
+        if (esAjax) {
+            String msg = excepcion.getMessage();
+            String campo = resolverCampoErrorCreacion(msg);
+            return RespuestaFormularioAjax.errorCampo(campo, msg != null ? msg : "Error al registrar usuario");
+        }
+        resultado.reject("usuario.invalido", excepcion.getMessage());
+        model.addAttribute("roles", ROLES_DISPONIBLES);
+        model.addAttribute("idUsuario", null);
+        return "usuarios/formulario";
+    }
+
+    private String resolverCampoErrorCreacion(String msg) {
+        if (msg == null) {
+            return "nombre";
+        }
+        String lower = msg.toLowerCase();
+        if (lower.contains("nombre de usuario")) {
+            return "nombreUsuario";
+        }
+        return lower.contains("contraseña") ? "clave" : "nombre";
+    }
+
+    private Object manejarErrorActualizacion(RuntimeException excepcion, boolean esAjax,
+            BindingResult resultado, Model model, Integer idUsuario) {
+        if (esAjax) {
+            String msg = excepcion.getMessage();
+            String campo = (msg != null && msg.toLowerCase().contains("rol")) ? "rol" : "nombre";
+            return RespuestaFormularioAjax.errorCampo(campo, msg != null ? msg : "Error al actualizar usuario");
+        }
+        resultado.reject("usuario.invalido", excepcion.getMessage());
+        model.addAttribute("idUsuario", idUsuario);
+        model.addAttribute("roles", ROLES_DISPONIBLES);
+        return "usuarios/formulario";
     }
 
     @PostMapping("/{idUsuario}/clave")

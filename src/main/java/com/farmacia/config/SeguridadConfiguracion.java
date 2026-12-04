@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -111,142 +112,8 @@ public class SeguridadConfiguracion {
         public SecurityFilterChain securityFilterChain(HttpSecurity http,
                         ObjectProvider<LimiteSolicitudesFiltro> filtroLimites)
                         throws Exception {
-
                 http
-                                .authorizeHttpRequests(autorizacion -> autorizacion
-                                                .requestMatchers("/css/**", "/js/**", "/images/**", "/error", "/favicon.ico").permitAll()
-
-                                                // Inicio: redirige a la pantalla principal
-                                                .requestMatchers(HttpMethod.GET, "/")
-                                                .hasAnyRole("ADMINISTRADOR", "VENDEDOR", "ALMACENERO", "COMPRAS")
-
-                                                .requestMatchers(
-                                                                HttpMethod.GET,
-                                                                "/medicamentos",
-                                                                "/medicamentos/{idMedicamento}/lotes")
-                                                .hasAnyRole(
-                                                                "ADMINISTRADOR",
-                                                                "VENDEDOR",
-                                                                "ALMACENERO",
-                                                                "COMPRAS")
-
-                                                .requestMatchers("/medicamentos", "/medicamentos/**")
-                                                .hasRole("ADMINISTRADOR")
-
-                                                .requestMatchers(HttpMethod.GET, "/proveedores")
-                                                .hasAnyRole(
-                                                                "ADMINISTRADOR",
-                                                                "COMPRAS",
-                                                                "ALMACENERO")
-
-                                                .requestMatchers("/proveedores", "/proveedores/**")
-                                                .hasAnyRole("ADMINISTRADOR", "COMPRAS")
-
-                                                .requestMatchers(HttpMethod.GET, "/movimientos", "/movimientos/**")
-                                                .hasAnyRole("ADMINISTRADOR", "ALMACENERO")
-                                                .requestMatchers("/movimientos", "/movimientos/**")
-                                                .denyAll()
-
-                                                .requestMatchers(
-                                                                HttpMethod.GET,
-                                                                "/salidas/nueva",
-                                                                "/lotes/{idLote}/salida")
-                                                .hasAnyRole("ADMINISTRADOR", "ALMACENERO")
-
-                                                .requestMatchers(
-                                                                HttpMethod.POST,
-                                                                "/salidas/nueva",
-                                                                "/lotes/{idLote}/salida")
-                                                .hasAnyRole("ADMINISTRADOR", "ALMACENERO")
-
-                                                // Existencias iniciales: solo ADMINISTRADOR y ALMACENERO
-                                                .requestMatchers("/inventario/existencias-iniciales")
-                                                .hasAnyRole("ADMINISTRADOR", "ALMACENERO")
-
-                                                .requestMatchers("/lotes/**")
-                                                .denyAll()
-
-                                                .requestMatchers(HttpMethod.GET, "/alertas")
-                                                .hasAnyRole("ADMINISTRADOR", "COMPRAS", "ALMACENERO", "VENDEDOR")
-
-                                                .requestMatchers("/clientes", "/clientes/**")
-                                                .hasAnyRole("ADMINISTRADOR", "VENDEDOR")
-
-                                                // Categorías taxonómicas: consulta para roles con acceso a catálogo, gestión solo ADMINISTRADOR
-                                                .requestMatchers(HttpMethod.GET, "/categorias")
-                                                .hasAnyRole("ADMINISTRADOR", "VENDEDOR", "ALMACENERO", "COMPRAS")
-                                                .requestMatchers("/categorias", "/categorias/**")
-                                                .hasRole("ADMINISTRADOR")
-
-                                                .requestMatchers(
-                                                                HttpMethod.GET,
-                                                                "/ordenes-compra",
-                                                                "/ordenes-compra/{idOrden:[0-9]+}")
-                                                .hasAnyRole("ADMINISTRADOR", "COMPRAS", "ALMACENERO")
-
-                                                .requestMatchers(HttpMethod.GET, "/ordenes-compra/nuevo")
-                                                .hasAnyRole("ADMINISTRADOR", "COMPRAS")
-
-                                                .requestMatchers(HttpMethod.POST, "/ordenes-compra")
-                                                .hasAnyRole("ADMINISTRADOR", "COMPRAS")
-
-                                                .requestMatchers(HttpMethod.GET, "/ordenes-compra/{idOrden:[0-9]+}/recepcion")
-                                                .hasAnyRole("ADMINISTRADOR", "ALMACENERO")
-                                                .requestMatchers(HttpMethod.POST, "/ordenes-compra/{idOrden:[0-9]+}/recepcion")
-                                                .hasAnyRole("ADMINISTRADOR", "ALMACENERO")
-                                                .requestMatchers(HttpMethod.POST, "/ordenes-compra/{idOrden:[0-9]+}/cancelar")
-                                                .hasAnyRole("ADMINISTRADOR", "COMPRAS")
-
-                                                .requestMatchers("/ordenes-compra", "/ordenes-compra/**")
-                                                .denyAll()
-
-                                                .requestMatchers(
-                                                                HttpMethod.GET,
-                                                                "/ventas/nueva",
-                                                                "/ventas/preparacion",
-                                                                "/ventas/preparacion/medicamentos",
-                                                                "/ventas/preparacion/clientes")
-                                                .hasAnyRole("ADMINISTRADOR", "VENDEDOR")
-                                                .requestMatchers(HttpMethod.POST, "/ventas/preparacion", "/ventas/preparacion/deshacer")
-                                                .hasAnyRole("ADMINISTRADOR", "VENDEDOR")
-                                                .requestMatchers(HttpMethod.DELETE, "/ventas/preparacion", "/ventas/preparacion/{idMedicamento:[0-9]+}")
-                                                .hasAnyRole("ADMINISTRADOR", "VENDEDOR")
-                                                // Gestión de usuarios: solo ADMINISTRADOR
-                                                .requestMatchers("/usuarios", "/usuarios/**")
-                                                .hasRole("ADMINISTRADOR")
-
-                                                // Reportes de gestión: solo ADMINISTRADOR
-                                                .requestMatchers("/reportes", "/reportes/**")
-                                                .hasRole("ADMINISTRADOR")
-
-                                                // Auditoría: solo ADMINISTRADOR
-                                                .requestMatchers(HttpMethod.GET, "/auditoria", "/auditoria.csv")
-                                                .hasRole("ADMINISTRADOR")
-
-                                                // Fragmentación (BD II): solo ADMINISTRADOR
-                                                .requestMatchers(HttpMethod.GET, "/fragmentacion")
-                                                .hasRole("ADMINISTRADOR")
-
-                                                // Historial general de ventas: solo ADMINISTRADOR
-                                                .requestMatchers(HttpMethod.GET, "/ventas")
-                                                .hasRole("ADMINISTRADOR")
-
-                                                // Mis ventas para el vendedor: solo VENDEDOR
-                                                .requestMatchers(HttpMethod.GET, "/ventas/mias")
-                                                .hasRole("VENDEDOR")
-
-                                                .requestMatchers(HttpMethod.PUT, "/ventas/preparacion/{idMedicamento:[0-9]+}/descuento")
-                                                .hasAnyRole("ADMINISTRADOR", "VENDEDOR")
-                                                .requestMatchers(HttpMethod.PUT, "/ventas/preparacion/{idMedicamento:[0-9]+}/cantidad")
-                                                .hasAnyRole("ADMINISTRADOR", "VENDEDOR")
-                                                .requestMatchers(HttpMethod.POST, "/ventas/confirmar")
-                                                .hasAnyRole("ADMINISTRADOR", "VENDEDOR")
-                                                .requestMatchers(HttpMethod.GET, "/ventas/{idVenta:[0-9]+}")
-                                                .hasAnyRole("ADMINISTRADOR", "VENDEDOR")
-
-                                                // Seguridad por defecto: toda ruta no declarada se deniega.
-                                                // Una ruta nueva debe tener su regla aquí y su caso en MatrizRutasTest.
-                                                .anyRequest().denyAll())
+                                .authorizeHttpRequests(this::configurarAutorizaciones)
                                 .headers(headers -> headers
                                                 .referrerPolicy(referrer -> referrer
                                                                 .policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
@@ -271,7 +138,87 @@ public class SeguridadConfiguracion {
                 if (filtro != null) {
                         http.addFilterBefore(filtro, UsernamePasswordAuthenticationFilter.class);
                 }
-
                 return http.build();
+        }
+
+        private void configurarAutorizaciones(
+                        AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry auth) {
+                configurarRutasCatalogoEInventario(auth);
+                configurarRutasCompras(auth);
+                configurarRutasVentasYAdministracion(auth);
+                // Seguridad por defecto: toda ruta no declarada se deniega.
+                // Una ruta nueva debe tener su regla aquí y su caso en MatrizRutasTest.
+                auth.anyRequest().denyAll();
+        }
+
+        private void configurarRutasCatalogoEInventario(
+                        AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry auth) {
+                auth.requestMatchers("/css/**", "/js/**", "/images/**", "/error", "/favicon.ico").permitAll()
+                                .requestMatchers(HttpMethod.GET, "/")
+                                .hasAnyRole("ADMINISTRADOR", "VENDEDOR", "ALMACENERO", "COMPRAS")
+                                .requestMatchers(HttpMethod.GET, "/medicamentos", "/medicamentos/{idMedicamento}/lotes")
+                                .hasAnyRole("ADMINISTRADOR", "VENDEDOR", "ALMACENERO", "COMPRAS")
+                                .requestMatchers("/medicamentos", "/medicamentos/**").hasRole("ADMINISTRADOR")
+                                .requestMatchers(HttpMethod.GET, "/proveedores")
+                                .hasAnyRole("ADMINISTRADOR", "COMPRAS", "ALMACENERO")
+                                .requestMatchers("/proveedores", "/proveedores/**").hasAnyRole("ADMINISTRADOR", "COMPRAS")
+                                .requestMatchers(HttpMethod.GET, "/movimientos", "/movimientos/**")
+                                .hasAnyRole("ADMINISTRADOR", "ALMACENERO")
+                                .requestMatchers("/movimientos", "/movimientos/**").denyAll()
+                                .requestMatchers(HttpMethod.GET, "/salidas/nueva", "/lotes/{idLote}/salida")
+                                .hasAnyRole("ADMINISTRADOR", "ALMACENERO")
+                                .requestMatchers(HttpMethod.POST, "/salidas/nueva", "/lotes/{idLote}/salida")
+                                .hasAnyRole("ADMINISTRADOR", "ALMACENERO")
+                                .requestMatchers("/inventario/existencias-iniciales")
+                                .hasAnyRole("ADMINISTRADOR", "ALMACENERO")
+                                .requestMatchers("/lotes/**").denyAll()
+                                .requestMatchers(HttpMethod.GET, "/alertas")
+                                .hasAnyRole("ADMINISTRADOR", "COMPRAS", "ALMACENERO", "VENDEDOR")
+                                .requestMatchers("/clientes", "/clientes/**").hasAnyRole("ADMINISTRADOR", "VENDEDOR")
+                                .requestMatchers(HttpMethod.GET, "/categorias")
+                                .hasAnyRole("ADMINISTRADOR", "VENDEDOR", "ALMACENERO", "COMPRAS")
+                                .requestMatchers("/categorias", "/categorias/**").hasRole("ADMINISTRADOR");
+        }
+
+        private void configurarRutasCompras(
+                        AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry auth) {
+                auth.requestMatchers(HttpMethod.GET, "/ordenes-compra", "/ordenes-compra/{idOrden:[0-9]+}")
+                                .hasAnyRole("ADMINISTRADOR", "COMPRAS", "ALMACENERO")
+                                .requestMatchers(HttpMethod.GET, "/ordenes-compra/nuevo")
+                                .hasAnyRole("ADMINISTRADOR", "COMPRAS")
+                                .requestMatchers(HttpMethod.POST, "/ordenes-compra")
+                                .hasAnyRole("ADMINISTRADOR", "COMPRAS")
+                                .requestMatchers(HttpMethod.GET, "/ordenes-compra/{idOrden:[0-9]+}/recepcion")
+                                .hasAnyRole("ADMINISTRADOR", "ALMACENERO")
+                                .requestMatchers(HttpMethod.POST, "/ordenes-compra/{idOrden:[0-9]+}/recepcion")
+                                .hasAnyRole("ADMINISTRADOR", "ALMACENERO")
+                                .requestMatchers(HttpMethod.POST, "/ordenes-compra/{idOrden:[0-9]+}/cancelar")
+                                .hasAnyRole("ADMINISTRADOR", "COMPRAS")
+                                .requestMatchers("/ordenes-compra", "/ordenes-compra/**").denyAll();
+        }
+
+        private void configurarRutasVentasYAdministracion(
+                        AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry auth) {
+                auth.requestMatchers(HttpMethod.GET, "/ventas/nueva", "/ventas/preparacion",
+                                "/ventas/preparacion/medicamentos", "/ventas/preparacion/clientes")
+                                .hasAnyRole("ADMINISTRADOR", "VENDEDOR")
+                                .requestMatchers(HttpMethod.POST, "/ventas/preparacion", "/ventas/preparacion/deshacer")
+                                .hasAnyRole("ADMINISTRADOR", "VENDEDOR")
+                                .requestMatchers(HttpMethod.DELETE, "/ventas/preparacion",
+                                                "/ventas/preparacion/{idMedicamento:[0-9]+}")
+                                .hasAnyRole("ADMINISTRADOR", "VENDEDOR")
+                                .requestMatchers(HttpMethod.PUT, "/ventas/preparacion/{idMedicamento:[0-9]+}/descuento",
+                                                "/ventas/preparacion/{idMedicamento:[0-9]+}/cantidad")
+                                .hasAnyRole("ADMINISTRADOR", "VENDEDOR")
+                                .requestMatchers(HttpMethod.POST, "/ventas/confirmar")
+                                .hasAnyRole("ADMINISTRADOR", "VENDEDOR")
+                                .requestMatchers(HttpMethod.GET, "/ventas/{idVenta:[0-9]+}")
+                                .hasAnyRole("ADMINISTRADOR", "VENDEDOR")
+                                .requestMatchers(HttpMethod.GET, "/ventas").hasRole("ADMINISTRADOR")
+                                .requestMatchers(HttpMethod.GET, "/ventas/mias").hasRole("VENDEDOR")
+                                .requestMatchers("/usuarios", "/usuarios/**").hasRole("ADMINISTRADOR")
+                                .requestMatchers("/reportes", "/reportes/**").hasRole("ADMINISTRADOR")
+                                .requestMatchers(HttpMethod.GET, "/auditoria", "/auditoria.csv").hasRole("ADMINISTRADOR")
+                                .requestMatchers(HttpMethod.GET, "/fragmentacion").hasRole("ADMINISTRADOR");
         }
 }

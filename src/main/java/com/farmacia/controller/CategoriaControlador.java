@@ -49,68 +49,107 @@ public class CategoriaControlador {
             @RequestParam(value = "estado", required = false) String estado,
             Authentication autenticacion,
             Model model) {
-        boolean puedeGestionar = autenticacion.getAuthorities().stream()
-                .anyMatch(autoridad -> autoridad.getAuthority().equals("ROLE_ADMINISTRADOR"));
+        boolean puedeGestionar = esAdministrador(autenticacion);
         String estadoFiltro = puedeGestionar ? normalizarEstadoFiltro(estado) : "ACTIVAS";
         ArbolCategorias arbol = categoriaServicio.arbol();
         List<Categoria> activas = categoriaServicio.listarActivas();
-        ArbolCategorias arbolVisible = arbol;
-        List<Categoria> categoriasCoincidentes = activas;
-        Set<Integer> idsContexto = Set.of();
-        Map<Integer, Boolean> estadoCategoriaPorId = new LinkedHashMap<>();
 
-        if (puedeGestionar && !"ACTIVAS".equals(estadoFiltro)) {
-            List<Categoria> todas = categoriaServicio.listarTodas();
-            ArbolCategorias arbolCompleto = categoriaServicio.arbolCompleto();
-            todas.forEach(categoria -> estadoCategoriaPorId.put(categoria.idCategoria(), categoria.activo()));
-            categoriasCoincidentes = todas.stream()
-                    .filter(categoria -> "TODAS".equals(estadoFiltro) || !categoria.activo())
-                    .toList();
-
-            Set<Integer> idsVisibles = new LinkedHashSet<>();
-            Set<Integer> idsContextoVisibles = new LinkedHashSet<>();
-            for (Categoria categoria : categoriasCoincidentes) {
-                List<ArbolCategorias.Nodo> ruta = arbolCompleto.ruta(categoria.idCategoria());
-                for (int i = 0; i < ruta.size(); i++) {
-                    Integer idRuta = ruta.get(i).id();
-                    idsVisibles.add(idRuta);
-                    if ("INACTIVAS".equals(estadoFiltro) && i < ruta.size() - 1) {
-                        idsContextoVisibles.add(idRuta);
-                    }
-                }
-            }
-
-            arbolVisible = new ArbolCategorias();
-            for (ArbolCategorias.Nodo nodo : arbolCompleto.recorrerEnProfundidad()) {
-                if (idsVisibles.contains(nodo.id())) {
-                    arbolVisible.insertar(nodo.id(), nodo.nombre(), nodo.idPadre());
-                }
-            }
-            idsContexto = Set.copyOf(idsContextoVisibles);
-        }
-
-        if (puedeGestionar && "ACTIVAS".equals(estadoFiltro)) {
-            activas.forEach(categoria -> estadoCategoriaPorId.put(categoria.idCategoria(), true));
-        }
+        VistaArbolFiltrado vista = construirVistaFiltrada(
+                puedeGestionar, estadoFiltro, arbol, activas);
         Map<Integer, Integer> stockPorRama = new java.util.HashMap<>();
         Map<Integer, Integer> alertasPorRama = new java.util.HashMap<>();
+        cargarMetricasPorRama(activas, stockPorRama, alertasPorRama);
+
+        model.addAttribute("arbol", arbol);
+        model.addAttribute("arbolVisible", vista.arbolVisible());
+        model.addAttribute("categorias", vista.coincidentes());
+        model.addAttribute("stockPorRama", stockPorRama);
+        model.addAttribute("alertasPorRama", alertasPorRama);
+        model.addAttribute("estadoCategoriaPorId", vista.estadosPorId());
+        model.addAttribute("idsContexto", vista.idsContexto());
+        model.addAttribute("estadoFiltro", estadoFiltro);
+        model.addAttribute("totalCategorias", vista.coincidentes().size());
+        model.addAttribute("raices", vista.arbolVisible().raices());
+        model.addAttribute("categoriaResaltada", resaltar);
+        return "categorias/arbol";
+    }
+
+    private boolean esAdministrador(Authentication autenticacion) {
+        return autenticacion.getAuthorities().stream()
+                .anyMatch(autoridad -> autoridad.getAuthority().equals("ROLE_ADMINISTRADOR"));
+    }
+
+    private VistaArbolFiltrado construirVistaFiltrada(
+            boolean puedeGestionar,
+            String estadoFiltro,
+            ArbolCategorias arbolActivas,
+            List<Categoria> activas) {
+        Map<Integer, Boolean> estadosPorId = new LinkedHashMap<>();
+        if (!puedeGestionar || "ACTIVAS".equals(estadoFiltro)) {
+            if (puedeGestionar) {
+                activas.forEach(c -> estadosPorId.put(c.idCategoria(), true));
+            }
+            return new VistaArbolFiltrado(arbolActivas, activas, Set.of(), estadosPorId);
+        }
+
+        List<Categoria> todas = categoriaServicio.listarTodas();
+        ArbolCategorias arbolCompleto = categoriaServicio.arbolCompleto();
+        todas.forEach(c -> estadosPorId.put(c.idCategoria(), c.activo()));
+        List<Categoria> coincidentes = todas.stream()
+                .filter(c -> "TODAS".equals(estadoFiltro) || !c.activo())
+                .toList();
+
+        Set<Integer> idsVisibles = new LinkedHashSet<>();
+        Set<Integer> idsContexto = new LinkedHashSet<>();
+        recolectarRutasVisibles(arbolCompleto, coincidentes, "INACTIVAS".equals(estadoFiltro),
+                idsVisibles, idsContexto);
+        ArbolCategorias arbolVisible = construirSubarbol(arbolCompleto, idsVisibles);
+        return new VistaArbolFiltrado(arbolVisible, coincidentes, Set.copyOf(idsContexto), estadosPorId);
+    }
+
+    private void recolectarRutasVisibles(
+            ArbolCategorias arbolCompleto,
+            List<Categoria> coincidentes,
+            boolean marcarContexto,
+            Set<Integer> idsVisibles,
+            Set<Integer> idsContexto) {
+        for (Categoria categoria : coincidentes) {
+            List<ArbolCategorias.Nodo> ruta = arbolCompleto.ruta(categoria.idCategoria());
+            for (int i = 0; i < ruta.size(); i++) {
+                Integer idRuta = ruta.get(i).id();
+                idsVisibles.add(idRuta);
+                if (marcarContexto && i < ruta.size() - 1) {
+                    idsContexto.add(idRuta);
+                }
+            }
+        }
+    }
+
+    private ArbolCategorias construirSubarbol(ArbolCategorias arbolCompleto, Set<Integer> idsVisibles) {
+        ArbolCategorias subarbol = new ArbolCategorias();
+        for (ArbolCategorias.Nodo nodo : arbolCompleto.recorrerEnProfundidad()) {
+            if (idsVisibles.contains(nodo.id())) {
+                subarbol.insertar(nodo.id(), nodo.nombre(), nodo.idPadre());
+            }
+        }
+        return subarbol;
+    }
+
+    private void cargarMetricasPorRama(
+            List<Categoria> activas,
+            Map<Integer, Integer> stockPorRama,
+            Map<Integer, Integer> alertasPorRama) {
         for (Categoria categoria : activas) {
             stockPorRama.put(categoria.idCategoria(), categoriaServicio.stockPorRama(categoria.idCategoria()));
             alertasPorRama.put(categoria.idCategoria(), categoriaServicio.alertasPorRama(categoria.idCategoria()));
         }
+    }
 
-        model.addAttribute("arbol", arbol);
-        model.addAttribute("arbolVisible", arbolVisible);
-        model.addAttribute("categorias", categoriasCoincidentes);
-        model.addAttribute("stockPorRama", stockPorRama);
-        model.addAttribute("alertasPorRama", alertasPorRama);
-        model.addAttribute("estadoCategoriaPorId", estadoCategoriaPorId);
-        model.addAttribute("idsContexto", idsContexto);
-        model.addAttribute("estadoFiltro", estadoFiltro);
-        model.addAttribute("totalCategorias", categoriasCoincidentes.size());
-        model.addAttribute("raices", arbolVisible.raices());
-        model.addAttribute("categoriaResaltada", resaltar);
-        return "categorias/arbol";
+    private record VistaArbolFiltrado(
+            ArbolCategorias arbolVisible,
+            List<Categoria> coincidentes,
+            Set<Integer> idsContexto,
+            Map<Integer, Boolean> estadosPorId) {
     }
 
     private String normalizarEstadoFiltro(String estado) {

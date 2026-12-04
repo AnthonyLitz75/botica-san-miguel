@@ -6,20 +6,17 @@ import com.farmacia.exception.ValidacionContactoException;
 import com.farmacia.model.Cliente;
 import com.farmacia.model.ClienteResumenVista;
 import com.farmacia.service.ClienteServicio;
-import com.farmacia.util.AvisoFlash;
+import com.farmacia.util.RespuestaFormularioAjax;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -61,55 +58,8 @@ public class ClienteWebControlador {
             HttpServletRequest request, HttpServletResponse response,
             @RequestHeader(value = "X-Requested-With", required = false) String requestedWith,
             @RequestHeader(value = "Accept", required = false) String accept) {
-
-        boolean esAjax = "XMLHttpRequest".equalsIgnoreCase(requestedWith)
-                || (accept != null && accept.contains("application/json"));
-
-        if (resultado.hasErrors()) {
-            if (esAjax) {
-                Map<String, String> errores = new LinkedHashMap<>();
-                for (FieldError err : resultado.getFieldErrors()) {
-                    errores.putIfAbsent(err.getField(), err.getDefaultMessage());
-                }
-                return ResponseEntity.badRequest().body(Map.of("errores", errores));
-            }
-            model.addAttribute("idCliente", null);
-            return "clientes/formulario";
-        }
-        try {
-            servicio.guardar(formulario);
-            if (esAjax) {
-                AvisoFlash.guardar(request, response, "/clientes", "Cliente registrado correctamente.");
-                return ResponseEntity.ok(Map.of("ok", true, "url", "/clientes"));
-            }
-            redireccion.addFlashAttribute("mensaje", "Cliente registrado correctamente.");
-            return "redirect:/clientes";
-        } catch (ValidacionContactoException excepcion) {
-            if (esAjax) {
-                return ResponseEntity.badRequest().body(Map.of("errores", excepcion.getErroresPorCampo()));
-            }
-            excepcion.getErroresPorCampo().forEach((campo, msg) ->
-                    resultado.rejectValue(campo, campo + ".duplicado", msg));
-            model.addAttribute("idCliente", null);
-            return "clientes/formulario";
-        } catch (ValidacionClienteException excepcion) {
-            if (esAjax) {
-                return ResponseEntity.badRequest().body(Map.of("errores",
-                        Map.of(excepcion.getCampo(), excepcion.getMessage())));
-            }
-            resultado.rejectValue(excepcion.getCampo(), excepcion.getCampo() + ".invalido",
-                    excepcion.getMessage());
-            model.addAttribute("idCliente", null);
-            return "clientes/formulario";
-        } catch (DuplicateKeyException | IllegalArgumentException excepcion) {
-            if (esAjax) {
-                return ResponseEntity.badRequest().body(Map.of("error", excepcion.getMessage(),
-                        "errores", Map.of("numeroDocumento", "Ya existe un cliente con este documento")));
-            }
-            resultado.reject("cliente.invalido", excepcion.getMessage());
-            model.addAttribute("idCliente", null);
-            return "clientes/formulario";
-        }
+        return procesarCliente(null, formulario, resultado, model, redireccion,
+                request, response, RespuestaFormularioAjax.esAjax(requestedWith, accept));
     }
 
     @GetMapping("/{idCliente}/editar")
@@ -129,56 +79,69 @@ public class ClienteWebControlador {
             HttpServletRequest request, HttpServletResponse response,
             @RequestHeader(value = "X-Requested-With", required = false) String requestedWith,
             @RequestHeader(value = "Accept", required = false) String accept) {
+        return procesarCliente(idCliente, formulario, resultado, model, redireccion,
+                request, response, RespuestaFormularioAjax.esAjax(requestedWith, accept));
+    }
 
-        boolean esAjax = "XMLHttpRequest".equalsIgnoreCase(requestedWith)
-                || (accept != null && accept.contains("application/json"));
-
+    private Object procesarCliente(Integer idCliente, ClienteFormulario formulario,
+            BindingResult resultado, Model model, RedirectAttributes redireccion,
+            HttpServletRequest request, HttpServletResponse response, boolean esAjax) {
         if (resultado.hasErrors()) {
-            if (esAjax) {
-                Map<String, String> errores = new LinkedHashMap<>();
-                for (FieldError err : resultado.getFieldErrors()) {
-                    errores.putIfAbsent(err.getField(), err.getDefaultMessage());
-                }
-                return ResponseEntity.badRequest().body(Map.of("errores", errores));
-            }
-            model.addAttribute("idCliente", idCliente);
-            return "clientes/formulario";
+            return vistaOErroresAjax(esAjax, resultado, model, idCliente);
         }
         try {
-            if (!servicio.actualizar(idCliente, formulario)) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado");
-            }
+            String mensaje = persistirCliente(idCliente, formulario);
             if (esAjax) {
-                AvisoFlash.guardar(request, response, "/clientes", "Cambios del cliente guardados correctamente.");
-                return ResponseEntity.ok(Map.of("ok", true, "url", "/clientes"));
+                return RespuestaFormularioAjax.exito(request, response, "/clientes", mensaje);
             }
-            redireccion.addFlashAttribute("mensaje", "Cambios del cliente guardados correctamente.");
+            redireccion.addFlashAttribute("mensaje", mensaje);
             return "redirect:/clientes";
-        } catch (ValidacionContactoException excepcion) {
+        } catch (ValidacionContactoException | DuplicateKeyException | IllegalArgumentException excepcion) {
+            return manejarErrorCliente(excepcion, esAjax, resultado, model, idCliente);
+        }
+    }
+
+    private String persistirCliente(Integer idCliente, ClienteFormulario formulario) {
+        if (idCliente == null) {
+            servicio.guardar(formulario);
+            return "Cliente registrado correctamente.";
+        }
+        if (!servicio.actualizar(idCliente, formulario)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Cliente no encontrado");
+        }
+        return "Cambios del cliente guardados correctamente.";
+    }
+
+    private Object vistaOErroresAjax(boolean esAjax, BindingResult resultado, Model model, Integer idCliente) {
+        if (esAjax) {
+            return RespuestaFormularioAjax.erroresValidacion(resultado);
+        }
+        model.addAttribute("idCliente", idCliente);
+        return "clientes/formulario";
+    }
+
+    private Object manejarErrorCliente(RuntimeException excepcion, boolean esAjax,
+            BindingResult resultado, Model model, Integer idCliente) {
+        if (excepcion instanceof ValidacionContactoException contactoEx) {
             if (esAjax) {
-                return ResponseEntity.badRequest().body(Map.of("errores", excepcion.getErroresPorCampo()));
+                return RespuestaFormularioAjax.errores(contactoEx.getErroresPorCampo());
             }
-            excepcion.getErroresPorCampo().forEach((campo, msg) ->
+            contactoEx.getErroresPorCampo().forEach((campo, msg) ->
                     resultado.rejectValue(campo, campo + ".duplicado", msg));
-            model.addAttribute("idCliente", idCliente);
-            return "clientes/formulario";
-        } catch (ValidacionClienteException excepcion) {
+        } else if (excepcion instanceof ValidacionClienteException clienteEx) {
             if (esAjax) {
-                return ResponseEntity.badRequest().body(Map.of("errores",
-                        Map.of(excepcion.getCampo(), excepcion.getMessage())));
+                return RespuestaFormularioAjax.errorCampo(clienteEx.getCampo(), clienteEx.getMessage());
             }
-            resultado.rejectValue(excepcion.getCampo(), excepcion.getCampo() + ".invalido",
-                    excepcion.getMessage());
-            model.addAttribute("idCliente", idCliente);
-            return "clientes/formulario";
-        } catch (DuplicateKeyException | IllegalArgumentException excepcion) {
+            resultado.rejectValue(clienteEx.getCampo(), clienteEx.getCampo() + ".invalido",
+                    clienteEx.getMessage());
+        } else {
             if (esAjax) {
-                return ResponseEntity.badRequest().body(Map.of("error", excepcion.getMessage(),
-                        "errores", Map.of("numeroDocumento", "Ya existe un cliente con este documento")));
+                return RespuestaFormularioAjax.errorGlobalYCampo(excepcion.getMessage(),
+                        "numeroDocumento", "Ya existe un cliente con este documento");
             }
             resultado.reject("cliente.invalido", excepcion.getMessage());
-            model.addAttribute("idCliente", idCliente);
-            return "clientes/formulario";
         }
+        model.addAttribute("idCliente", idCliente);
+        return "clientes/formulario";
     }
 }

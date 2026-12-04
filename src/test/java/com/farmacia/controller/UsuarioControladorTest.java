@@ -28,6 +28,7 @@ import com.farmacia.model.UsuarioListadoVista;
 import com.farmacia.service.UsuarioDetallesServicio;
 import com.farmacia.service.UsuarioServicio;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -106,7 +107,8 @@ class UsuarioControladorTest {
     @Test
     @DisplayName("CA-2.1 y CA-2.2: GET /usuarios muestra la columna Último acceso y formatea fecha relativa y title")
     void listar_muestraColumnaUltimoAccesoConFormato() throws Exception {
-        var u1 = new UsuarioListadoVista(1, "Administrador Uno", "admin1", "ADMINISTRADOR", true, LocalDateTime.now());
+        var u1 = new UsuarioListadoVista(1, "Administrador Uno", "admin1", "ADMINISTRADOR", true,
+                LocalDateTime.now(ZoneId.of("America/Lima")));
         var u2 = new UsuarioListadoVista(2, "Vendedor Dos", "vendedor2", "VENDEDOR", true, null);
 
         when(servicio.listarParaListado("admin", 1))

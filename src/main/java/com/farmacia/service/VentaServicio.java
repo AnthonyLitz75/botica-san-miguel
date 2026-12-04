@@ -128,78 +128,23 @@ public class VentaServicio {
     public VentaConfirmadaVista confirmar(String nombreUsuario, Integer idCliente, MetodoPago metodoPago,
             UUID claveConfirmacion, UUID clavePreparacion, List<LineaPreparacionVentaVista> lineas) {
         Usuario vendedor = validarVendedor(nombreUsuario);
-        if (metodoPago == null) {
-            throw new IllegalArgumentException("El método de pago es obligatorio");
-        }
-        if (claveConfirmacion == null) {
-            throw new IllegalArgumentException("La clave de confirmación es obligatoria");
-        }
+        validarParametrosConfirmacion(metodoPago, claveConfirmacion);
 
-        var ventaExistente = ventaRepositorio.buscarPorClaveConfirmacion(vendedor.idUsuario(), claveConfirmacion);
-        if (ventaExistente.isPresent()) {
-            if (!claveConfirmacion.equals(clavePreparacion)) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "La preparación cambió; actualiza el carrito antes de confirmar");
-            }
-            return devolverVentaExistente(ventaExistente.get(), idCliente, metodoPago);
+        var ventaPrevia = verificarIdempotenciaPrevia(
+                vendedor, claveConfirmacion, clavePreparacion, idCliente, metodoPago);
+        if (ventaPrevia != null) {
+            return ventaPrevia;
         }
-        if (!claveConfirmacion.equals(clavePreparacion)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "La preparación cambió; actualiza el carrito antes de confirmar");
-        }
+        validarLineasYCliente(lineas, idCliente);
 
-        if (lineas == null || lineas.isEmpty()) {
-            throw new IllegalArgumentException("La venta no tiene productos");
-        }
-        if (idCliente != null && clienteRepositorio.buscarPorId(idCliente).isEmpty()) {
-            throw new IllegalArgumentException("El cliente seleccionado no existe");
-        }
+        // 1. Re-planificar FEFO con el stock actual de la base y repartir el descuento de cada línea.
+        PlanificacionVenta plan = planificarTramosFefo(lineas);
 
-        // 1. Re-planificar FEFO con el stock actual de la base y repartir el descuento
-        // de cada línea.
-        List<Tramo> tramos = new ArrayList<>();
-        BigDecimal subtotal = CERO;
-        BigDecimal descuentoTotal = CERO;
-        for (var linea : lineas) {
-            if (linea == null || linea.cantidad() == null || linea.cantidad() <= 0
-                    || linea.precioUnitario() == null || linea.precioUnitario().signum() < 0) {
-                throw new IllegalArgumentException("La preparación tiene una línea inválida");
-            }
-            BigDecimal precio = linea.precioUnitario().setScale(2, RoundingMode.HALF_UP);
-            BigDecimal bruto = precio.multiply(BigDecimal.valueOf(linea.cantidad()));
-            BigDecimal descuentoLinea = linea.descuento().setScale(2, RoundingMode.HALF_UP);
-            if (descuentoLinea.signum() < 0 || descuentoLinea.compareTo(bruto) > 0) {
-                throw new IllegalArgumentException("El descuento supera el importe de la línea");
-            }
-            List<AsignacionLoteFefo> asignaciones;
-            try {
-                asignaciones = lotePrioridadServicio.planificarSalida(linea.idMedicamento(), linea.cantidad());
-            } catch (IllegalArgumentException sinStock) {
-                throw new StockInsuficienteException(
-                        "No hay existencias vigentes suficientes de " + linea.nombre()
-                                + "; vuelve a preparar la venta");
-            }
-            List<BigDecimal> descuentos = RepartoDescuento.repartir(descuentoLinea,
-                    asignaciones.stream().map(AsignacionLoteFefo::cantidadAsignada).toList());
-            for (int i = 0; i < asignaciones.size(); i++) {
-                var asignacion = asignaciones.get(i);
-                var tramo = new Tramo(asignacion.idLote(), asignacion.cantidadAsignada(), precio, descuentos.get(i));
-                if (tramo.descuento().compareTo(tramo.bruto()) > 0) {
-                    throw new IllegalArgumentException("El descuento no se puede repartir entre los lotes de "
-                            + linea.nombre() + "; ajústalo");
-                }
-                tramos.add(tramo);
-            }
-            subtotal = subtotal.add(bruto);
-            descuentoTotal = descuentoTotal.add(descuentoLinea);
-        }
-
-        // 2. Reclamar la clave antes del stock. El índice único serializa los
-        // reintentos concurrentes.
+        // 2. Reclamar la clave antes del stock. El índice único serializa los reintentos concurrentes.
         String numero = ventaRepositorio.siguienteNumeroComprobante();
-        BigDecimal total = subtotal.subtract(descuentoTotal);
-        var idVentaInsertado = ventaRepositorio.insertarIdempotente(vendedor.idUsuario(), idCliente, subtotal,
-                descuentoTotal, total, numero, metodoPago, claveConfirmacion);
+        BigDecimal total = plan.subtotal().subtract(plan.descuentoTotal());
+        var idVentaInsertado = ventaRepositorio.insertarIdempotente(vendedor.idUsuario(), idCliente,
+                plan.subtotal(), plan.descuentoTotal(), total, numero, metodoPago, claveConfirmacion);
         if (idVentaInsertado.isEmpty()) {
             var ventaConcurrente = ventaRepositorio.buscarPorClaveConfirmacion(vendedor.idUsuario(), claveConfirmacion)
                     .orElseThrow(() -> new IllegalStateException(
@@ -208,8 +153,91 @@ public class VentaServicio {
         }
         Integer idVenta = idVentaInsertado.get();
 
-        // 3. Descontar en orden ascendente de id_lote; el lote debe seguir vigente y
-        // con stock.
+        // 3 y 4. Descontar stock en orden ascendente de lote, guardar detalles, salida y auditoría.
+        descontarYRegistrarMovimientos(vendedor, idVenta, numero, plan.tramos());
+        auditoria.registrarCambio(AccionAuditoria.CONFIRMAR_VENTA, "VENTA", idVenta,
+                "comprobante: " + numero + "; lineas: " + lineas.size() + "; total: " + total
+                        + "; pago: " + metodoPago.name());
+        return new VentaConfirmadaVista(idVenta, numero);
+    }
+
+    private void validarParametrosConfirmacion(MetodoPago metodoPago, UUID claveConfirmacion) {
+        if (metodoPago == null) {
+            throw new IllegalArgumentException("El método de pago es obligatorio");
+        }
+        if (claveConfirmacion == null) {
+            throw new IllegalArgumentException("La clave de confirmación es obligatoria");
+        }
+    }
+
+    private VentaConfirmadaVista verificarIdempotenciaPrevia(Usuario vendedor, UUID claveConfirmacion,
+            UUID clavePreparacion, Integer idCliente, MetodoPago metodoPago) {
+        var ventaExistente = ventaRepositorio.buscarPorClaveConfirmacion(vendedor.idUsuario(), claveConfirmacion);
+        if (!claveConfirmacion.equals(clavePreparacion)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "La preparación cambió; actualiza el carrito antes de confirmar");
+        }
+        return ventaExistente.map(v -> devolverVentaExistente(v, idCliente, metodoPago)).orElse(null);
+    }
+
+    private void validarLineasYCliente(List<LineaPreparacionVentaVista> lineas, Integer idCliente) {
+        if (lineas == null || lineas.isEmpty()) {
+            throw new IllegalArgumentException("La venta no tiene productos");
+        }
+        if (idCliente != null && clienteRepositorio.buscarPorId(idCliente).isEmpty()) {
+            throw new IllegalArgumentException("El cliente seleccionado no existe");
+        }
+    }
+
+    private PlanificacionVenta planificarTramosFefo(List<LineaPreparacionVentaVista> lineas) {
+        List<Tramo> tramos = new ArrayList<>();
+        BigDecimal subtotal = CERO;
+        BigDecimal descuentoTotal = CERO;
+        for (var linea : lineas) {
+            TotalesLinea totalesLinea = agregarTramosLinea(linea, tramos);
+            subtotal = subtotal.add(totalesLinea.bruto());
+            descuentoTotal = descuentoTotal.add(totalesLinea.descuento());
+        }
+        return new PlanificacionVenta(tramos, subtotal, descuentoTotal);
+    }
+
+    private TotalesLinea agregarTramosLinea(LineaPreparacionVentaVista linea, List<Tramo> tramos) {
+        if (linea == null || linea.cantidad() == null || linea.cantidad() <= 0
+                || linea.precioUnitario() == null || linea.precioUnitario().signum() < 0) {
+            throw new IllegalArgumentException("La preparación tiene una línea inválida");
+        }
+        BigDecimal precio = linea.precioUnitario().setScale(2, RoundingMode.HALF_UP);
+        BigDecimal bruto = precio.multiply(BigDecimal.valueOf(linea.cantidad()));
+        BigDecimal descuentoLinea = linea.descuento().setScale(2, RoundingMode.HALF_UP);
+        if (descuentoLinea.signum() < 0 || descuentoLinea.compareTo(bruto) > 0) {
+            throw new IllegalArgumentException("El descuento supera el importe de la línea");
+        }
+        List<AsignacionLoteFefo> asignaciones = planificarSalidaFefo(linea);
+        List<BigDecimal> descuentos = RepartoDescuento.repartir(descuentoLinea,
+                asignaciones.stream().map(AsignacionLoteFefo::cantidadAsignada).toList());
+        for (int i = 0; i < asignaciones.size(); i++) {
+            var asignacion = asignaciones.get(i);
+            var tramo = new Tramo(asignacion.idLote(), asignacion.cantidadAsignada(), precio, descuentos.get(i));
+            if (tramo.descuento().compareTo(tramo.bruto()) > 0) {
+                throw new IllegalArgumentException("El descuento no se puede repartir entre los lotes de "
+                        + linea.nombre() + "; ajústalo");
+            }
+            tramos.add(tramo);
+        }
+        return new TotalesLinea(bruto, descuentoLinea);
+    }
+
+    private List<AsignacionLoteFefo> planificarSalidaFefo(LineaPreparacionVentaVista linea) {
+        try {
+            return lotePrioridadServicio.planificarSalida(linea.idMedicamento(), linea.cantidad());
+        } catch (IllegalArgumentException sinStock) {
+            throw new StockInsuficienteException(
+                    "No hay existencias vigentes suficientes de " + linea.nombre()
+                            + "; vuelve a preparar la venta");
+        }
+    }
+
+    private void descontarYRegistrarMovimientos(Usuario vendedor, Integer idVenta, String numero, List<Tramo> tramos) {
         LocalDate hoy = LocalDate.now(clock);
         tramos.sort(Comparator.comparing(Tramo::idLote));
         for (var tramo : tramos) {
@@ -217,8 +245,6 @@ public class VentaServicio {
                 throw new StockInsuficienteException("El stock cambió; vuelve a preparar la venta");
             }
         }
-
-        // 4. Detalles (precio congelado) y salida de inventario ligada a la venta.
         for (var tramo : tramos) {
             ventaRepositorio.insertarDetalle(idVenta, new DetalleVenta(tramo.idLote(), tramo.cantidad(),
                     tramo.precio(), tramo.descuento(), tramo.bruto().subtract(tramo.descuento())));
@@ -228,10 +254,12 @@ public class VentaServicio {
         for (var tramo : tramos) {
             movimientoRepositorio.registrarDetalle(idMovimiento, tramo.idLote(), tramo.cantidad());
         }
-        auditoria.registrarCambio(AccionAuditoria.CONFIRMAR_VENTA, "VENTA", idVenta,
-                "comprobante: " + numero + "; lineas: " + lineas.size() + "; total: " + total
-                        + "; pago: " + (metodoPago != null ? metodoPago.name() : "—"));
-        return new VentaConfirmadaVista(idVenta, numero);
+    }
+
+    private record TotalesLinea(BigDecimal bruto, BigDecimal descuento) {
+    }
+
+    private record PlanificacionVenta(List<Tramo> tramos, BigDecimal subtotal, BigDecimal descuentoTotal) {
     }
 
     private VentaConfirmadaVista devolverVentaExistente(VentaRepositorio.VentaIdempotente existente,

@@ -216,47 +216,52 @@ public class ReporteServicio {
             throw new IllegalArgumentException("La fecha 'desde' no puede ser posterior a 'hasta'");
         }
 
+        Map<LocalDate, BigDecimal> totalesPorDia = agruparTotalesPorDia(ventas);
+        BigDecimal maximo = encontrarMaximoEnRango(totalesPorDia, desde, hasta);
+
+        List<BarraGraficoVista> resultado = new ArrayList<>();
+        for (LocalDate actual = desde; !actual.isAfter(hasta); actual = actual.plusDays(1)) {
+            BigDecimal totalDia = totalesPorDia.getOrDefault(actual, BigDecimal.ZERO);
+            resultado.add(new BarraGraficoVista(actual, totalDia, calcularPorcentajeBarra(totalDia, maximo)));
+        }
+        return List.copyOf(resultado);
+    }
+
+    private Map<LocalDate, BigDecimal> agruparTotalesPorDia(List<VentasDiaVista> ventas) {
         Map<LocalDate, BigDecimal> totalesPorDia = new HashMap<>();
-        if (ventas != null) {
-            for (VentasDiaVista v : ventas) {
-                if (v != null && v.fecha() != null) {
-                    BigDecimal totalVal = v.total() != null ? v.total() : BigDecimal.ZERO;
-                    totalesPorDia.merge(v.fecha(), totalVal, BigDecimal::add);
-                }
+        if (ventas == null) {
+            return totalesPorDia;
+        }
+        for (VentasDiaVista v : ventas) {
+            if (v != null && v.fecha() != null) {
+                BigDecimal totalVal = v.total() != null ? v.total() : BigDecimal.ZERO;
+                totalesPorDia.merge(v.fecha(), totalVal, BigDecimal::add);
             }
         }
+        return totalesPorDia;
+    }
 
+    private BigDecimal encontrarMaximoEnRango(
+            Map<LocalDate, BigDecimal> totalesPorDia, LocalDate desde, LocalDate hasta) {
         BigDecimal maximo = BigDecimal.ZERO;
-        LocalDate actual = desde;
-        while (!actual.isAfter(hasta)) {
+        for (LocalDate actual = desde; !actual.isAfter(hasta); actual = actual.plusDays(1)) {
             BigDecimal totalDia = totalesPorDia.getOrDefault(actual, BigDecimal.ZERO);
             if (totalDia.compareTo(maximo) > 0) {
                 maximo = totalDia;
             }
-            actual = actual.plusDays(1);
         }
+        return maximo;
+    }
 
-        List<BarraGraficoVista> resultado = new ArrayList<>();
-        actual = desde;
-        while (!actual.isAfter(hasta)) {
-            BigDecimal totalDia = totalesPorDia.getOrDefault(actual, BigDecimal.ZERO);
-            int porcentaje = 0;
-            if (maximo.compareTo(BigDecimal.ZERO) > 0 && totalDia.compareTo(BigDecimal.ZERO) > 0) {
-                porcentaje = totalDia.multiply(BigDecimal.valueOf(100))
-                        .divide(maximo, 0, RoundingMode.HALF_UP)
-                        .intValue();
-                if (porcentaje < 2) {
-                    porcentaje = 2; // Mínimo visual de 2 % para barras con ventas (distinguir de cero)
-                }
-                if (porcentaje > 100) {
-                    porcentaje = 100;
-                }
-            }
-            resultado.add(new BarraGraficoVista(actual, totalDia, porcentaje));
-            actual = actual.plusDays(1);
+    private int calcularPorcentajeBarra(BigDecimal totalDia, BigDecimal maximo) {
+        if (maximo.compareTo(BigDecimal.ZERO) <= 0 || totalDia.compareTo(BigDecimal.ZERO) <= 0) {
+            return 0;
         }
-
-        return List.copyOf(resultado);
+        int porcentaje = totalDia.multiply(BigDecimal.valueOf(100))
+                .divide(maximo, 0, RoundingMode.HALF_UP)
+                .intValue();
+        // Mínimo visual de 2 % para barras con ventas (distinguir de cero)
+        return Math.clamp(porcentaje, 2, 100);
     }
 
     public String generarResumenGrafico(List<BarraGraficoVista> barras, LocalDate desde, LocalDate hasta) {

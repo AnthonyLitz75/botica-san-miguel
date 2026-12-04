@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
@@ -139,7 +140,7 @@ class MedicamentoRepositorioTest extends AbstractRepositorioIntegrationTest {
                 codigo, "Paracetamol", "500 mg", "TABLETA", "CAJA", new BigDecimal("5.00"), 10
         ));
 
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = LocalDate.now(ZoneId.of("America/Lima"));
         insertarLoteAuxiliar(idMed, "L-VIG-1", hoy.plusMonths(6), 40);
         insertarLoteAuxiliar(idMed, "L-VIG-2", hoy.plusMonths(12), 25);
         insertarLoteAuxiliar(idMed, "L-VENC-1", hoy.minusDays(1), 50); // Lote vencido: no debe sumarse
@@ -261,7 +262,7 @@ class MedicamentoRepositorioTest extends AbstractRepositorioIntegrationTest {
     @Test
     @DisplayName("MR-10: listarResumenStock calcula existencias vigentes y cantidades pendientes de recepción")
     void listarResumenStock_calculaExistenciasYPendientesDeRecepcion() {
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = LocalDate.now(ZoneId.of("America/Lima"));
 
         // 1. Crear medicamentos
         Integer med1 = medicamentoRepositorio.guardar(crearFormulario(
@@ -358,7 +359,7 @@ class MedicamentoRepositorioTest extends AbstractRepositorioIntegrationTest {
         Integer subcat = insertarCategoriaAuxiliar("Antiinflamatorios", raiz);
         Integer otra = insertarCategoriaAuxiliar("Antibióticos", null);
 
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = LocalDate.now(ZoneId.of("America/Lima"));
 
         // Med 1 en raíz: 20 vigentes + 10 vencidos
         Integer med1 = medicamentoRepositorio.guardar(new MedicamentoFormulario(
@@ -430,7 +431,7 @@ class MedicamentoRepositorioTest extends AbstractRepositorioIntegrationTest {
     @DisplayName("MR-14: contarAlertasPorCategorias detecta medicamentos bajo stock mínimo en la rama")
     void contarAlertasPorCategorias_detectaBajoStock() {
         Integer raiz = insertarCategoriaAuxiliar("Respiratorio", null);
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = LocalDate.now(ZoneId.of("America/Lima"));
 
         // Med 1: stockMinimo 20, stockActual 5 -> En alerta
         Integer m1 = medicamentoRepositorio.guardar(new MedicamentoFormulario(
@@ -451,7 +452,7 @@ class MedicamentoRepositorioTest extends AbstractRepositorioIntegrationTest {
     @Test
     @DisplayName("CA-01 / CA-03: buscarParaPos sugiere el lote FEFO vigente con stock, prioriza código exacto y acota resultados")
     void buscarParaPos_sugiereLoteFefoRealYAcotaResultados() {
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = LocalDate.now(ZoneId.of("America/Lima"));
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("MM/yyyy");
 
         Integer idAmox = medicamentoRepositorio.guardar(crearFormulario(

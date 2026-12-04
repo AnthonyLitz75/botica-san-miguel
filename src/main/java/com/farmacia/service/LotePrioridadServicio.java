@@ -90,83 +90,74 @@ public class LotePrioridadServicio {
         if (lotes == null || lotes.isEmpty()) {
             return List.of();
         }
+        List<LoteDisponibleVista> elegibles = filtrarElegibles(lotes, hoy);
+        Map<Integer, InfoCola> mapaPrioridad = calcularMapaPrioridad(elegibles);
 
-        // 1. Filtrar los lotes elegibles según la política y vigencia
-        List<LoteDisponibleVista> elegibles = new ArrayList<>();
-        for (var lote : lotes) {
-            if (lote != null && lote.idLote() != null && lote.fechaVencimiento() != null
-                    && lote.stockActual() != null && lote.stockActual() > 0) {
-                var vista = new LoteDisponibleVista(
-                        lote.idLote(),
-                        lote.idMedicamento(),
-                        "",
-                        "",
-                        lote.numeroLote(),
-                        lote.fechaVencimiento(),
-                        lote.stockActual(),
-                        ""
-                );
-                if (politica.esElegible(vista, hoy)) {
-                    elegibles.add(vista);
-                }
-            }
-        }
-
-        record InfoCola(boolean tieneBadge, String textoPrioridad, String textoPosicion) {}
-        Map<Integer, InfoCola> mapaPrioridad = new HashMap<>();
-
-        if (elegibles.size() == 1) {
-            // Un solo lote vigente con stock: "Lote único" sin badge
-            mapaPrioridad.put(elegibles.get(0).idLote(), new InfoCola(false, "Lote único", null));
-        } else if (elegibles.size() >= 2) {
-            // Dos o más lotes: encolar en ColaPrioridadLotes según la política (FEFO)
-            ColaPrioridadLotes cola = new ColaPrioridadLotes(politica.orden());
-            for (var elegible : elegibles) {
-                cola.agregar(elegible);
-            }
-
-            int posicion = 1;
-            while (!cola.estaVacia()) {
-                var loteOrdenado = cola.sacarSiguiente().orElseThrow();
-                if (posicion == 1) {
-                    mapaPrioridad.put(loteOrdenado.idLote(), new InfoCola(true, "Sale primero", "1.º en la cola"));
-                } else {
-                    String texto = posicion + ".º en la cola";
-                    mapaPrioridad.put(loteOrdenado.idLote(), new InfoCola(false, texto, texto));
-                }
-                posicion++;
-            }
-        }
-
-        // 2. Mapear respetando el orden original de la lista recibida
         List<LoteFilaVista> resultado = new ArrayList<>(lotes.size());
         for (var lote : lotes) {
-            if (lote == null) continue;
-            InfoCola info = mapaPrioridad.get(lote.idLote());
-            if (info != null) {
-                resultado.add(new LoteFilaVista(
-                        lote.idLote(),
-                        lote.idMedicamento(),
-                        lote.numeroLote(),
-                        lote.fechaVencimiento(),
-                        lote.stockActual(),
-                        info.tieneBadge(),
-                        info.textoPrioridad(),
-                        info.textoPosicion()
-                ));
-            } else {
-                resultado.add(new LoteFilaVista(
-                        lote.idLote(),
-                        lote.idMedicamento(),
-                        lote.numeroLote(),
-                        lote.fechaVencimiento(),
-                        lote.stockActual(),
-                        false,
-                        "—",
-                        null
-                ));
+            if (lote != null) {
+                resultado.add(mapearFilaLote(lote, mapaPrioridad.get(lote.idLote())));
             }
         }
         return List.copyOf(resultado);
+    }
+
+    private List<LoteDisponibleVista> filtrarElegibles(List<Lote> lotes, LocalDate hoy) {
+        List<LoteDisponibleVista> elegibles = new ArrayList<>();
+        for (var lote : lotes) {
+            if (!esLoteConStock(lote)) {
+                continue;
+            }
+            var vista = new LoteDisponibleVista(
+                    lote.idLote(), lote.idMedicamento(), "", "",
+                    lote.numeroLote(), lote.fechaVencimiento(), lote.stockActual(), "");
+            if (politica.esElegible(vista, hoy)) {
+                elegibles.add(vista);
+            }
+        }
+        return elegibles;
+    }
+
+    private boolean esLoteConStock(Lote lote) {
+        return lote != null && lote.idLote() != null && lote.fechaVencimiento() != null
+                && lote.stockActual() != null && lote.stockActual() > 0;
+    }
+
+    private Map<Integer, InfoCola> calcularMapaPrioridad(List<LoteDisponibleVista> elegibles) {
+        Map<Integer, InfoCola> mapaPrioridad = new HashMap<>();
+        if (elegibles.size() == 1) {
+            mapaPrioridad.put(elegibles.get(0).idLote(), new InfoCola(false, "Lote único", null));
+            return mapaPrioridad;
+        }
+        if (elegibles.size() < 2) {
+            return mapaPrioridad;
+        }
+        ColaPrioridadLotes cola = new ColaPrioridadLotes(politica.orden());
+        for (var elegible : elegibles) {
+            cola.agregar(elegible);
+        }
+        int posicion = 1;
+        while (!cola.estaVacia()) {
+            var loteOrdenado = cola.sacarSiguiente().orElseThrow();
+            InfoCola info = posicion == 1
+                    ? new InfoCola(true, "Sale primero", "1.º en la cola")
+                    : new InfoCola(false, posicion + ".º en la cola", posicion + ".º en la cola");
+            mapaPrioridad.put(loteOrdenado.idLote(), info);
+            posicion++;
+        }
+        return mapaPrioridad;
+    }
+
+    private LoteFilaVista mapearFilaLote(Lote lote, InfoCola info) {
+        boolean tieneBadge = info != null && info.tieneBadge();
+        String textoPrioridad = info != null ? info.textoPrioridad() : "—";
+        String textoPosicion = info != null ? info.textoPosicion() : null;
+        return new LoteFilaVista(
+                lote.idLote(), lote.idMedicamento(), lote.numeroLote(),
+                lote.fechaVencimiento(), lote.stockActual(),
+                tieneBadge, textoPrioridad, textoPosicion);
+    }
+
+    private record InfoCola(boolean tieneBadge, String textoPrioridad, String textoPosicion) {
     }
 }

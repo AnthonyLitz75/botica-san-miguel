@@ -5,20 +5,16 @@ import com.farmacia.exception.ValidacionContactoException;
 import com.farmacia.exception.ValidacionProveedorException;
 import com.farmacia.model.Proveedor;
 import com.farmacia.service.ProveedorServicio;
-import com.farmacia.util.AvisoFlash;
+import com.farmacia.util.RespuestaFormularioAjax;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -80,51 +76,8 @@ public class ProveedorControlador {
             HttpServletResponse response,
             @RequestHeader(value = "X-Requested-With", required = false) String requestedWith,
             @RequestHeader(value = "Accept", required = false) String accept) {
-
-        boolean esAjax = "XMLHttpRequest".equalsIgnoreCase(requestedWith)
-                || (accept != null && accept.contains("application/json"));
-
-        if (resultado.hasErrors()) {
-            if (esAjax) {
-                Map<String, String> errores = new LinkedHashMap<>();
-                for (FieldError err : resultado.getFieldErrors()) {
-                    errores.putIfAbsent(err.getField(), err.getDefaultMessage());
-                }
-                return ResponseEntity.badRequest().body(Map.of("errores", errores));
-            }
-            return "proveedores/formulario";
-        }
-
-        try {
-            servicio.guardar(formulario);
-            if (esAjax) {
-                AvisoFlash.guardar(request, response, "/proveedores", "Proveedor registrado correctamente.");
-                return ResponseEntity.ok(Map.of("ok", true, "url", "/proveedores"));
-            }
-        } catch (ValidacionContactoException excepcion) {
-            if (esAjax) {
-                return ResponseEntity.badRequest().body(Map.of("errores", excepcion.getErroresPorCampo()));
-            }
-            excepcion.getErroresPorCampo().forEach((campo, msg) ->
-                    resultado.rejectValue(campo, campo + ".duplicado", msg));
-            return "proveedores/formulario";
-        } catch (ValidacionProveedorException excepcion) {
-            return responderErrorValidacion(esAjax, resultado, excepcion);
-        } catch (DuplicateKeyException excepcion) {
-            if (esAjax) {
-                return ResponseEntity.badRequest().body(Map.of("errores",
-                        Map.of("ruc", "Ya existe un proveedor con este RUC")));
-            }
-            resultado.rejectValue(
-                    "ruc",
-                    "ruc.duplicado",
-                    "Ya existe un proveedor con este RUC");
-
-            return "proveedores/formulario";
-        }
-
-        redireccion.addFlashAttribute("mensaje", "Proveedor registrado correctamente.");
-        return "redirect:/proveedores";
+        return procesarProveedor(null, formulario, resultado, redireccion, request, response,
+                RespuestaFormularioAjax.esAjax(requestedWith, accept));
     }
 
     @GetMapping("/{id}/editar")
@@ -158,63 +111,64 @@ public class ProveedorControlador {
             HttpServletResponse response,
             @RequestHeader(value = "X-Requested-With", required = false) String requestedWith,
             @RequestHeader(value = "Accept", required = false) String accept) {
-
-        boolean esAjax = "XMLHttpRequest".equalsIgnoreCase(requestedWith)
-                || (accept != null && accept.contains("application/json"));
-
         servicio.buscarPorId(id).orElseThrow(
-                () -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Proveedor no encontrado"));
-
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Proveedor no encontrado"));
         model.addAttribute("idProveedor", id);
+        return procesarProveedor(id, formulario, resultado, redireccion, request, response,
+                RespuestaFormularioAjax.esAjax(requestedWith, accept));
+    }
 
+    private Object procesarProveedor(
+            Integer id,
+            ProveedorFormulario formulario,
+            BindingResult resultado,
+            RedirectAttributes redireccion,
+            HttpServletRequest request,
+            HttpServletResponse response,
+            boolean esAjax) {
         if (resultado.hasErrors()) {
-            if (esAjax) {
-                Map<String, String> errores = new LinkedHashMap<>();
-                for (FieldError err : resultado.getFieldErrors()) {
-                    errores.putIfAbsent(err.getField(), err.getDefaultMessage());
-                }
-                return ResponseEntity.badRequest().body(Map.of("errores", errores));
-            }
-            return "proveedores/formulario";
+            return esAjax ? RespuestaFormularioAjax.erroresValidacion(resultado) : "proveedores/formulario";
         }
-
         try {
-            boolean actualizado = servicio.actualizar(id, formulario);
-
-            if (!actualizado) {
-                throw new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Proveedor no encontrado");
-            }
+            String mensaje = persistirProveedor(id, formulario);
             if (esAjax) {
-                AvisoFlash.guardar(request, response, "/proveedores", "Cambios del proveedor guardados correctamente.");
-                return ResponseEntity.ok(Map.of("ok", true, "url", "/proveedores"));
+                return RespuestaFormularioAjax.exito(request, response, "/proveedores", mensaje);
             }
-            redireccion.addFlashAttribute("mensaje", "Cambios del proveedor guardados correctamente.");
+            redireccion.addFlashAttribute("mensaje", mensaje);
             return "redirect:/proveedores";
-        } catch (ValidacionContactoException excepcion) {
+        } catch (ValidacionContactoException | ValidacionProveedorException | DuplicateKeyException excepcion) {
+            return manejarErrorProveedor(excepcion, esAjax, resultado);
+        }
+    }
+
+    private String persistirProveedor(Integer id, ProveedorFormulario formulario) {
+        if (id == null) {
+            servicio.guardar(formulario);
+            return "Proveedor registrado correctamente.";
+        }
+        if (!servicio.actualizar(id, formulario)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Proveedor no encontrado");
+        }
+        return "Cambios del proveedor guardados correctamente.";
+    }
+
+    private Object manejarErrorProveedor(RuntimeException excepcion, boolean esAjax, BindingResult resultado) {
+        if (excepcion instanceof ValidacionContactoException contactoEx) {
             if (esAjax) {
-                return ResponseEntity.badRequest().body(Map.of("errores", excepcion.getErroresPorCampo()));
+                return RespuestaFormularioAjax.errores(contactoEx.getErroresPorCampo());
             }
-            excepcion.getErroresPorCampo().forEach((campo, msg) ->
+            contactoEx.getErroresPorCampo().forEach((campo, msg) ->
                     resultado.rejectValue(campo, campo + ".duplicado", msg));
             return "proveedores/formulario";
-        } catch (ValidacionProveedorException excepcion) {
-            return responderErrorValidacion(esAjax, resultado, excepcion);
-        } catch (DuplicateKeyException excepcion) {
-            if (esAjax) {
-                return ResponseEntity.badRequest().body(Map.of("errores",
-                        Map.of("ruc", "Ya existe un proveedor con este RUC")));
-            }
-            resultado.rejectValue(
-                    "ruc",
-                    "ruc.duplicado",
-                    "Ya existe un proveedor con este RUC");
-
-            return "proveedores/formulario";
         }
+        if (excepcion instanceof ValidacionProveedorException proveedorEx) {
+            return responderErrorValidacion(esAjax, resultado, proveedorEx);
+        }
+        if (esAjax) {
+            return RespuestaFormularioAjax.errorCampo("ruc", "Ya existe un proveedor con este RUC");
+        }
+        resultado.rejectValue("ruc", "ruc.duplicado", "Ya existe un proveedor con este RUC");
+        return "proveedores/formulario";
     }
 
     @PostMapping("/{id}/desactivar")
@@ -248,8 +202,7 @@ public class ProveedorControlador {
             BindingResult resultado,
             ValidacionProveedorException excepcion) {
         if (esAjax) {
-            return ResponseEntity.badRequest().body(Map.of(
-                    "errores", Map.of(excepcion.getCampo(), excepcion.getMessage())));
+            return RespuestaFormularioAjax.errorCampo(excepcion.getCampo(), excepcion.getMessage());
         }
         resultado.rejectValue(excepcion.getCampo(), excepcion.getCampo() + ".invalido",
                 excepcion.getMessage());

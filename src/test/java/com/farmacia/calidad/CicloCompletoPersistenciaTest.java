@@ -32,6 +32,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -74,7 +75,7 @@ class CicloCompletoPersistenciaTest extends AbstractRepositorioIntegrationTest {
 
     private int idProveedor;
     private int idMedicamento;
-    private final LocalDate hoy = LocalDate.now();
+    private final LocalDate hoy = LocalDate.now(ZoneId.of("America/Lima"));
 
     @BeforeEach
     void inicializarDatos() {

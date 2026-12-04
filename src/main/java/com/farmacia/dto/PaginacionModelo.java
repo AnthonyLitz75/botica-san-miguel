@@ -51,36 +51,39 @@ public record PaginacionModelo(
 
         String urlAnterior = pagina > 1 ? construirUrl(rutaBase, parametros, pagina - 1) : null;
         String urlSiguiente = pagina < paginas ? construirUrl(rutaBase, parametros, pagina + 1) : null;
-
-        List<ElementoPaginacion> elementos;
-        if (paginas <= 1) {
-            elementos = List.of();
-        } else {
-            elementos = new ArrayList<>();
-            TreeSet<Integer> numeros = new TreeSet<>();
-            numeros.add(1);
-            numeros.add(paginas);
-            if (pagina - 1 >= 1) {
-                numeros.add(pagina - 1);
-            }
-            numeros.add(pagina);
-            if (pagina + 1 <= paginas) {
-                numeros.add(pagina + 1);
-            }
-
-            Integer anterior = null;
-            for (Integer num : numeros) {
-                if (anterior != null && num - anterior > 1) {
-                    elementos.add(ElementoPaginacion.separador());
-                }
-                String url = construirUrl(rutaBase, parametros, num);
-                elementos.add(ElementoPaginacion.pagina(num, url, num == pagina));
-                anterior = num;
-            }
-        }
+        List<ElementoPaginacion> elementos = construirElementos(pagina, paginas, rutaBase, parametros);
 
         return new PaginacionModelo(pagina, paginas, total, tamano, desde, hasta,
                 urlAnterior, urlSiguiente, Collections.unmodifiableList(elementos));
+    }
+
+    private static List<ElementoPaginacion> construirElementos(
+            int pagina, int paginas, String rutaBase, Map<String, ?> parametros) {
+        if (paginas <= 1) {
+            return List.of();
+        }
+        TreeSet<Integer> numeros = new TreeSet<>();
+        numeros.add(1);
+        numeros.add(paginas);
+        numeros.add(pagina);
+        if (pagina > 1) {
+            numeros.add(pagina - 1);
+        }
+        if (pagina < paginas) {
+            numeros.add(pagina + 1);
+        }
+
+        List<ElementoPaginacion> elementos = new ArrayList<>();
+        Integer anterior = null;
+        for (Integer num : numeros) {
+            if (anterior != null && num - anterior > 1) {
+                elementos.add(ElementoPaginacion.separador());
+            }
+            elementos.add(ElementoPaginacion.pagina(
+                    num, construirUrl(rutaBase, parametros, num), num == pagina));
+            anterior = num;
+        }
+        return elementos;
     }
 
     public static String construirUrl(String rutaBase, Map<String, ?> parametros, int numeroPagina) {
@@ -88,27 +91,29 @@ public record PaginacionModelo(
         boolean tieneParametros = false;
         if (parametros != null) {
             for (Map.Entry<String, ?> entry : parametros.entrySet()) {
-                String clave = entry.getKey();
-                if ("pagina".equalsIgnoreCase(clave)) {
-                    continue;
-                }
-                Object valor = entry.getValue();
-                if (valor == null) {
-                    continue;
-                }
-                String strValor = valor.toString().trim();
-                if (strValor.isEmpty()) {
-                    continue;
-                }
-                sb.append(tieneParametros ? "&" : "?");
-                sb.append(URLEncoder.encode(clave, StandardCharsets.UTF_8));
-                sb.append("=");
-                sb.append(URLEncoder.encode(strValor, StandardCharsets.UTF_8));
-                tieneParametros = true;
+                tieneParametros = agregarParametroSiValido(sb, entry, tieneParametros);
             }
         }
         sb.append(tieneParametros ? "&" : "?");
         sb.append("pagina=").append(numeroPagina);
         return sb.toString();
+    }
+
+    private static boolean agregarParametroSiValido(
+            StringBuilder sb, Map.Entry<String, ?> entry, boolean tieneParametros) {
+        String clave = entry.getKey();
+        Object valor = entry.getValue();
+        if ("pagina".equalsIgnoreCase(clave) || valor == null) {
+            return tieneParametros;
+        }
+        String strValor = valor.toString().trim();
+        if (strValor.isEmpty()) {
+            return tieneParametros;
+        }
+        sb.append(tieneParametros ? "&" : "?");
+        sb.append(URLEncoder.encode(clave, StandardCharsets.UTF_8));
+        sb.append("=");
+        sb.append(URLEncoder.encode(strValor, StandardCharsets.UTF_8));
+        return true;
     }
 }

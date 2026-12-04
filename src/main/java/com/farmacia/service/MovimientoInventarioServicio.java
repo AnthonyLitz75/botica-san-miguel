@@ -117,6 +117,81 @@ public class MovimientoInventarioServicio {
 
         @Transactional(rollbackFor = Exception.class)
         public Integer registrarExistenciaInicial(String nombreUsuario, ExistenciaInicialFormulario formulario) {
+                validarExistenciaInicial(formulario);
+                Usuario usuario = validarUsuarioAlmacenero(nombreUsuario);
+
+                String numeroLote = formulario.numeroLote().strip();
+                String motivo = formulario.motivo().strip();
+                String huella = HuellaOperacionInventario.calcular(
+                                "EXISTENCIA_INICIAL", usuario.idUsuario(), null, motivo,
+                                List.of(formulario.idMedicamento().toString(), numeroLote,
+                                                formulario.fechaVencimiento().toString(),
+                                                formulario.cantidad().toString(),
+                                                Boolean.toString(Boolean.TRUE.equals(formulario.confirmarAcumulacion()))));
+                ReclamacionOperacion operacion = reclamarOperacionIdempotente(
+                                usuario.idUsuario(), null, "ENTRADA", motivo,
+                                formulario.claveOperacion(), huella);
+                if (!operacion.nueva()) {
+                        return operacion.idMovimiento();
+                }
+
+                validarReglasNegocioExistencia(formulario, numeroLote);
+
+                Integer idLote = loteRepositorio.registrarOIncrementar(
+                                formulario.idMedicamento(), numeroLote,
+                                formulario.fechaVencimiento(), formulario.cantidad());
+                repositorio.registrarDetalle(operacion.idMovimiento(), idLote, formulario.cantidad());
+                auditoria.registrarCambio(AccionAuditoria.EXISTENCIA_INICIAL, "LOTE", idLote,
+                                "movimiento: " + operacion.idMovimiento() + "; cantidad: "
+                                                + formulario.cantidad() + "; motivo: " + motivo);
+                return operacion.idMovimiento();
+        }
+
+        @Transactional
+        public Integer registrarSalida(
+                        Integer idLote,
+                        String nombreUsuario,
+                        SalidaInventarioFormulario formulario) {
+                validarSalida(idLote, formulario);
+                Usuario usuario = validarUsuarioAlmacenero(nombreUsuario);
+
+                String motivo = formulario.motivo().strip();
+                String huella = HuellaOperacionInventario.calcular(
+                                "SALIDA", usuario.idUsuario(), null, motivo,
+                                List.of("LOTE", idLote.toString(), formulario.cantidad().toString()));
+                ReclamacionOperacion operacion = reclamarOperacionIdempotente(
+                                usuario.idUsuario(), null, "SALIDA", motivo,
+                                formulario.claveOperacion(), huella);
+                if (!operacion.nueva()) {
+                        return operacion.idMovimiento();
+                }
+
+                loteRepositorio.buscarPorId(idLote)
+                                .orElseThrow(() -> new IllegalArgumentException("Lote no encontrado"));
+                if (loteRepositorio.descontarStock(idLote, formulario.cantidad()) != 1) {
+                        throw new IllegalArgumentException(
+                                        "No hay existencias suficientes para registrar la salida");
+                }
+
+                repositorio.registrarDetalle(operacion.idMovimiento(), idLote, formulario.cantidad());
+                auditoria.registrarCambio(AccionAuditoria.SALIDA, "LOTE", idLote,
+                                "movimiento: " + operacion.idMovimiento() + "; cantidad: "
+                                                + formulario.cantidad() + "; motivo: " + motivo);
+                return operacion.idMovimiento();
+        }
+
+        private Usuario validarUsuarioAlmacenero(String nombreUsuario) {
+                Usuario usuario = usuarioRepositorio.buscarPorNombreUsuario(nombreUsuario)
+                                .orElseThrow(() -> new AccessDeniedException("Usuario no autorizado"));
+                if (!usuario.activo()
+                                || !(usuario.rol().equals("ADMINISTRADOR")
+                                                || usuario.rol().equals("ALMACENERO"))) {
+                        throw new AccessDeniedException("Usuario no autorizado");
+                }
+                return usuario;
+        }
+
+        private void validarExistenciaInicial(ExistenciaInicialFormulario formulario) {
                 if (formulario == null) {
                         throw new IllegalArgumentException("El formulario es obligatorio");
                 }
@@ -126,93 +201,19 @@ public class MovimientoInventarioServicio {
                 if (formulario.idMedicamento() == null) {
                         throw new IllegalArgumentException("Selecciona un medicamento");
                 }
-                if (formulario.numeroLote() == null || formulario.numeroLote().isBlank()
-                                || formulario.numeroLote().strip().length() > 50) {
-                        throw new IllegalArgumentException("El número de lote es obligatorio y no puede superar los 50 caracteres");
-                }
+                validarTextoObligatorio(formulario.numeroLote(), 50,
+                                "El número de lote es obligatorio y no puede superar los 50 caracteres");
                 if (formulario.fechaVencimiento() == null) {
                         throw new IllegalArgumentException("La fecha de vencimiento es obligatoria");
                 }
                 if (formulario.cantidad() == null || formulario.cantidad() <= 0) {
                         throw new IllegalArgumentException("La cantidad debe ser mayor que cero");
                 }
-                if (formulario.motivo() == null || formulario.motivo().isBlank()
-                                || formulario.motivo().strip().length() > 250) {
-                        throw new IllegalArgumentException("El motivo es obligatorio y no puede superar los 250 caracteres");
-                }
-
-                Usuario usuario = usuarioRepositorio.buscarPorNombreUsuario(nombreUsuario)
-                                .orElseThrow(() -> new AccessDeniedException("Usuario no autorizado"));
-                if (!usuario.activo()
-                                || !(usuario.rol().equals("ADMINISTRADOR")
-                                                || usuario.rol().equals("ALMACENERO"))) {
-                        throw new AccessDeniedException("Usuario no autorizado");
-                }
-
-                String numeroLote = formulario.numeroLote().strip();
-                String motivo = formulario.motivo().strip();
-                String huella = HuellaOperacionInventario.calcular(
-                                "EXISTENCIA_INICIAL",
-                                usuario.idUsuario(),
-                                null,
-                                motivo,
-                                List.of(
-                                                formulario.idMedicamento().toString(),
-                                                numeroLote,
-                                                formulario.fechaVencimiento().toString(),
-                                                formulario.cantidad().toString(),
-                                                Boolean.toString(Boolean.TRUE.equals(formulario.confirmarAcumulacion()))));
-                ReclamacionOperacion operacion = reclamarOperacionIdempotente(
-                                usuario.idUsuario(),
-                                null,
-                                "ENTRADA",
-                                motivo,
-                                formulario.claveOperacion(),
-                                huella);
-                if (!operacion.nueva()) {
-                        return operacion.idMovimiento();
-                }
-
-                if (!formulario.fechaVencimiento().isAfter(LocalDate.now(clock))) {
-                        throw new IllegalArgumentException("La fecha de vencimiento debe ser posterior a hoy");
-                }
-
-                var med = medicamentoRepositorio.buscarPorId(formulario.idMedicamento())
-                                .orElseThrow(() -> new IllegalArgumentException("El medicamento seleccionado no existe"));
-                if (!med.activo()) {
-                        throw new IllegalArgumentException("No se pueden registrar existencias de un medicamento inactivo");
-                }
-
-                var loteExistenteOpt = loteRepositorio.buscarPorMedicamentoYNumero(formulario.idMedicamento(), numeroLote);
-                if (loteExistenteOpt.isPresent()) {
-                        var loteExistente = loteExistenteOpt.get();
-                        if (!loteExistente.fechaVencimiento().equals(formulario.fechaVencimiento())) {
-                                throw new IllegalArgumentException("El número de lote ya existe con otra fecha de vencimiento");
-                        }
-                        if (!Boolean.TRUE.equals(formulario.confirmarAcumulacion())) {
-                                throw new IllegalArgumentException("Ese lote ya existe con la misma fecha de vencimiento. Marca «Sumar a un lote que ya existe» para añadir la cantidad.");
-                        }
-                }
-
-                Integer idLote = loteRepositorio.registrarOIncrementar(
-                                formulario.idMedicamento(),
-                                numeroLote,
-                                formulario.fechaVencimiento(),
-                                formulario.cantidad());
-
-                repositorio.registrarDetalle(operacion.idMovimiento(), idLote, formulario.cantidad());
-
-                auditoria.registrarCambio(AccionAuditoria.EXISTENCIA_INICIAL, "LOTE", idLote,
-                                "movimiento: " + operacion.idMovimiento() + "; cantidad: " + formulario.cantidad() + "; motivo: " + motivo);
-                return operacion.idMovimiento();
+                validarTextoObligatorio(formulario.motivo(), 250,
+                                "El motivo es obligatorio y no puede superar los 250 caracteres");
         }
 
-        @Transactional
-        public Integer registrarSalida(
-                        Integer idLote,
-                        String nombreUsuario,
-                        SalidaInventarioFormulario formulario) {
-
+        private void validarSalida(Integer idLote, SalidaInventarioFormulario formulario) {
                 if (formulario == null) {
                         throw new IllegalArgumentException("El formulario es obligatorio");
                 }
@@ -223,64 +224,40 @@ public class MovimientoInventarioServicio {
                         throw new IllegalArgumentException("El lote es obligatorio");
                 }
                 if (formulario.cantidad() == null || formulario.cantidad() <= 0) {
-                        throw new IllegalArgumentException(
-                                        "La cantidad debe ser mayor que cero");
+                        throw new IllegalArgumentException("La cantidad debe ser mayor que cero");
                 }
-
                 if (formulario.motivo() == null || formulario.motivo().isBlank()
                                 || formulario.motivo().length() > 250) {
-                        throw new IllegalArgumentException(
-                                        "El motivo es obligatorio y admite hasta 250 caracteres");
+                        throw new IllegalArgumentException("El motivo es obligatorio y admite hasta 250 caracteres");
                 }
+        }
 
-                Usuario usuario = usuarioRepositorio
-                                .buscarPorNombreUsuario(nombreUsuario)
-                                .orElseThrow(() -> new AccessDeniedException(
-                                                "Usuario no autorizado"));
-
-                if (!usuario.activo()
-                                || !(usuario.rol().equals("ADMINISTRADOR")
-                                                || usuario.rol().equals("ALMACENERO"))) {
-                        throw new AccessDeniedException("Usuario no autorizado");
+        private void validarTextoObligatorio(String valor, int longitudMax, String mensaje) {
+                if (valor == null || valor.isBlank() || valor.strip().length() > longitudMax) {
+                        throw new IllegalArgumentException(mensaje);
                 }
+        }
 
-                String motivo = formulario.motivo().strip();
-                String huella = HuellaOperacionInventario.calcular(
-                                "SALIDA",
-                                usuario.idUsuario(),
-                                null,
-                                motivo,
-                                List.of("LOTE", idLote.toString(), formulario.cantidad().toString()));
-                ReclamacionOperacion operacion = reclamarOperacionIdempotente(
-                                usuario.idUsuario(),
-                                null,
-                                "SALIDA",
-                                motivo,
-                                formulario.claveOperacion(),
-                                huella);
-                if (!operacion.nueva()) {
-                        return operacion.idMovimiento();
+        private void validarReglasNegocioExistencia(ExistenciaInicialFormulario formulario, String numeroLote) {
+                if (!formulario.fechaVencimiento().isAfter(LocalDate.now(clock))) {
+                        throw new IllegalArgumentException("La fecha de vencimiento debe ser posterior a hoy");
                 }
-
-                loteRepositorio.buscarPorId(idLote)
-                                .orElseThrow(() -> new IllegalArgumentException(
-                                                "Lote no encontrado"));
-
-                int filasActualizadas = loteRepositorio.descontarStock(
-                                idLote, formulario.cantidad());
-
-                if (filasActualizadas != 1) {
-                        throw new IllegalArgumentException(
-                                        "No hay existencias suficientes para registrar la salida");
+                var med = medicamentoRepositorio.buscarPorId(formulario.idMedicamento())
+                                .orElseThrow(() -> new IllegalArgumentException("El medicamento seleccionado no existe"));
+                if (!med.activo()) {
+                        throw new IllegalArgumentException("No se pueden registrar existencias de un medicamento inactivo");
                 }
-
-                repositorio.registrarDetalle(
-                                operacion.idMovimiento(), idLote, formulario.cantidad());
-
-                auditoria.registrarCambio(AccionAuditoria.SALIDA, "LOTE", idLote,
-                                "movimiento: " + operacion.idMovimiento() + "; cantidad: " + formulario.cantidad()
-                                                + "; motivo: " + formulario.motivo().strip());
-                return operacion.idMovimiento();
+                var loteExistenteOpt = loteRepositorio.buscarPorMedicamentoYNumero(formulario.idMedicamento(), numeroLote);
+                if (loteExistenteOpt.isPresent()) {
+                        var loteExistente = loteExistenteOpt.get();
+                        if (!loteExistente.fechaVencimiento().equals(formulario.fechaVencimiento())) {
+                                throw new IllegalArgumentException("El número de lote ya existe con otra fecha de vencimiento");
+                        }
+                        if (!Boolean.TRUE.equals(formulario.confirmarAcumulacion())) {
+                                throw new IllegalArgumentException(
+                                                "Ese lote ya existe con la misma fecha de vencimiento. Marca «Sumar a un lote que ya existe» para añadir la cantidad.");
+                        }
+                }
         }
 
         private ReclamacionOperacion reclamarOperacionIdempotente(
