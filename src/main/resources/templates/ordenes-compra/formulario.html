@@ -84,7 +84,7 @@
                                 </div>
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div class="md:col-span-2">
-                                        <label th:for="${iter.index == 0 ? 'medicamento' : 'medicamento-' + iter.index}">Medicamento <span class="text-rose-600">*</span></label>
+                                        <label for="medicamento" th:for="${iter.index == 0 ? 'medicamento' : 'medicamento-' + iter.index}">Medicamento <span class="text-rose-600">*</span></label>
                                         <div class="filtro-select-rapido mb-1.5">
                                             <input type="search"
                                                 data-filtra-select=".campo-orden-medicamento"
@@ -94,7 +94,7 @@
                                         </div>
                                         <div class="inp"
                                             th:classappend="${#fields.hasErrors('detalles[' + iter.index + '].idMedicamento') ? 'err border-rose-400 bg-rose-50/30' : ''}">
-                                            <select th:id="${iter.index == 0 ? 'medicamento' : 'medicamento-' + iter.index}"
+                                            <select id="medicamento" th:id="${iter.index == 0 ? 'medicamento' : 'medicamento-' + iter.index}"
                                                 th:field="*{detalles[__${iter.index}__].idMedicamento}" required
                                                 class="campo-orden-medicamento w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold cursor-pointer"
                                                 th:attr="aria-invalid=${#fields.hasErrors('detalles[' + iter.index + '].idMedicamento')},aria-describedby=${#fields.hasErrors('detalles[' + iter.index + '].idMedicamento') ? (iter.index == 0 ? 'error-medicamento' : 'error-medicamento-' + iter.index) : null}">
@@ -111,10 +111,10 @@
                                     </div>
 
                                     <div>
-                                        <label th:for="${iter.index == 0 ? 'cantidad' : 'cantidad-' + iter.index}">Cantidad solicitada <span class="text-rose-600">*</span></label>
+                                        <label for="cantidad" th:for="${iter.index == 0 ? 'cantidad' : 'cantidad-' + iter.index}">Cantidad solicitada <span class="text-rose-600">*</span></label>
                                         <div class="inp"
                                             th:classappend="${#fields.hasErrors('detalles[' + iter.index + '].cantidadSolicitada') ? 'err border-rose-400 bg-rose-50/30' : ''}">
-                                            <input th:id="${iter.index == 0 ? 'cantidad' : 'cantidad-' + iter.index}" type="number" min="1" step="1" placeholder="Ej. 20"
+                                            <input id="cantidad" th:id="${iter.index == 0 ? 'cantidad' : 'cantidad-' + iter.index}" type="number" min="1" step="1" placeholder="Ej. 20"
                                                 th:field="*{detalles[__${iter.index}__].cantidadSolicitada}" required
                                                 class="campo-orden-cantidad w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold"
                                                 th:attr="aria-invalid=${#fields.hasErrors('detalles[' + iter.index + '].cantidadSolicitada')},aria-describedby=${#fields.hasErrors('detalles[' + iter.index + '].cantidadSolicitada') ? (iter.index == 0 ? 'error-cantidad' : 'error-cantidad-' + iter.index) : null}">
@@ -126,12 +126,12 @@
                                     </div>
 
                                     <div>
-                                        <label th:for="${iter.index == 0 ? 'costo' : 'costo-' + iter.index}">Costo unitario acordado (S/) <span
+                                        <label for="costo" th:for="${iter.index == 0 ? 'costo' : 'costo-' + iter.index}">Costo unitario acordado (S/) <span
                                                 class="text-rose-600">*</span></label>
                                         <div class="inp"
                                             th:classappend="${#fields.hasErrors('detalles[' + iter.index + '].costoUnitario') ? 'err border-rose-400 bg-rose-50/30' : ''}">
                                             <span class="text-xs font-bold text-ink-3">S/</span>
-                                            <input th:id="${iter.index == 0 ? 'costo' : 'costo-' + iter.index}" type="number" min="0" step="0.01" placeholder="0.00"
+                                            <input id="costo" th:id="${iter.index == 0 ? 'costo' : 'costo-' + iter.index}" type="number" min="0" step="0.01" placeholder="0.00"
                                                 th:field="*{detalles[__${iter.index}__].costoUnitario}" required
                                                 class="campo-orden-costo w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold"
                                                 th:attr="aria-invalid=${#fields.hasErrors('detalles[' + iter.index + '].costoUnitario')},aria-describedby=${#fields.hasErrors('detalles[' + iter.index + '].costoUnitario') ? (iter.index == 0 ? 'error-costo' : 'error-costo-' + iter.index) : null}">
@@ -156,7 +156,7 @@
                                 </div>
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div class="md:col-span-2">
-                                        <label class="lbl-orden-medicamento">Medicamento <span class="text-rose-600">*</span></label>
+                                        <label for="plantilla-medicamento" class="lbl-orden-medicamento">Medicamento <span class="text-rose-600">*</span></label>
                                         <div class="filtro-select-rapido mb-1.5">
                                             <input type="search"
                                                 data-filtra-select=".campo-orden-medicamento"
@@ -165,20 +165,20 @@
                                                 aria-label="Filtrar lista de medicamentos">
                                         </div>
                                         <div class="inp">
-                                            <select required class="campo-orden-medicamento w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold cursor-pointer"></select>
+                                            <select id="plantilla-medicamento" required class="campo-orden-medicamento w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold cursor-pointer"></select>
                                         </div>
                                     </div>
                                     <div>
-                                        <label class="lbl-orden-cantidad">Cantidad solicitada <span class="text-rose-600">*</span></label>
+                                        <label for="plantilla-cantidad" class="lbl-orden-cantidad">Cantidad solicitada <span class="text-rose-600">*</span></label>
                                         <div class="inp">
-                                            <input type="number" min="1" step="1" placeholder="Ej. 20" required class="campo-orden-cantidad w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold">
+                                            <input id="plantilla-cantidad" type="number" min="1" step="1" placeholder="Ej. 20" required class="campo-orden-cantidad w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold">
                                         </div>
                                     </div>
                                     <div>
-                                        <label class="lbl-orden-costo">Costo unitario acordado (S/) <span class="text-rose-600">*</span></label>
+                                        <label for="plantilla-costo" class="lbl-orden-costo">Costo unitario acordado (S/) <span class="text-rose-600">*</span></label>
                                         <div class="inp">
                                             <span class="text-xs font-bold text-ink-3">S/</span>
-                                            <input type="number" min="0" step="0.01" placeholder="0.00" required class="campo-orden-costo w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold">
+                                            <input id="plantilla-costo" type="number" min="0" step="0.01" placeholder="0.00" required class="campo-orden-costo w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold">
                                         </div>
                                     </div>
                                 </div>

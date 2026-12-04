@@ -93,7 +93,7 @@
                 </p>
 
                 <div class="card overflow-hidden">
-                    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabla de verificaciones de fragmentación">
+                    <div class="overflow-x-auto" role="region" aria-label="Tabla de verificaciones de fragmentación">
                         <table>
                             <caption class="sr-only">Resultados de las verificaciones de integridad sobre los fragmentos</caption>
                             <thead>
@@ -149,7 +149,7 @@
                         <div class="p-6 text-center text-sm text-ink-3" th:if="${#lists.isEmpty(vista.clientesDni())}">
                             No hay filas registradas en <span class="font-mono">cliente_dni</span>.
                         </div>
-                        <div class="overflow-x-auto" th:unless="${#lists.isEmpty(vista.clientesDni())}" tabindex="0" role="region" aria-label="Tabla del fragmento cliente_dni">
+                        <div class="overflow-x-auto" th:unless="${#lists.isEmpty(vista.clientesDni())}" role="region" aria-label="Tabla del fragmento cliente_dni">
                             <table>
                                 <caption class="sr-only">Muestra de filas del fragmento horizontal cliente_dni</caption>
                                 <thead>
@@ -187,7 +187,7 @@
                         <div class="p-6 text-center text-sm text-ink-3" th:if="${#lists.isEmpty(vista.clientesRuc())}">
                             No hay filas registradas en <span class="font-mono">cliente_ruc</span>.
                         </div>
-                        <div class="overflow-x-auto" th:unless="${#lists.isEmpty(vista.clientesRuc())}" tabindex="0" role="region" aria-label="Tabla del fragmento cliente_ruc">
+                        <div class="overflow-x-auto" th:unless="${#lists.isEmpty(vista.clientesRuc())}" role="region" aria-label="Tabla del fragmento cliente_ruc">
                             <table>
                                 <caption class="sr-only">Muestra de filas del fragmento horizontal cliente_ruc</caption>
                                 <thead>
@@ -238,7 +238,7 @@
                         <div class="p-6 text-center text-sm text-ink-3" th:if="${#lists.isEmpty(vista.usuariosPublicos())}">
                             No hay filas registradas en <span class="font-mono">usuario_publico</span>.
                         </div>
-                        <div class="overflow-x-auto" th:unless="${#lists.isEmpty(vista.usuariosPublicos())}" tabindex="0" role="region" aria-label="Tabla del fragmento usuario_publico">
+                        <div class="overflow-x-auto" th:unless="${#lists.isEmpty(vista.usuariosPublicos())}" role="region" aria-label="Tabla del fragmento usuario_publico">
                             <table>
                                 <caption class="sr-only">Muestra de filas del fragmento vertical usuario_publico</caption>
                                 <thead>
@@ -285,7 +285,7 @@
                         <div class="p-6 text-center text-sm text-ink-3" th:if="${#lists.isEmpty(vista.usuariosCredenciales())}">
                             No hay filas registradas en <span class="font-mono">usuario_credencial</span>.
                         </div>
-                        <div class="overflow-x-auto" th:unless="${#lists.isEmpty(vista.usuariosCredenciales())}" tabindex="0" role="region" aria-label="Tabla del fragmento usuario_credencial">
+                        <div class="overflow-x-auto" th:unless="${#lists.isEmpty(vista.usuariosCredenciales())}" role="region" aria-label="Tabla del fragmento usuario_credencial">
                             <table>
                                 <caption class="sr-only">Muestra del fragmento vertical usuario_credencial con credencial enmascarada</caption>
                                 <thead>
