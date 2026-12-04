@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragmentos/head :: recursos('Fragmentación')}">
+    <title>Fragmentación | Botica San Miguel</title>
+</head>
+
+<body class="pagina-inventario">
+    <a class="saltar-contenido" href="#contenido">Ir al contenido</a>
+    <aside th:replace="~{fragmentos/navegacion :: lateral('Fragmentación')}"></aside>
+    <div class="inventario-area">
+        <header th:replace="~{fragmentos/navegacion :: cabecera('Fragmentación', 'Administración')}"></header>
+        <main id="contenido" class="inventario-contenido">
+
+            <div class="head">
+                <div>
+                    <div class="eyebrow">ADMINISTRACIÓN / BASE DE DATOS II</div>
+                    <h1>Fragmentación</h1>
+                    <div class="sub">Inspección directa de los fragmentos físicos horizontales y verticales y verificación de integridad.</div>
+                </div>
+            </div>
+
+            <div class="note">
+                <svg class="ico flex-none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>
+                </svg>
+                <span>Vista de solo lectura sobre los fragmentos reales (muestra de hasta 50 filas por fragmento ordenada por identificador).</span>
+            </div>
+
+            <div class="aviso-operacion aviso-error mb-4" th:if="${error}" role="alert">
+                <span class="icono icono-x" aria-hidden="true"></span>
+                <div><p th:text="${error}">Error</p></div>
+            </div>
+
+            <!-- Resumen superior -->
+            <section th:if="${vista != null}" aria-label="Resumen de fragmentos y verificaciones"
+                     class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 mb-7">
+                <article class="card p-4">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-ink-3 font-mono">cliente_dni</div>
+                    <div class="text-2xl font-extrabold text-ink mt-1 tabular-nums"
+                         th:text="${#numbers.formatInteger(vista.totalClienteDni(), 1, 'COMMA')}">0</div>
+                    <div class="text-xs text-ink-3 mt-0.5"
+                         th:text="${vista.totalClienteDni() == 1 ? 'fila (DNI)' : 'filas (DNI)'}">filas (DNI)</div>
+                </article>
+                <article class="card p-4">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-ink-3 font-mono">cliente_ruc</div>
+                    <div class="text-2xl font-extrabold text-ink mt-1 tabular-nums"
+                         th:text="${#numbers.formatInteger(vista.totalClienteRuc(), 1, 'COMMA')}">0</div>
+                    <div class="text-xs text-ink-3 mt-0.5"
+                         th:text="${vista.totalClienteRuc() == 1 ? 'fila (RUC)' : 'filas (RUC)'}">filas (RUC)</div>
+                </article>
+                <article class="card p-4">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-pine-700 font-mono">vista cliente</div>
+                    <div class="text-2xl font-extrabold text-pine-700 mt-1 tabular-nums"
+                         th:text="${#numbers.formatInteger(vista.totalClientesVista(), 1, 'COMMA')}">0</div>
+                    <div class="text-xs text-ink-3 mt-0.5">total vista cliente</div>
+                </article>
+                <article class="card p-4">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-ink-3 font-mono">usuario_publico</div>
+                    <div class="text-2xl font-extrabold text-ink mt-1 tabular-nums"
+                         th:text="${#numbers.formatInteger(vista.totalUsuarioPublico(), 1, 'COMMA')}">0</div>
+                    <div class="text-xs text-ink-3 mt-0.5"
+                         th:text="${vista.totalUsuarioPublico() == 1 ? 'fila pública' : 'filas públicas'}">filas públicas</div>
+                </article>
+                <article class="card p-4">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-ink-3 font-mono">usuario_credencial</div>
+                    <div class="text-2xl font-extrabold text-ink mt-1 tabular-nums"
+                         th:text="${#numbers.formatInteger(vista.totalUsuarioCredencial(), 1, 'COMMA')}">0</div>
+                    <div class="text-xs text-ink-3 mt-0.5"
+                         th:text="${vista.totalUsuarioCredencial() == 1 ? 'fila aislada' : 'filas aisladas'}">filas aisladas</div>
+                </article>
+                <article class="card p-4"
+                         th:classappend="${vista.todasVerificacionesOk()} ? 'border-emerald-200 bg-ok-bg/40' : 'border-rose-200 bg-rose-bg/40'">
+                    <div class="text-[11px] font-bold uppercase tracking-wider"
+                         th:classappend="${vista.todasVerificacionesOk()} ? 'text-ok' : 'text-rose'">Integridad</div>
+                    <div class="text-2xl font-extrabold mt-1 tabular-nums"
+                         th:classappend="${vista.todasVerificacionesOk()} ? 'text-ok' : 'text-rose'"
+                         th:text="${vista.verificacionesOk() + ' / ' + vista.totalVerificaciones()}">5 / 5</div>
+                    <div class="text-xs font-semibold mt-0.5"
+                         th:classappend="${vista.todasVerificacionesOk()} ? 'text-ok' : 'text-rose'"
+                         th:text="${vista.verificacionesOk() + ' de ' + vista.totalVerificaciones() + ' verificaciones OK'}">5 de 5 verificaciones OK</div>
+                </article>
+            </section>
+
+            <!-- Bloque 1: Verificaciones -->
+            <section th:if="${vista != null}" aria-labelledby="titulo-verificaciones" class="mb-8">
+                <div class="sec">
+                    <h2 id="titulo-verificaciones">Verificaciones</h2>
+                    <span class="cnt" th:text="${vista.totalVerificaciones() + (vista.totalVerificaciones() == 1 ? ' regla' : ' reglas')}">5 reglas</span>
+                </div>
+                <p class="text-xs text-ink-2 mb-4">
+                    Criterio de verificación: comprobación de las propiedades formales de fragmentación (disjunción, pertenencia y completitud horizontal; correspondencia y reconstrucción vertical sin pérdida). Se esperan 0 violaciones.
+                </p>
+
+                <div class="card overflow-hidden">
+                    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabla de verificaciones de fragmentación">
+                        <table>
+                            <caption class="sr-only">Resultados de las verificaciones de integridad sobre los fragmentos</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Código</th>
+                                    <th scope="col">Regla verificada</th>
+                                    <th scope="col" class="c">Estado</th>
+                                    <th scope="col" class="r">Violaciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="v : ${vista.verificaciones()}">
+                                    <td><span class="chip font-mono font-bold" th:text="${v.codigo()}">H1</span></td>
+                                    <td class="text-xs text-ink-2 font-medium" th:text="${v.descripcion()}">Descripción</td>
+                                    <td class="c">
+                                        <span class="badge" th:classappend="${v.ok()} ? 't-ok' : 't-rose'"
+                                              th:text="${v.ok()} ? 'OK' : 'FALLA'">OK</span>
+                                    </td>
+                                    <td class="r">
+                                        <span class="num text-base font-extrabold px-2.5 h-8 min-w-[2.5rem]"
+                                              th:classappend="${v.violaciones() == 0} ? 'ok' : 'bad'"
+                                              th:text="${v.violaciones()}">0</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Bloque 2: Fragmentación Horizontal -->
+            <section th:if="${vista != null}" aria-labelledby="titulo-horizontal" class="mb-8">
+                <div class="sec">
+                    <h2 id="titulo-horizontal">Horizontal: cliente por tipo de documento</h2>
+                    <span class="cnt"
+                          th:text="${#numbers.formatInteger(vista.totalClientesVista(), 1, 'COMMA') + (vista.totalClientesVista() == 1 ? ' fila en total (' : ' filas en total (') + #numbers.formatInteger(vista.totalClienteDni(), 1, 'COMMA') + ' + ' + #numbers.formatInteger(vista.totalClienteRuc(), 1, 'COMMA') + ')'}">0 filas en total (0 + 0)</span>
+                </div>
+                <p class="text-xs text-ink-2 mb-4">
+                    Criterio de fragmentación: partición horizontal disjunta por <code class="font-mono">tipo_documento</code> — personas naturales (<code class="font-mono">DNI</code>) en <code class="font-mono">cliente_dni</code> y empresas (<code class="font-mono">RUC</code>) en <code class="font-mono">cliente_ruc</code>; la vista <code class="font-mono">cliente</code> los reúne mediante <code class="font-mono">UNION ALL</code>.
+                </p>
+
+                <div class="grid grid-cols-1 gap-5">
+                    <!-- Fragmento cliente_dni -->
+                    <div class="card overflow-hidden">
+                        <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-line bg-slate-50/70">
+                            <div class="flex items-center gap-2.5">
+                                <h3 class="text-sm font-bold text-ink m-0 font-mono">cliente_dni</h3>
+                                <span class="chip text-[11px] px-2 py-0.5">tipo_documento = 'DNI'</span>
+                            </div>
+                            <span class="cnt text-xs font-bold text-pine-700 bg-pine-50 px-2.5 py-0.5 rounded-full"
+                                  th:text="${#numbers.formatInteger(vista.totalClienteDni(), 1, 'COMMA') + (vista.totalClienteDni() == 1 ? ' fila' : ' filas')}">0 filas</span>
+                        </div>
+                        <div class="p-6 text-center text-sm text-ink-3" th:if="${#lists.isEmpty(vista.clientesDni())}">
+                            No hay filas registradas en <span class="font-mono">cliente_dni</span>.
+                        </div>
+                        <div class="overflow-x-auto" th:unless="${#lists.isEmpty(vista.clientesDni())}" tabindex="0" role="region" aria-label="Tabla del fragmento cliente_dni">
+                            <table>
+                                <caption class="sr-only">Muestra de filas del fragmento horizontal cliente_dni</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">ID</th>
+                                        <th scope="col">Documento</th>
+                                        <th scope="col">Nombre</th>
+                                        <th scope="col">Teléfono</th>
+                                        <th scope="col">Correo</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="c : ${vista.clientesDni()}">
+                                        <td class="text-xs font-mono text-ink-2" th:text="${c.idCliente()}">1</td>
+                                        <td class="text-xs font-mono font-semibold text-pine-700" th:text="${c.numeroDocumento()}">12345678</td>
+                                        <td class="text-xs font-semibold text-ink" th:text="${c.nombreCompleto()}">Juan Pérez</td>
+                                        <td class="text-xs text-ink-2" th:text="${#strings.isEmpty(c.telefono()) ? '—' : c.telefono()}">—</td>
+                                        <td class="text-xs text-ink-3" th:text="${#strings.isEmpty(c.correo()) ? '—' : c.correo()}">—</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Fragmento cliente_ruc -->
+                    <div class="card overflow-hidden">
+                        <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-line bg-slate-50/70">
+                            <div class="flex items-center gap-2.5">
+                                <h3 class="text-sm font-bold text-ink m-0 font-mono">cliente_ruc</h3>
+                                <span class="chip text-[11px] px-2 py-0.5">tipo_documento = 'RUC'</span>
+                            </div>
+                            <span class="cnt text-xs font-bold text-pine-700 bg-pine-50 px-2.5 py-0.5 rounded-full"
+                                  th:text="${#numbers.formatInteger(vista.totalClienteRuc(), 1, 'COMMA') + (vista.totalClienteRuc() == 1 ? ' fila' : ' filas')}">0 filas</span>
+                        </div>
+                        <div class="p-6 text-center text-sm text-ink-3" th:if="${#lists.isEmpty(vista.clientesRuc())}">
+                            No hay filas registradas en <span class="font-mono">cliente_ruc</span>.
+                        </div>
+                        <div class="overflow-x-auto" th:unless="${#lists.isEmpty(vista.clientesRuc())}" tabindex="0" role="region" aria-label="Tabla del fragmento cliente_ruc">
+                            <table>
+                                <caption class="sr-only">Muestra de filas del fragmento horizontal cliente_ruc</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">ID</th>
+                                        <th scope="col">Documento</th>
+                                        <th scope="col">Nombre</th>
+                                        <th scope="col">Teléfono</th>
+                                        <th scope="col">Correo</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="c : ${vista.clientesRuc()}">
+                                        <td class="text-xs font-mono text-ink-2" th:text="${c.idCliente()}">2</td>
+                                        <td class="text-xs font-mono font-semibold text-pine-700" th:text="${c.numeroDocumento()}">20123456789</td>
+                                        <td class="text-xs font-semibold text-ink" th:text="${c.nombreCompleto()}">Empresa S.A.C.</td>
+                                        <td class="text-xs text-ink-2" th:text="${#strings.isEmpty(c.telefono()) ? '—' : c.telefono()}">—</td>
+                                        <td class="text-xs text-ink-3" th:text="${#strings.isEmpty(c.correo()) ? '—' : c.correo()}">—</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Bloque 3: Fragmentación Vertical -->
+            <section th:if="${vista != null}" aria-labelledby="titulo-vertical">
+                <div class="sec">
+                    <h2 id="titulo-vertical">Vertical: usuario: datos públicos vs credenciales</h2>
+                    <span class="cnt" th:text="${#numbers.formatInteger(vista.totalUsuarioPublico(), 1, 'COMMA') + (vista.totalUsuarioPublico() == 1 ? ' fila' : ' filas')}">0 filas</span>
+                </div>
+                <p class="text-xs text-ink-2 mb-4">
+                    Criterio de fragmentación: separación vertical entre atributos públicos (<code class="font-mono">usuario_publico</code>) y credenciales sensibles (<code class="font-mono">usuario_credencial</code>), vinculados 1:1 por <code class="font-mono">id_usuario</code>; la vista <code class="font-mono">usuario</code> los reconstruye mediante <code class="font-mono">JOIN</code>.
+                </p>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+                    <!-- Fragmento usuario_publico -->
+                    <div class="card overflow-hidden lg:col-span-2">
+                        <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-line bg-slate-50/70">
+                            <div class="flex items-center gap-2.5">
+                                <h3 class="text-sm font-bold text-ink m-0 font-mono">usuario_publico</h3>
+                                <span class="chip text-[11px] px-2 py-0.5">Atributos públicos</span>
+                            </div>
+                            <span class="cnt text-xs font-bold text-pine-700 bg-pine-50 px-2.5 py-0.5 rounded-full"
+                                  th:text="${#numbers.formatInteger(vista.totalUsuarioPublico(), 1, 'COMMA') + (vista.totalUsuarioPublico() == 1 ? ' fila' : ' filas')}">0 filas</span>
+                        </div>
+                        <div class="p-6 text-center text-sm text-ink-3" th:if="${#lists.isEmpty(vista.usuariosPublicos())}">
+                            No hay filas registradas en <span class="font-mono">usuario_publico</span>.
+                        </div>
+                        <div class="overflow-x-auto" th:unless="${#lists.isEmpty(vista.usuariosPublicos())}" tabindex="0" role="region" aria-label="Tabla del fragmento usuario_publico">
+                            <table>
+                                <caption class="sr-only">Muestra de filas del fragmento vertical usuario_publico</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">ID</th>
+                                        <th scope="col">Nombre</th>
+                                        <th scope="col">Usuario</th>
+                                        <th scope="col">Rol</th>
+                                        <th scope="col" class="c">Activo</th>
+                                        <th scope="col">Último acceso</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="u : ${vista.usuariosPublicos()}">
+                                        <td class="text-xs font-mono text-ink-2" th:text="${u.idUsuario()}">1</td>
+                                        <td class="text-xs font-semibold text-ink" th:text="${u.nombre()}">Administrador</td>
+                                        <td class="text-xs font-mono text-pine-700 font-semibold" th:text="${u.nombreUsuario()}">admin</td>
+                                        <td>
+                                            <span class="badge"
+                                                th:classappend="${u.rol() == 'ADMINISTRADOR' ? 't-pur' : (u.rol() == 'COMPRAS' ? 't-blue' : (u.rol() == 'ALMACENERO' ? 't-amber' : 't-ok'))}"
+                                                th:text="${u.rol()}">ADMINISTRADOR</span>
+                                        </td>
+                                        <td class="c">
+                                            <span class="badge" th:classappend="${u.activo()} ? 't-ok' : 't-rose'"
+                                                  th:text="${u.activo()} ? 'ACTIVO' : 'INACTIVO'">ACTIVO</span>
+                                        </td>
+                                        <td class="lbl text-xs text-ink-3" th:title="${u.ultimoAccesoTitulo()}" th:text="${u.ultimoAccesoTexto()}">Nunca</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Fragmento usuario_credencial -->
+                    <div class="card overflow-hidden">
+                        <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-line bg-slate-50/70">
+                            <div class="flex items-center gap-2.5">
+                                <h3 class="text-sm font-bold text-ink m-0 font-mono">usuario_credencial</h3>
+                                <span class="chip text-[11px] px-2 py-0.5">Hash aislado</span>
+                            </div>
+                            <span class="cnt text-xs font-bold text-pine-700 bg-pine-50 px-2.5 py-0.5 rounded-full"
+                                  th:text="${#numbers.formatInteger(vista.totalUsuarioCredencial(), 1, 'COMMA') + (vista.totalUsuarioCredencial() == 1 ? ' fila' : ' filas')}">0 filas</span>
+                        </div>
+                        <div class="p-6 text-center text-sm text-ink-3" th:if="${#lists.isEmpty(vista.usuariosCredenciales())}">
+                            No hay filas registradas en <span class="font-mono">usuario_credencial</span>.
+                        </div>
+                        <div class="overflow-x-auto" th:unless="${#lists.isEmpty(vista.usuariosCredenciales())}" tabindex="0" role="region" aria-label="Tabla del fragmento usuario_credencial">
+                            <table>
+                                <caption class="sr-only">Muestra del fragmento vertical usuario_credencial con credencial enmascarada</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">ID usuario</th>
+                                        <th scope="col">Credencial</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="c : ${vista.usuariosCredenciales()}">
+                                        <td class="text-xs font-mono text-ink-2" th:text="${c.idUsuario()}">1</td>
+                                        <td class="text-xs font-mono text-ink-3">
+                                            <span aria-label="Credencial protegida">••••••••</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+</body>
+
+</html>

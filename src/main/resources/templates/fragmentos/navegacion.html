@@ -57,7 +57,7 @@
         </a>
 
         <!-- 4. MÓDULO ADMINISTRACIÓN -->
-        <div th:if="${puedeVerReportes == true or puedeConsultarAuditoria == true or puedeGestionarUsuarios == true}" class="grp">ADMINISTRACIÓN</div>
+        <div th:if="${puedeVerReportes == true or puedeConsultarAuditoria == true or puedeVerFragmentacion == true or puedeGestionarUsuarios == true}" class="grp">ADMINISTRACIÓN</div>
         <a th:if="${puedeVerReportes}" th:href="@{/reportes/ventas}" class="it" th:classappend="${seccion == 'Reportes' ? 'on' : ''}" th:attr="aria-current=${seccion == 'Reportes' ? 'page' : null}">
             <svg class="ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>
             <span>Reportes</span>
@@ -65,6 +65,10 @@
         <a th:if="${puedeConsultarAuditoria}" th:href="@{/auditoria}" class="it" th:classappend="${seccion == 'Auditoría' ? 'on' : ''}" th:attr="aria-current=${seccion == 'Auditoría' ? 'page' : null}">
             <svg class="ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
             <span>Auditoría</span>
+        </a>
+        <a th:if="${puedeVerFragmentacion}" th:href="@{/fragmentacion}" class="it" th:classappend="${seccion == 'Fragmentación' ? 'on' : ''}" th:attr="aria-current=${seccion == 'Fragmentación' ? 'page' : null}">
+            <svg class="ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+            <span>Fragmentación</span>
         </a>
         <a th:if="${puedeGestionarUsuarios}" th:href="@{/usuarios}" class="it" th:classappend="${seccion == 'Usuarios' ? 'on' : ''}" th:attr="aria-current=${seccion == 'Usuarios' ? 'page' : null}">
             <svg class="ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -92,8 +96,19 @@
                     </svg>
                 </button>
             </div>
+            <button id="btn-alternar-sidebar"
+                    class="btn-alternar-sidebar"
+                    type="button"
+                    aria-label="Contraer menú"
+                    aria-expanded="true"
+                    aria-controls="sidebar-lateral"
+                    title="Contraer menú">
+                <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+            </button>
             <nav th:replace="~{fragmentos/navegacion :: menu(${seccion})}"></nav>
-            <div class="foot">
+            <div class="foot" title="Sistema de Inventario">
                 <span class="dot" aria-hidden="true"></span>
                 <span>Sistema de Inventario</span>
             </div>

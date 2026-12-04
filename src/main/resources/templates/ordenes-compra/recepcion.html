@@ -19,7 +19,7 @@
                 </div>
             </div>
 
-            <div class="note aviso-operacion aviso-error mb-4" th:if="${error != null}" role="alert" style="background:#fff8f9;border-color:#fecdd3;color:#be123c">
+            <div class="note note--error aviso-operacion aviso-error mb-4" th:if="${error != null}" role="alert">
                 <svg class="ico flex-none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>
                 <span th:text="${error}">Error al registrar recepción.</span>
             </div>
@@ -52,16 +52,22 @@
                         <h2>Productos de la orden</h2>
                         <p class="text-sm text-ink-3 font-normal mt-0.5">Selecciona solo las líneas que llegaron en esta entrega física.</p>
                     </div>
-                    <span class="badge t-blue recepcion-seleccion-resumen font-bold" id="resumen-seleccion" aria-live="polite">
-                        0 productos seleccionados
-                    </span>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button type="button" id="btn-recibir-todo" class="btn s py-1.5 px-3 text-xs"
+                            th:if="${!#lists.isEmpty(lineas)}">
+                            Recibir todo el saldo pendiente
+                        </button>
+                        <span class="badge t-blue recepcion-seleccion-resumen font-bold" id="resumen-seleccion" aria-live="polite">
+                            0 productos seleccionados
+                        </span>
+                    </div>
                 </div>
 
                 <div class="text-sm text-ink-3 font-normal mb-3" id="pista-recepcion">
                     Marca los productos que llegaron para poder guardar la recepción.
                 </div>
 
-                <div class="note aviso-operacion aviso-error mb-4" id="error-seleccion" hidden style="display: none !important; background:#fff8f9;border-color:#fecdd3;color:#be123c">
+                <div class="note note--error aviso-operacion aviso-error mb-4" id="error-seleccion" hidden style="display: none !important;">
                     <svg class="ico flex-none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
                     <span>Selecciona al menos un producto para registrar la recepción.</span>
                 </div>
@@ -77,9 +83,7 @@
                             <thead>
                                 <tr>
                                     <th scope="col">Producto</th>
-                                    <th scope="col" class="c">Solicitado</th>
-                                    <th scope="col" class="c">Recibido</th>
-                                    <th scope="col" class="c">Saldo actual</th>
+                                    <th scope="col" class="c">Saldo pendiente</th>
                                     <th scope="col" class="c">Recibir</th>
                                     <th scope="col">Lote y vencimiento</th>
                                     <th scope="col" class="r">Cantidad</th>
@@ -94,12 +98,15 @@
                                         <span class="mono codigo-medicamento" th:text="${linea.codigo()}">MED-000</span>
                                         <div class="font-bold text-ink" th:text="${linea.nombre()}">Medicamento</div>
                                     </td>
-                                    <td class="c font-semibold text-ink" th:text="${linea.cantidadSolicitada()}">0</td>
-                                    <td class="c text-ink-3" th:text="${linea.cantidadRecibida()}">0</td>
-                                    <td class="c">
-                                        <span class="num cantidad-pendiente font-bold"
-                                            th:classappend="${linea.cantidadPendiente() == 0 ? 'ok sin-pendiente' : 'low'}"
-                                            data-saldo th:text="${linea.cantidadPendiente()}">0</span>
+                                    <td class="c recepcion-saldo-celda">
+                                        <div class="inline-flex items-baseline gap-1.5 justify-center">
+                                            <span class="num cantidad-pendiente font-bold"
+                                                th:classappend="${linea.cantidadPendiente() == 0 ? 'ok sin-pendiente' : 'low'}"
+                                                data-saldo th:text="${linea.cantidadPendiente()}">0</span>
+                                            <span class="text-xs text-ink-3" th:text="${'de ' + linea.cantidadSolicitada()}">de 0</span>
+                                        </div>
+                                        <div class="text-[11px] text-ink-3 mt-1" th:if="${linea.cantidadRecibida() > 0}"
+                                            th:text="${'Recibido: ' + linea.cantidadRecibida()}">Recibido: 0</div>
                                     </td>
                                     <td class="c">
                                         <label class="recepcion-selector inline-flex items-center justify-center cursor-pointer">

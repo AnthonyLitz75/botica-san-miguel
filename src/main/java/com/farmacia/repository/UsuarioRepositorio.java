@@ -21,13 +21,14 @@ public class UsuarioRepositorio {
             fila.getString("rol"),
             fila.getBoolean("activo"));
 
-    private static final RowMapper<UsuarioListadoVista> MAPEO_USUARIO_LISTADO = (fila, numeroFila) -> new UsuarioListadoVista(
-            fila.getInt("id_usuario"),
-            fila.getString("nombre"),
-            fila.getString("nombre_usuario"),
-            fila.getString("rol"),
-            fila.getBoolean("activo"),
-            fila.getObject("ultimo_acceso", LocalDateTime.class));
+    private static final RowMapper<UsuarioListadoVista> MAPEO_USUARIO_LISTADO = (fila,
+            numeroFila) -> new UsuarioListadoVista(
+                    fila.getInt("id_usuario"),
+                    fila.getString("nombre"),
+                    fila.getString("nombre_usuario"),
+                    fila.getString("rol"),
+                    fila.getBoolean("activo"),
+                    fila.getObject("ultimo_acceso", LocalDateTime.class));
 
     private final JdbcTemplate jdbcTemplate;
 

@@ -105,7 +105,7 @@
                                         </a>
 
                                         <button class="ibtn" type="button"
-                                            data-abrir-modal-clave="true"
+                                            data-modal-open="modal-clave"
                                             th:data-id="${u.idUsuario()}"
                                             th:data-usuario="${u.nombreUsuario()}"
                                             title="Restablecer clave"
@@ -150,52 +150,52 @@
                 <div th:replace="~{fragmentos/paginacion :: control(${paginacion})}"></div>
             </div>
 
-            <!-- Diálogo modal accesible para restablecer contraseña -->
-            <dialog id="modal-clave" class="rounded-2xl border border-line shadow-2xl p-0 bg-white max-w-md w-full backdrop:bg-pine-900/50 overflow-hidden">
-                <form id="form-restablecer-clave" method="post" th:action="@{/usuarios/0/clave}">
-                    <div class="flex items-center gap-3 p-5 border-b border-line bg-surface">
-                        <div class="w-10 h-10 rounded-xl bg-pine-50 text-pine-700 grid place-items-center flex-none">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <!-- Diálogo modal unificado (.ov/.md) para restablecer contraseña -->
+            <div id="modal-clave" class="ov" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-clave">
+                <div class="md" style="max-width:460px;">
+                    <div class="mh">
+                        <div class="fi2">
+                            <svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>
                             </svg>
                         </div>
-                        <div class="flex-1">
-                            <h3 class="text-base font-bold text-ink mb-0.5">Restablecer contraseña</h3>
-                            <p class="text-xs text-ink-3 mb-0">Cuenta: <strong id="modal-usuario-nombre" class="font-mono text-pine-700"></strong></p>
+                        <div style="flex:1">
+                            <h3 id="titulo-modal-clave">Restablecer contraseña</h3>
+                            <p>Cuenta: <strong id="modal-usuario-nombre" class="font-mono text-pine-700"></strong></p>
                         </div>
-                        <button type="button" data-cerrar-modal-clave="true" class="ibtn" aria-label="Cerrar">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <button type="button" class="ibtn btn-cerrar-modal" aria-label="Cerrar">
+                            <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                 <path d="M18 6 6 18M6 6l12 12"/>
                             </svg>
                         </button>
                     </div>
-
-                    <div class="p-5">
-                        <label for="nuevaClave" class="block text-xs font-bold text-ink-2 mb-1.5">Nueva contraseña <span class="text-rose-600">*</span></label>
-                        <div class="inp">
-                            <svg class="ico text-ink-3 flex-none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                                <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                            </svg>
-                            <input type="password" id="nuevaClave" name="nuevaClave" minlength="10" maxlength="100" required
-                                class="w-full bg-transparent border-0 focus:outline-none text-ink text-sm"
-                                placeholder="Mínimo 10 caracteres (letras y números)">
+                    <form id="form-restablecer-clave" method="post" th:action="@{/usuarios/0/clave}">
+                        <div class="mb">
+                            <div class="full">
+                                <label for="nuevaClave">Nueva contraseña <span class="req">*</span></label>
+                                <div class="inp">
+                                    <svg class="ico text-ink-3 flex-none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                        <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                                    </svg>
+                                    <input type="password" id="nuevaClave" name="nuevaClave" minlength="10" maxlength="100" required
+                                        class="w-full bg-transparent border-0 focus:outline-none text-ink text-sm"
+                                        placeholder="Mínimo 10 caracteres (letras y números)">
+                                </div>
+                                <div class="help">Debe incluir al menos una letra y un número.</div>
+                            </div>
                         </div>
-                        <span class="block text-[11px] text-ink-3 mt-1.5">Debe incluir al menos una letra y un número.</span>
-                    </div>
-
-                    <div class="flex justify-end gap-2 p-4 bg-slate-50 border-t border-line">
-                        <button type="button" data-cerrar-modal-clave="true" class="btn s text-xs">
-                            Cancelar
-                        </button>
-                        <button type="submit" class="btn p text-xs">
-                            <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
-                            </svg>
-                            <span>Guardar clave</span>
-                        </button>
-                    </div>
-                </form>
-            </dialog>
+                        <div class="mf">
+                            <button type="button" class="btn s btn-cerrar-modal">Cancelar</button>
+                            <button type="submit" class="btn p">
+                                <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+                                </svg>
+                                <span>Guardar clave</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
         </main>
     </div>
 
@@ -262,7 +262,7 @@
             </form>
         </div>
     </div>
-    <script th:src="@{/js/modales.js}" defer></script>
+    <script type="module" th:src="@{/js/modales.js}"></script>
     <script th:src="@{/js/modulos/paginas-init.js}" defer></script>
 </body>
 

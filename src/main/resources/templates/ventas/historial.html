@@ -78,8 +78,8 @@
             <!-- Filtros de Búsqueda -->
             <div class="card pad mb-6">
                 <form th:action="@{/ventas}" method="get" role="search" aria-label="Filtros del historial de ventas">
-                    <div class="flex flex-wrap items-end gap-2 xl:gap-3">
-                        <div class="flex-1 min-w-[105px]">
+                    <div class="flex flex-wrap items-end gap-3">
+                        <div class="flex-1 min-w-[140px]">
                             <label for="desde">Desde</label>
                             <div class="inp">
                                 <svg class="ico text-ink-3 flex-none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -89,7 +89,7 @@
                                     th:value="${filtro.desde() != null ? filtro.desde() : desdeEfectivo}">
                             </div>
                         </div>
-                        <div class="flex-1 min-w-[105px]">
+                        <div class="flex-1 min-w-[140px]">
                             <label for="hasta">Hasta</label>
                             <div class="inp">
                                 <svg class="ico text-ink-3 flex-none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -99,17 +99,7 @@
                                     th:value="${filtro.hasta() != null ? filtro.hasta() : hastaEfectivo}">
                             </div>
                         </div>
-                        <div class="flex-1 min-w-[120px]">
-                            <label for="idVendedor">Vendedor</label>
-                            <div class="inp">
-                                <select id="idVendedor" name="idVendedor" class="w-full bg-transparent border-0 focus:outline-none text-ink font-medium">
-                                    <option value="">Todos los vendedores</option>
-                                    <option th:each="v : ${vendedores}" th:value="${v.idUsuario()}" th:text="${v.nombre()}"
-                                        th:selected="${filtro.idVendedor() == v.idUsuario()}"></option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="flex-1 min-w-[120px]">
+                        <div class="flex-1 min-w-[165px]">
                             <label for="metodoPago">Método de pago</label>
                             <div class="inp">
                                 <select id="metodoPago" name="metodoPago" class="w-full bg-transparent border-0 focus:outline-none text-ink font-medium">
@@ -118,16 +108,6 @@
                                     <option value="YAPE_PLIN" th:selected="${filtro.metodoPago() != null and filtro.metodoPago().name() == 'YAPE_PLIN'}">Yape / Plin</option>
                                     <option value="TARJETA" th:selected="${filtro.metodoPago() != null and filtro.metodoPago().name() == 'TARJETA'}">Tarjeta</option>
                                 </select>
-                            </div>
-                        </div>
-                        <div class="flex-1 min-w-[110px]">
-                            <label for="comprobante">N.º de comprobante</label>
-                            <div class="inp">
-                                <svg class="ico text-ink-3 flex-none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                                    <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-                                </svg>
-                                <input type="search" id="comprobante" name="comprobante" class="w-full bg-transparent border-0 focus:outline-none text-ink"
-                                    th:value="${filtro.comprobante()}" placeholder="B001-0000...">
                             </div>
                         </div>
                         <div class="flex items-center gap-2 flex-none">
@@ -145,6 +125,40 @@
                             </a>
                         </div>
                     </div>
+
+                    <details class="filtros-avanzados"
+                        th:with="cntAvanzados=${filtro == null ? 0 : ((filtro.idVendedor() != null ? 1 : 0) + (filtro.comprobante() != null and !#strings.isEmpty(filtro.comprobante()) ? 1 : 0))}"
+                        th:open="${cntAvanzados > 0}">
+                        <summary>
+                            <svg class="ico filtros-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path d="m6 9 6 6 6-6"/>
+                            </svg>
+                            <span>Más filtros</span>
+                            <span class="filtros-badge" th:if="${cntAvanzados > 0}" th:text="${cntAvanzados}">0</span>
+                        </summary>
+                        <div class="filtros-avanzados-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            <div>
+                                <label for="idVendedor">Vendedor</label>
+                                <div class="inp">
+                                    <select id="idVendedor" name="idVendedor" class="w-full bg-transparent border-0 focus:outline-none text-ink font-medium">
+                                        <option value="">Todos los vendedores</option>
+                                        <option th:each="v : ${vendedores}" th:value="${v.idUsuario()}" th:text="${v.nombre()}"
+                                            th:selected="${filtro.idVendedor() == v.idUsuario()}"></option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label for="comprobante">N.º de comprobante</label>
+                                <div class="inp">
+                                    <svg class="ico text-ink-3 flex-none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                                    </svg>
+                                    <input type="search" id="comprobante" name="comprobante" class="w-full bg-transparent border-0 focus:outline-none text-ink"
+                                        th:value="${filtro.comprobante()}" placeholder="B001-0000...">
+                                </div>
+                            </div>
+                        </div>
+                    </details>
                 </form>
             </div>
 

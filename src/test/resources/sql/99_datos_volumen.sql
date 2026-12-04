@@ -8,8 +8,8 @@
 
 -- 1. Usuario vendedor para asociar las ventas de volumen
 INSERT INTO usuario (nombre, nombre_usuario, clave_hash, rol, activo)
-VALUES ('Vendedor Rendimiento', 'vendedor_volumen', '$2a$10$volumenhashdummy', 'VENDEDOR', TRUE)
-ON CONFLICT (nombre_usuario) DO NOTHING;
+SELECT 'Vendedor Rendimiento', 'vendedor_volumen', '$2a$10$volumenhashdummy', 'VENDEDOR', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM usuario WHERE nombre_usuario = 'vendedor_volumen');
 
 -- 2. 5 000 Medicamentos
 INSERT INTO medicamento (codigo, nombre, concentracion, presentacion, unidad_control, precio_venta, stock_minimo, activo)

@@ -1,0 +1,297 @@
+/* ==========================================================================
+   BOTICA SAN MIGUEL — MÓDULO: PANEL LATERAL Y BUSCADORES DE CAJA POS
+   Sugerencias (.sugg), cliente (.cli), selector de pago (.seg) y totales (.sum)
+   ========================================================================== */
+
+.sugg {
+  margin-top: 8px;
+  border: 1px solid var(--line, #dfe6e3);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+.sugg .o {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #edf1ef;
+  transition: background-color 0.15s ease;
+  user-select: none;
+}
+
+.sugg .o:last-child {
+  border: 0;
+}
+
+.sugg .o.hi,
+.sugg .o:hover:not([style*="not-allowed"]) {
+  background: var(--pine-50, #e9f4f0);
+}
+
+.sugg .o b {
+  font-size: 14px;
+  color: var(--ink, #10201b);
+}
+
+.sugg .o small {
+  color: var(--ink-3, #5b6d66);
+  display: block;
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.chip.mono {
+  font-family: var(--fuente-mono);
+  font-size: 12px;
+  color: var(--pine-700, #166a55);
+  font-weight: 700;
+  background: #eef2f0;
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+
+.kbd {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid var(--borde-campo, #cfd8d4);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  padding: 1px 7px;
+  color: var(--ink-3, #5b6d66);
+  background: #f7f9f8;
+}
+
+.cli {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: var(--pine-50, #e9f4f0);
+  border-radius: 10px;
+  padding: 9px 12px;
+  margin-top: 8px;
+}
+
+.cli .av {
+  background: #ffffff;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--pine-700, #166a55);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  flex-shrink: 0;
+}
+
+.cli-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cli-fila-principal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cli-fila-principal b {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink, #10201b);
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cli .lbl {
+  font-size: 11.5px;
+  color: var(--ink-3, #5b6d66);
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.seg div,
+.seg button {
+  border: 1px solid var(--borde-campo, #cfd8d4);
+  border-radius: 10px;
+  padding: 10px 6px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--ink-2, #33463f);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  user-select: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  background: #ffffff;
+}
+
+.seg div:hover:not(.on),
+.seg button:hover:not(.on):not([aria-pressed="true"]) {
+  background: #f7f9f8;
+}
+
+.seg div.on,
+.seg button.on,
+.seg button[aria-pressed="true"] {
+  border-color: var(--pine-700, #166a55);
+  background: var(--pine-50, #e9f4f0);
+  color: var(--pine-800, #143a31);
+  box-shadow: inset 0 0 0 1px var(--pine-700, #166a55);
+}
+
+.sum .ln {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  color: var(--ink-2, #33463f);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sum .tot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-top: 2px dashed var(--line, #dfe6e3);
+  margin-top: 10px;
+  padding-top: 14px;
+}
+
+.sum .tot b {
+  font-size: 32px;
+  letter-spacing: -0.02em;
+  color: var(--pine-800, #143a31);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.pos-acciones-cobro {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line, #dfe6e3);
+}
+
+.pos-card-compacta {
+  padding: 14px 16px;
+}
+
+.pos-card-cobro {
+  padding: 16px 18px;
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--ink-3, #5b6d66);
+  text-align: center;
+  margin-top: 8px;
+  line-height: 1.4;
+}
+
+.aviso-caja {
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+}
+
+.aviso-caja--info {
+  color: var(--ink-2, #33463f);
+  background: #f1f5f9;
+  border-color: var(--line, #dfe6e3);
+}
+
+.aviso-caja--exito {
+  color: var(--pine-700, #166a55);
+  background: var(--pine-50, #e9f4f0);
+  border-color: var(--pine-100, #cbe5db);
+}
+
+.aviso-caja--error {
+  color: var(--rose, #be123c);
+  background: var(--rose-bg, #ffe4e6);
+  border-color: #fecdd3;
+}
+
+.caja-vuelto {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line, #dfe6e3);
+  display: grid;
+  gap: 6px;
+}
+
+.caja-vuelto-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.caja-vuelto-lbl {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-2, #33463f);
+  margin: 0;
+}
+
+.caja-vuelto-input-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid var(--borde-campo, #cfd8d4);
+  border-radius: 8px;
+  background: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-3, #5b6d66);
+}
+
+.caja-vuelto-input-wrap:focus-within {
+  border-color: var(--pine-700, #166a55);
+  box-shadow: 0 0 0 3px rgba(22, 106, 85, 0.14);
+}
+
+.caja-vuelto-input-wrap input {
+  width: 82px;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink, #10201b);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.caja-vuelto-input-wrap input:focus,
+.caja-vuelto-input-wrap input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}

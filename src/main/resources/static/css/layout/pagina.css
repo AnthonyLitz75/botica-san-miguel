@@ -1,0 +1,112 @@
+/* ==========================================================================
+   BOTICA SAN MIGUEL — LAYOUT: CABECERAS DE PÁGINA Y CONTENEDOR PRINCIPAL
+   Clases transversales .page, .eyebrow, .head y .sub
+   ========================================================================== */
+
+.page {
+  padding: 24px 32px 44px;
+  max-width: 1560px;
+  margin: 0 auto;
+}
+
+.page--estrecha {
+  max-width: 960px;
+}
+
+@media (max-width: 640px) {
+  .page,
+  .inventario-contenido {
+    padding: 16px 12px 32px;
+  }
+}
+
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pine-700, #166a55);
+  font-weight: 700;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 22px;
+  gap: 16px;
+}
+
+.head h1 {
+  font-size: 30px;
+  letter-spacing: -0.02em;
+  margin: 4px 0 4px;
+  font-weight: 700;
+  color: var(--ink, #10201b);
+}
+
+.sub {
+  color: var(--ink-3, #5b6d66);
+  font-size: 14px;
+}
+
+/* Filtros avanzados plegables compartidos en listados */
+.filtros-avanzados {
+  border-top: 1px solid var(--line, #dfe6e3);
+  margin-top: 14px;
+  padding-top: 12px;
+}
+
+.filtros-avanzados > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2, #33463f);
+  padding: 4px 2px;
+  border-radius: 8px;
+  user-select: none;
+  transition: color 0.15s ease;
+}
+
+.filtros-avanzados > summary::-webkit-details-marker {
+  display: none;
+}
+
+.filtros-avanzados > summary:hover {
+  color: var(--pine-700, #166a55);
+}
+
+.filtros-avanzados > summary:focus-visible {
+  outline: 2px solid var(--pine-700, #166a55);
+  outline-offset: 2px;
+}
+
+.filtros-chevron {
+  transition: transform 0.18s ease;
+}
+
+.filtros-avanzados[open] .filtros-chevron {
+  transform: rotate(180deg);
+}
+
+.filtros-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--pine-50, #e9f4f0);
+  border: 1px solid var(--pine-100, #d3ebe3);
+  color: var(--pine-700, #166a55);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.filtros-avanzados-grid {
+  margin-top: 12px;
+}

@@ -34,6 +34,28 @@ public class ClienteRepositorio {
                 texto, texto);
     }
 
+    public List<ClienteResumenVista> listar(String texto, int limite) {
+        String filtro = texto == null ? "" : texto.strip();
+        int tope = Math.clamp(limite, 1, 50);
+        String sql = """
+                SELECT c.id_cliente, c.tipo_documento, c.numero_documento, c.nombre_completo, c.telefono, c.correo,
+                       COUNT(v.id_venta) AS compras
+                FROM cliente c
+                LEFT JOIN venta v ON v.id_cliente = c.id_cliente
+                WHERE ? = ''
+                   OR POSITION(LOWER(?) IN LOWER(c.nombre_completo)) > 0
+                   OR POSITION(LOWER(?) IN LOWER(c.numero_documento)) > 0
+                GROUP BY c.id_cliente, c.tipo_documento, c.numero_documento, c.nombre_completo, c.telefono, c.correo
+                ORDER BY c.nombre_completo, c.id_cliente
+                LIMIT ?
+                """;
+        return jdbcTemplate.query(sql, (fila, numeroFila) -> new ClienteResumenVista(fila.getInt("id_cliente"),
+                fila.getString("tipo_documento"), fila.getString("numero_documento"),
+                fila.getString("nombre_completo"), fila.getString("telefono"), fila.getString("correo"),
+                fila.getLong("compras")),
+                filtro, filtro, filtro, tope);
+    }
+
     public Optional<Cliente> buscarPorId(Integer id) {
         String sql = """
                 SELECT id_cliente, tipo_documento, numero_documento, nombre_completo, telefono, correo

@@ -7,7 +7,8 @@ import java.util.Locale;
  */
 public final class NormalizadorContacto {
 
-    private NormalizadorContacto() {}
+    private NormalizadorContacto() {
+    }
 
     /**
      * Normaliza un correo: trim + minúsculas. Cadena vacía o en blanco pasa a NULL.
@@ -22,8 +23,10 @@ public final class NormalizadorContacto {
     }
 
     /**
-     * Normaliza un teléfono: conserva solo dígitos numéricos (elimina espacios, guiones, paréntesis).
-     * Si contiene el prefijo de país 51 seguido de 8 o 9 dígitos nacionales, lo retira.
+     * Normaliza un teléfono: conserva solo dígitos numéricos (elimina espacios,
+     * guiones, paréntesis).
+     * Si contiene el prefijo de país 51 seguido de 8 o 9 dígitos nacionales, lo
+     * retira.
      * Cadena vacía o en blanco pasa a NULL.
      */
     public static String normalizarTelefono(String telefono) {

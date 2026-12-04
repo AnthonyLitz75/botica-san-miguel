@@ -6,7 +6,8 @@ public final class ValidadorTelefonoPeruano {
 
     private static final Pattern FORMATO_PERMITIDO = Pattern.compile("\\+?[0-9\\s().-]+");
 
-    private ValidadorTelefonoPeruano() {}
+    private ValidadorTelefonoPeruano() {
+    }
 
     public static boolean tieneFormatoPermitido(String telefono) {
         if (telefono == null || telefono.isBlank()) {

@@ -26,8 +26,7 @@
                 <!-- Columna Izquierda: Formulario -->
                 <div class="card pad w-full lg:max-w-[720px] space-y-6">
 
-                    <div class="note aviso-operacion aviso-error" th:if="${#fields.hasAnyErrors()}" role="alert"
-                        style="background:#fff8f9;border-color:#fecdd3;color:#be123c">
+                    <div class="note note--error aviso-operacion aviso-error" th:if="${#fields.hasAnyErrors()}" role="alert">
                         <svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <circle cx="12" cy="12" r="10" />
@@ -62,70 +61,141 @@
                         </div>
                     </fieldset>
 
-                    <fieldset class="border-0 p-0 m-0">
-                        <legend class="text-base font-semibold text-ink mb-4 pb-2 border-b border-line w-full">
-                            Medicamento solicitado
-                        </legend>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div class="md:col-span-2">
-                                <label for="medicamento">Medicamento <span class="text-rose-600">*</span></label>
-                                <div class="inp"
-                                    th:classappend="${#fields.hasErrors('detalles[0].idMedicamento') ? 'err border-rose-400 bg-rose-50/30' : ''}">
-                                    <select id="medicamento" th:field="*{detalles[0].idMedicamento}" required
-                                        class="w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold cursor-pointer"
-                                        th:attr="aria-invalid=${#fields.hasErrors('detalles[0].idMedicamento')},aria-describedby=${#fields.hasErrors('detalles[0].idMedicamento') ? 'error-medicamento' : null}">
-                                        <option value="">Seleccionar medicamento del catálogo</option>
-                                        <option th:each="medicamento : ${medicamentos}"
-                                            th:value="${medicamento.idMedicamento()}"
-                                            th:text="${medicamento.codigo() + ' — ' + medicamento.nombre()}">MED-001 —
-                                            Paracetamol</option>
-                                    </select>
-                                </div>
-                                <p class="error text-xs text-rose-600 font-semibold mt-1" id="error-medicamento"
-                                    th:if="${#fields.hasErrors('detalles[0].idMedicamento')}"
-                                    th:errors="*{detalles[0].idMedicamento}"></p>
-                            </div>
+                    <section aria-labelledby="titulo-medicamentos-orden" class="border-0 p-0 m-0">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-2 border-b border-line w-full">
+                            <h2 id="titulo-medicamentos-orden" class="text-base font-semibold text-ink m-0 p-0 border-0">
+                                Medicamentos solicitados
+                            </h2>
+                            <button type="button" id="btn-agregar-fila-orden" class="btn s py-1.5 px-3 text-xs">
+                                <svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+                                <span>Agregar medicamento</span>
+                            </button>
+                        </div>
 
+                        <div id="lista-detalles-orden" class="space-y-4">
+                            <div th:each="det, iter : *{detalles}" class="fila-detalle-orden p-4 rounded-xl border border-line bg-slate-50/50 space-y-3" data-filtra-ambito th:attr="data-indice=${iter.index}">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-pine-700 fila-numero-etiqueta" th:text="${'Línea #' + (iter.index + 1)}">Línea #1</span>
+                                    <button type="button" class="btn-quitar-fila-orden text-xs font-semibold text-rose-600 hover:text-rose-700 bg-transparent border-0 p-1 cursor-pointer"
+                                            th:classappend="${#lists.size(formulario.detalles()) <= 1 ? 'hidden' : ''}"
+                                            aria-label="Quitar línea de medicamento">
+                                        Quitar
+                                    </button>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div class="md:col-span-2">
+                                        <label th:for="${iter.index == 0 ? 'medicamento' : 'medicamento-' + iter.index}">Medicamento <span class="text-rose-600">*</span></label>
+                                        <div class="filtro-select-rapido mb-1.5">
+                                            <input type="search"
+                                                data-filtra-select=".campo-orden-medicamento"
+                                                class="campo-filtro-medicamento w-full px-2.5 py-1.5 rounded-lg border border-line bg-white text-xs text-ink"
+                                                placeholder="Filtrar medicamento por nombre o código..."
+                                                aria-label="Filtrar lista de medicamentos">
+                                        </div>
+                                        <div class="inp"
+                                            th:classappend="${#fields.hasErrors('detalles[' + iter.index + '].idMedicamento') ? 'err border-rose-400 bg-rose-50/30' : ''}">
+                                            <select th:id="${iter.index == 0 ? 'medicamento' : 'medicamento-' + iter.index}"
+                                                th:field="*{detalles[__${iter.index}__].idMedicamento}" required
+                                                class="campo-orden-medicamento w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold cursor-pointer"
+                                                th:attr="aria-invalid=${#fields.hasErrors('detalles[' + iter.index + '].idMedicamento')},aria-describedby=${#fields.hasErrors('detalles[' + iter.index + '].idMedicamento') ? (iter.index == 0 ? 'error-medicamento' : 'error-medicamento-' + iter.index) : null}">
+                                                <option value="">Seleccionar medicamento del catálogo</option>
+                                                <option th:each="medicamento : ${medicamentos}"
+                                                    th:value="${medicamento.idMedicamento()}"
+                                                    th:text="${medicamento.codigo() + ' — ' + medicamento.nombre()}">MED-001 — Paracetamol</option>
+                                            </select>
+                                        </div>
+                                        <p class="error text-xs text-rose-600 font-semibold mt-1"
+                                            th:id="${iter.index == 0 ? 'error-medicamento' : 'error-medicamento-' + iter.index}"
+                                            th:if="${#fields.hasErrors('detalles[' + iter.index + '].idMedicamento')}"
+                                            th:errors="*{detalles[__${iter.index}__].idMedicamento}"></p>
+                                    </div>
+
+                                    <div>
+                                        <label th:for="${iter.index == 0 ? 'cantidad' : 'cantidad-' + iter.index}">Cantidad solicitada <span class="text-rose-600">*</span></label>
+                                        <div class="inp"
+                                            th:classappend="${#fields.hasErrors('detalles[' + iter.index + '].cantidadSolicitada') ? 'err border-rose-400 bg-rose-50/30' : ''}">
+                                            <input th:id="${iter.index == 0 ? 'cantidad' : 'cantidad-' + iter.index}" type="number" min="1" step="1" placeholder="Ej. 20"
+                                                th:field="*{detalles[__${iter.index}__].cantidadSolicitada}" required
+                                                class="campo-orden-cantidad w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold"
+                                                th:attr="aria-invalid=${#fields.hasErrors('detalles[' + iter.index + '].cantidadSolicitada')},aria-describedby=${#fields.hasErrors('detalles[' + iter.index + '].cantidadSolicitada') ? (iter.index == 0 ? 'error-cantidad' : 'error-cantidad-' + iter.index) : null}">
+                                        </div>
+                                        <p class="error text-xs text-rose-600 font-semibold mt-1"
+                                            th:id="${iter.index == 0 ? 'error-cantidad' : 'error-cantidad-' + iter.index}"
+                                            th:if="${#fields.hasErrors('detalles[' + iter.index + '].cantidadSolicitada')}"
+                                            th:errors="*{detalles[__${iter.index}__].cantidadSolicitada}"></p>
+                                    </div>
+
+                                    <div>
+                                        <label th:for="${iter.index == 0 ? 'costo' : 'costo-' + iter.index}">Costo unitario acordado (S/) <span
+                                                class="text-rose-600">*</span></label>
+                                        <div class="inp"
+                                            th:classappend="${#fields.hasErrors('detalles[' + iter.index + '].costoUnitario') ? 'err border-rose-400 bg-rose-50/30' : ''}">
+                                            <span class="text-xs font-bold text-ink-3">S/</span>
+                                            <input th:id="${iter.index == 0 ? 'costo' : 'costo-' + iter.index}" type="number" min="0" step="0.01" placeholder="0.00"
+                                                th:field="*{detalles[__${iter.index}__].costoUnitario}" required
+                                                class="campo-orden-costo w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold"
+                                                th:attr="aria-invalid=${#fields.hasErrors('detalles[' + iter.index + '].costoUnitario')},aria-describedby=${#fields.hasErrors('detalles[' + iter.index + '].costoUnitario') ? (iter.index == 0 ? 'error-costo' : 'error-costo-' + iter.index) : null}">
+                                        </div>
+                                        <p class="error text-xs text-rose-600 font-semibold mt-1"
+                                            th:id="${iter.index == 0 ? 'error-costo' : 'error-costo-' + iter.index}"
+                                            th:if="${#fields.hasErrors('detalles[' + iter.index + '].costoUnitario')}"
+                                            th:errors="*{detalles[__${iter.index}__].costoUnitario}"></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <template id="plantilla-fila-orden">
+                            <div class="fila-detalle-orden p-4 rounded-xl border border-line bg-slate-50/50 space-y-3" data-filtra-ambito>
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-pine-700 fila-numero-etiqueta">Línea</span>
+                                    <button type="button" class="btn-quitar-fila-orden text-xs font-semibold text-rose-600 hover:text-rose-700 bg-transparent border-0 p-1 cursor-pointer"
+                                            aria-label="Quitar línea de medicamento">
+                                        Quitar
+                                    </button>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div class="md:col-span-2">
+                                        <label class="lbl-orden-medicamento">Medicamento <span class="text-rose-600">*</span></label>
+                                        <div class="filtro-select-rapido mb-1.5">
+                                            <input type="search"
+                                                data-filtra-select=".campo-orden-medicamento"
+                                                class="campo-filtro-medicamento w-full px-2.5 py-1.5 rounded-lg border border-line bg-white text-xs text-ink"
+                                                placeholder="Filtrar medicamento por nombre o código..."
+                                                aria-label="Filtrar lista de medicamentos">
+                                        </div>
+                                        <div class="inp">
+                                            <select required class="campo-orden-medicamento w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold cursor-pointer"></select>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="lbl-orden-cantidad">Cantidad solicitada <span class="text-rose-600">*</span></label>
+                                        <div class="inp">
+                                            <input type="number" min="1" step="1" placeholder="Ej. 20" required class="campo-orden-cantidad w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="lbl-orden-costo">Costo unitario acordado (S/) <span class="text-rose-600">*</span></label>
+                                        <div class="inp">
+                                            <span class="text-xs font-bold text-ink-3">S/</span>
+                                            <input type="number" min="0" step="0.01" placeholder="0.00" required class="campo-orden-costo w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+
+                        <div class="grid grid-cols-1 gap-4 mt-4">
                             <div>
-                                <label for="cantidad">Cantidad solicitada <span class="text-rose-600">*</span></label>
-                                <div class="inp"
-                                    th:classappend="${#fields.hasErrors('detalles[0].cantidadSolicitada') ? 'err border-rose-400 bg-rose-50/30' : ''}">
-                                    <input id="cantidad" type="number" min="1" step="1" placeholder="Ej. 20"
-                                        th:field="*{detalles[0].cantidadSolicitada}" required
-                                        class="w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold"
-                                        th:attr="aria-invalid=${#fields.hasErrors('detalles[0].cantidadSolicitada')},aria-describedby=${#fields.hasErrors('detalles[0].cantidadSolicitada') ? 'error-cantidad' : null}">
-                                </div>
-                                <p class="error text-xs text-rose-600 font-semibold mt-1" id="error-cantidad"
-                                    th:if="${#fields.hasErrors('detalles[0].cantidadSolicitada')}"
-                                    th:errors="*{detalles[0].cantidadSolicitada}"></p>
-                            </div>
-
-                            <div>
-                                <label for="costo">Costo unitario acordado (S/) <span
-                                        class="text-rose-600">*</span></label>
-                                <div class="inp"
-                                    th:classappend="${#fields.hasErrors('detalles[0].costoUnitario') ? 'err border-rose-400 bg-rose-50/30' : ''}">
-                                    <span class="text-xs font-bold text-ink-3">S/</span>
-                                    <input id="costo" type="number" min="0" step="0.01" placeholder="0.00"
-                                        th:field="*{detalles[0].costoUnitario}" required
-                                        class="w-full bg-transparent border-0 outline-none text-sm text-ink font-semibold"
-                                        th:attr="aria-invalid=${#fields.hasErrors('detalles[0].costoUnitario')},aria-describedby=${#fields.hasErrors('detalles[0].costoUnitario') ? 'error-costo' : null}">
-                                </div>
-                                <p class="error text-xs text-rose-600 font-semibold mt-1" id="error-costo"
-                                    th:if="${#fields.hasErrors('detalles[0].costoUnitario')}"
-                                    th:errors="*{detalles[0].costoUnitario}"></p>
-                            </div>
-
-                            <div class="md:col-span-2">
                                 <label for="observaciones">Observaciones <span
                                         class="campo-opcional text-ink-3 font-normal">(opcional)</span></label>
                                 <textarea id="observaciones" th:field="*{observaciones}" maxlength="500" rows="3"
-                                    placeholder="Condiciones de entrega, plazo acordado o notas para almacén..."
+                                    placeholder="Condiciones de entrega, plazo acordado o notas para almacén…"
                                     aria-describedby="observaciones-ayuda observaciones-contador"
                                     class="w-full p-3 rounded-xl border border-line bg-white text-sm text-ink font-sans focus:outline-none focus:ring-2 focus:ring-pine-700/20"></textarea>
                                 <div class="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-3">
                                     <span id="observaciones-ayuda">Opcional. Si se usa, debe tener al menos 10 palabras
-                                        y no contener solo numeros.</span>
+                                        y no contener solo números.</span>
                                     <span id="observaciones-contador" aria-live="polite">0 / 10 palabras</span>
                                 </div>
                             </div>
@@ -153,7 +223,7 @@
                                 <span>Emitir orden</span>
                             </button>
                         </div>
-                    </fieldset>
+                    </section>
                 </div>
 
                 <!-- Columna Derecha: Tarjeta Sticky Resumen de la orden (para ≥ 1024px) -->
@@ -187,6 +257,11 @@
                                 <dd id="resumen-calculo" class="m-0 text-ink-2 font-medium mt-0.5">—</dd>
                             </div>
                         </dl>
+
+                        <div id="resumen-lineas-contenedor" class="hidden pt-2 border-t border-line">
+                            <div class="text-xs uppercase tracking-wider font-semibold text-ink-3 mb-1.5">Detalle de líneas</div>
+                            <ul id="resumen-lista-lineas" class="resumen-lista-lineas m-0 p-0 list-none text-xs"></ul>
+                        </div>
 
                         <div class="pt-3 border-t border-line">
                             <div class="text-xs uppercase tracking-wider font-semibold text-ink-3 mb-1">Importe estimado
@@ -226,7 +301,7 @@
         </main>
     </div>
 
-    <script th:src="@{/js/formularios.js}" defer></script>
+    <script type="module" th:src="@{/js/formularios.js}"></script>
     <script th:src="@{/js/modulos/orden-compra-form.js}" defer></script>
 </body>
 

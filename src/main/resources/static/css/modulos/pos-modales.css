@@ -1,0 +1,295 @@
+/* ==========================================================================
+   BOTICA SAN MIGUEL — MÓDULO: MODAL DE DESCUENTOS (CAJA POS)
+   Alineado al sistema visual .ov / .md y tokens de variables.css
+   ========================================================================== */
+
+.modal-descuento-backdrop {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 999999;
+  background: rgba(15, 42, 36, 0.55);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overscroll-behavior: contain;
+}
+
+.modal-descuento-card {
+  background: var(--card, #ffffff);
+  border-radius: 20px;
+  box-shadow: var(--sombra-elevada, 0 30px 80px -20px rgba(0, 0, 0, 0.5));
+  width: 100%;
+  max-width: 440px;
+  padding: 24px;
+  position: relative;
+  z-index: 1000000;
+  border: 1px solid var(--line, #dfe6e3);
+}
+
+.modal-desc-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.modal-desc-header-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+.modal-desc-header-left > div:last-child { min-width: 0; }
+.modal-desc-icono-wrap {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--pine-50, #e9f4f0);
+  color: var(--pine-700, #166a55);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.modal-desc-titulo { font-size: 19px; font-weight: 700; color: var(--ink, #10201b); margin: 0; line-height: 1.2; letter-spacing: -0.01em; }
+.modal-desc-subtitulo { font-size: 13px; color: var(--ink-3, #5b6d66); margin: 2px 0 0 0; }
+
+.modal-desc-producto-banner {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  background: var(--pine-50, #e9f4f0);
+  border: 1px solid var(--pine-100, #d3ebe3);
+  border-radius: 8px;
+  padding: 3px 10px;
+  font-size: 12px;
+  max-width: 100%;
+}
+
+.modal-desc-producto-label { color: var(--pine-700, #166a55); font-weight: 600; }
+.modal-desc-producto-nombre {
+  color: var(--pine-800, #143a31);
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 210px;
+}
+.modal-desc-producto-subtotal { color: var(--ink-3, #5b6d66); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.modal-desc-cerrar {
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--ink-3, #5b6d66);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.modal-desc-cerrar svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.modal-desc-cerrar:hover { background: #f7f9f8; color: var(--ink, #10201b); }
+.modal-desc-cerrar:focus-visible { outline: 2px solid var(--pine-700, #166a55); outline-offset: 2px; }
+
+.modal-desc-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  border-bottom: 1px solid var(--line, #dfe6e3);
+  margin-top: 18px;
+  margin-bottom: 16px;
+}
+
+.modal-desc-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 10px 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
+  user-select: none;
+  color: var(--ink-3, #5b6d66);
+  font-family: inherit;
+}
+
+.modal-desc-tab.tab-activa {
+  color: var(--pine-700, #166a55);
+  border-bottom-color: var(--pine-700, #166a55);
+  font-weight: 700;
+}
+
+.modal-desc-tab.tab-inactiva:hover { color: var(--ink-2, #33463f); }
+.modal-desc-field { margin-bottom: 14px; }
+
+.modal-desc-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-2, #33463f);
+  display: block;
+  margin-bottom: 6px;
+}
+
+.modal-desc-input-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--card, #ffffff);
+  border: 1.5px solid var(--borde-campo, #cfd8d4);
+  border-radius: 12px;
+  padding: 8px 14px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.modal-desc-input-box:focus-within {
+  border-color: var(--pine-700, #166a55);
+  box-shadow: 0 0 0 3px rgba(22, 106, 85, 0.14);
+}
+
+.modal-desc-input {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink, #10201b);
+  background: transparent;
+  border: none;
+  outline: none;
+  padding: 0;
+  width: 100%;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.modal-desc-input:focus,
+.modal-desc-input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.modal-desc-badge {
+  background: #f7f9f8;
+  border: 1px solid var(--line, #dfe6e3);
+  color: var(--ink-2, #33463f);
+  font-weight: 700;
+  font-size: 13px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.modal-desc-preview {
+  background: var(--pine-50, #e9f4f0);
+  border: 1px solid var(--pine-100, #d3ebe3);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 14px;
+  margin-bottom: 20px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.modal-desc-preview.caja-previa-error {
+  background: var(--rose-bg, #ffe4e6);
+  border-color: #fecdd3;
+}
+
+.modal-desc-preview-icono { color: var(--pine-700, #166a55); flex-shrink: 0; margin-top: 1px; }
+.modal-desc-preview.caja-previa-error .modal-desc-preview-icono { color: var(--rose, #be123c); }
+.modal-desc-preview-texto-1 { font-size: 13px; font-weight: 700; color: var(--pine-800, #143a31); margin: 0; }
+.modal-desc-preview.caja-previa-error .modal-desc-preview-texto-1 { color: #881337; }
+.modal-desc-preview-texto-2 { font-size: 12px; font-weight: 600; color: var(--pine-700, #166a55); margin: 2px 0 0 0; font-variant-numeric: tabular-nums; }
+.modal-desc-preview.caja-previa-error .modal-desc-preview-texto-2 { color: var(--rose, #be123c); }
+
+.modal-desc-error-msg {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rose, #be123c);
+  margin-top: 6px;
+  display: none;
+}
+
+.modal-desc-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.modal-desc-btn-cancelar {
+  background: var(--card, #ffffff);
+  border: 1px solid var(--borde-campo, #cfd8d4);
+  border-radius: 10px;
+  color: var(--ink-2, #33463f);
+  font-weight: 700;
+  font-size: 14px;
+  padding: 10px 18px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background-color 0.15s ease;
+}
+
+.modal-desc-btn-cancelar:hover { background: #f7f9f8; }
+
+.modal-desc-btn-aplicar {
+  background: var(--pine-700, #166a55);
+  border: none;
+  border-radius: 10px;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 10px 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.modal-desc-presets { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.modal-desc-preset-btn {
+  min-height: 28px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--pine-100, #d3ebe3);
+  background: var(--pine-50, #e9f4f0);
+  color: var(--pine-700, #166a55);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.modal-desc-preset-btn:hover { background: var(--pine-100, #d3ebe3); color: var(--pine-800, #143a31); }
+
+.modal-desc-btn-quitar {
+  margin-right: auto;
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid #fecdd3;
+  background: var(--rose-bg, #ffe4e6);
+  color: var(--rose, #be123c);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.modal-desc-btn-quitar:hover { background: #fecdd3; }
+
+.modal-desc-btn-aplicar:hover:not(:disabled) { background: var(--pine-600, #1b7f66); }
+.modal-desc-btn-aplicar:disabled { opacity: 0.5; cursor: not-allowed; }

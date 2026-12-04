@@ -17,10 +17,12 @@ public final class FormatoUltimoAcceso {
     private static final DateTimeFormatter FORMATO_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter FORMATO_COMPLETO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
-    private FormatoUltimoAcceso() {}
+    private FormatoUltimoAcceso() {
+    }
 
     /**
-     * Retorna "Hoy HH:mm", "Ayer HH:mm", "dd/MM/yyyy" o "Nunca" si fechaHora es null.
+     * Retorna "Hoy HH:mm", "Ayer HH:mm", "dd/MM/yyyy" o "Nunca" si fechaHora es
+     * null.
      */
     public static String formatear(LocalDateTime fechaHora, Clock clock) {
         if (fechaHora == null) {

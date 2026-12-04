@@ -1,6 +1,7 @@
 package com.farmacia.service;
 
 import com.farmacia.model.Medicamento;
+import com.farmacia.model.MedicamentoPosVista;
 import com.farmacia.repository.MedicamentoRepositorio;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -30,6 +31,12 @@ public class MedicamentoServicio {
     public List<Medicamento> buscarActivos(String texto) {
         String textoLimpio = texto == null ? "" : texto.strip();
         return repositorio.buscarActivos(textoLimpio);
+    }
+
+    public List<MedicamentoPosVista> buscarParaPos(String texto, int limite) {
+        String textoLimpio = texto == null ? "" : texto.strip();
+        int tope = Math.clamp(limite, 1, 50);
+        return repositorio.buscarParaPos(textoLimpio, tope);
     }
 
     @Transactional(rollbackFor = Exception.class)

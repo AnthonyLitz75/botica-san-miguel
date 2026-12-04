@@ -3,7 +3,8 @@
  * Botica San Miguel (AyE)
  */
 
-export const MENSAJE_SESION_EXPIRADA = "Tu sesión expiró. Vuelve a iniciar sesión.";
+export const MENSAJE_SESION_EXPIRADA =
+  "Tu sesión expiró. Vuelve a iniciar sesión.";
 
 export class SesionExpiradaError extends Error {
   constructor(mensaje = MENSAJE_SESION_EXPIRADA) {
@@ -21,13 +22,15 @@ export function obtenerCsrf() {
   const headerMeta = document.querySelector('meta[name="_csrf_header"]');
   return {
     token: tokenMeta ? tokenMeta.getAttribute("content") : "",
-    headerName: headerMeta ? headerMeta.getAttribute("content") : "X-CSRF-TOKEN"
+    headerName: headerMeta
+      ? headerMeta.getAttribute("content")
+      : "X-CSRF-TOKEN",
   };
 }
 
 /**
  * Normaliza una cadena de texto retirando tildes y diacríticos para búsquedas flexibles.
- * @param {string} texto 
+ * @param {string} texto
  * @returns {string}
  */
 export function normalizarTexto(texto) {
@@ -40,7 +43,7 @@ export function normalizarTexto(texto) {
 
 /**
  * Formatea un valor numérico a moneda peruana (S/ 0.00).
- * @param {number|string} valor 
+ * @param {number|string} valor
  * @returns {string}
  */
 export function formatearMoneda(valor) {
@@ -50,7 +53,7 @@ export function formatearMoneda(valor) {
 
 /**
  * Formatea una fecha ISO (YYYY-MM-DD) al formato local (DD/MM/AAAA).
- * @param {string} fechaIso 
+ * @param {string} fechaIso
  * @returns {string}
  */
 export function formatearFecha(fechaIso) {
@@ -64,8 +67,8 @@ export function formatearFecha(fechaIso) {
 
 /**
  * Realiza una petición HTTP con fetch gestionando CSRF, cabeceras AJAX y expiración de sesión.
- * @param {string} url 
- * @param {RequestInit} opciones 
+ * @param {string} url
+ * @param {RequestInit} opciones
  * @returns {Promise<any>}
  */
 export async function peticion(url, opciones = {}) {
@@ -73,7 +76,7 @@ export async function peticion(url, opciones = {}) {
   const headers = {
     Accept: "application/json",
     "X-Requested-With": "XMLHttpRequest",
-    ...(opciones.headers || {})
+    ...(opciones.headers || {}),
   };
 
   const metodo = (opciones.method || "GET").toUpperCase();
@@ -81,7 +84,11 @@ export async function peticion(url, opciones = {}) {
     if (csrf.token && csrf.headerName) {
       headers[csrf.headerName] = csrf.token;
     }
-    if (!headers["Content-Type"] && opciones.body && typeof opciones.body === "string") {
+    if (
+      !headers["Content-Type"] &&
+      opciones.body &&
+      typeof opciones.body === "string"
+    ) {
       headers["Content-Type"] = "application/json";
     }
   }
@@ -89,7 +96,7 @@ export async function peticion(url, opciones = {}) {
   const respuesta = await fetch(url, {
     ...opciones,
     headers,
-    credentials: opciones.credentials || "same-origin"
+    credentials: opciones.credentials || "same-origin",
   });
 
   const tipoContenido = respuesta.headers.get("content-type") || "";
@@ -127,7 +134,10 @@ export async function peticion(url, opciones = {}) {
   if (esJson) {
     try {
       const datosError = await respuesta.json();
-      if (datosError && (datosError.mensaje || datosError.detail || datosError.error)) {
+      if (
+        datosError &&
+        (datosError.mensaje || datosError.detail || datosError.error)
+      ) {
         mensaje = datosError.mensaje || datosError.detail || datosError.error;
       }
     } catch {}
@@ -152,6 +162,6 @@ if (typeof window !== "undefined") {
     normalizarTexto,
     formatearMoneda,
     formatearFecha,
-    peticion
+    peticion,
   };
 }

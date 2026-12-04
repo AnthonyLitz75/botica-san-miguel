@@ -10,7 +10,10 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Acceso a la bitácora: solo inserción y consulta (la tabla rechaza UPDATE y DELETE). */
+/**
+ * Acceso a la bitácora: solo inserción y consulta (la tabla rechaza UPDATE y
+ * DELETE).
+ */
 @Repository
 public class AuditoriaRepositorio {
     private final JdbcTemplate jdbcTemplate;
@@ -31,7 +34,10 @@ public class AuditoriaRepositorio {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    /** Inserta un evento; el id del usuario se resuelve por su nombre (nulo si no existe). */
+    /**
+     * Inserta un evento; el id del usuario se resuelve por su nombre (nulo si no
+     * existe).
+     */
     public void insertar(LocalDateTime fechaHora, String nombreUsuario, String accion, String entidad,
             String idEntidad, String resultado, String detalle, String ipOrigen) {
         jdbcTemplate.update("""
@@ -47,7 +53,8 @@ public class AuditoriaRepositorio {
             String resultado) {
     }
 
-    @SuppressWarnings("java:S2077") // Consulta con clausulas SQL constantes y parametros posicionales '?' seguros contra SQLi
+    @SuppressWarnings("java:S2077") // Consulta con clausulas SQL constantes y parametros posicionales '?' seguros
+                                    // contra SQLi
     public List<EventoAuditoria> buscar(Filtro filtro, int limite, int desplazamiento) {
         List<Object> parametros = new ArrayList<>();
         String sql = "SELECT * FROM auditoria" + condiciones(filtro, parametros)
@@ -57,7 +64,8 @@ public class AuditoriaRepositorio {
         return jdbcTemplate.query(sql, MAPEO, parametros.toArray());
     }
 
-    @SuppressWarnings("java:S2077") // Consulta con clausulas SQL constantes y parametros posicionales '?' seguros contra SQLi
+    @SuppressWarnings("java:S2077") // Consulta con clausulas SQL constantes y parametros posicionales '?' seguros
+                                    // contra SQLi
     public int contar(Filtro filtro) {
         List<Object> parametros = new ArrayList<>();
         Integer total = jdbcTemplate.queryForObject(

@@ -254,4 +254,24 @@ class VentaWebControladorTest {
         mvc.perform(get("/ventas/historial").with(user("vendedor1").roles("VENDEDOR")))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    @DisplayName("Ergonomía POS: /ventas/nueva incluye cálculo de vuelto, estado neutro en aviso y atajo Ctrl+Z")
+    void nuevaVenta_incluyeCalculoVueltoYAvisoSemantico() throws Exception {
+        when(medicamentoServicio.listarActivos()).thenReturn(List.of(
+                new Medicamento(1, "MED-001", "Paracetamol", "500mg", "Tabletas", "Caja",
+                        new BigDecimal("5.50"), 10, true)));
+
+        mvc.perform(get("/ventas/nueva").with(user("vendedor1").roles("VENDEDOR")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Ctrl+Z deshacer")))
+                .andExpect(content().string(containsString("id=\"aviso-caja\" class=\"aviso-caja aviso-caja--info hidden\"")))
+                .andExpect(content().string(containsString("id=\"bloque-efectivo-vuelto\"")))
+                .andExpect(content().string(containsString("id=\"efectivo-recibido\"")))
+                .andExpect(content().string(containsString("id=\"vuelto-calculado\"")))
+                .andExpect(content().string(containsString("id=\"modal-descuento-subtotal-linea\"")))
+                .andExpect(content().string(containsString("id=\"modal-desc-presets\"")))
+                .andExpect(content().string(containsString("id=\"btn-quitar-descuento\"")))
+                .andExpect(content().string(not(containsString("id=\"zona-alertas\" role=\"alert\" class=\"aviso-operacion aviso-error hidden\" style=\"margin-top:14px;\" aria-live=\"polite\""))));
+    }
 }

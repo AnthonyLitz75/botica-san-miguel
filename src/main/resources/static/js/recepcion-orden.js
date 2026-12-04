@@ -4,6 +4,7 @@ if (formularioRecepcion) {
     const filas = [...formularioRecepcion.querySelectorAll(".recepcion-tabla tbody tr")];
     const resumen = document.getElementById("resumen-seleccion");
     const errorSeleccion = document.getElementById("error-seleccion");
+    const btnRecibirTodo = document.getElementById("btn-recibir-todo");
 
     function actualizarFila(fila) {
         const selector = fila.querySelector(".recepcion-incluir");
@@ -47,6 +48,33 @@ if (formularioRecepcion) {
         }, 0);
         resumen.textContent = `${seleccionadas.length} ${seleccionadas.length === 1 ? "producto seleccionado" : "productos seleccionados"}`
             + (unidades ? ` · ${unidades} ${unidades === 1 ? "unidad" : "unidades"}` : "");
+        actualizarBotonRecibirTodo();
+    }
+
+    function actualizarBotonRecibirTodo() {
+        if (!btnRecibirTodo) return;
+        const disponibles = filas
+            .map((fila) => fila.querySelector(".recepcion-incluir"))
+            .filter((cb) => cb && !cb.disabled);
+        const todasMarcadas = disponibles.length > 0 && disponibles.every((cb) => cb.checked);
+        btnRecibirTodo.hidden = disponibles.length === 0;
+        btnRecibirTodo.setAttribute("aria-pressed", String(todasMarcadas));
+        btnRecibirTodo.textContent = todasMarcadas
+            ? "Limpiar selección"
+            : "Recibir todo el saldo pendiente";
+    }
+
+    if (btnRecibirTodo) {
+        btnRecibirTodo.addEventListener("click", () => {
+            const disponibles = filas
+                .map((fila) => ({ fila, cb: fila.querySelector(".recepcion-incluir") }))
+                .filter((item) => item.cb && !item.cb.disabled);
+            const marcar = !disponibles.every((item) => item.cb.checked);
+            disponibles.forEach(({ fila, cb }) => {
+                cb.checked = marcar;
+                actualizarFila(fila);
+            });
+        });
     }
 
     filas.forEach((fila) => {

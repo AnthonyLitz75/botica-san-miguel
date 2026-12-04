@@ -96,7 +96,7 @@ class OrdenCompraAjuste023VistaTest {
                 .andExpect(status().isOk())
                 // Títulos normales (no mayúsculas)
                 .andExpect(content().string(containsString("Datos del proveedor")))
-                .andExpect(content().string(containsString("Medicamento solicitado")))
+                .andExpect(content().string(containsString("Medicamentos solicitados")))
                 // Nota bajo proveedor
                 .andExpect(content().string(matchesPattern(
                         "(?s).*La orden queda como Pendiente y\\s+no cambia el stock hasta que registres la recepción\\..*")))

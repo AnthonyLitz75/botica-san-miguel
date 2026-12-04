@@ -19,6 +19,10 @@ public record ClienteResumenVista(
         return new ClienteResumenVista(idCliente, tipoDocumento, numeroDocumento, nombreCompleto, telefono, correo, compras, frecuente);
     }
 
+    public String fragmento() {
+        return "DNI".equals(tipoDocumento) ? "cliente_dni" : "cliente_ruc";
+    }
+
     public String iniciales() {
         if (nombreCompleto == null || nombreCompleto.isBlank()) {
             return "CL";

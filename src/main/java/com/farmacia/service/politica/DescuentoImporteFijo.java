@@ -5,7 +5,10 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
-/** Descuento en importe fijo (soles) por línea: 0 ≤ descuento ≤ importe bruto, con céntimos. */
+/**
+ * Descuento en importe fijo (soles) por línea: 0 ≤ descuento ≤ importe bruto,
+ * con céntimos.
+ */
 @Component
 public class DescuentoImporteFijo implements PoliticaDescuento {
 

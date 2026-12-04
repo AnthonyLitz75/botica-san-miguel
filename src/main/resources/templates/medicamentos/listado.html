@@ -10,7 +10,7 @@
     <aside th:replace="~{fragmentos/navegacion :: lateral('Medicamentos')}"></aside>
     <div class="inventario-area">
         <header th:replace="~{fragmentos/navegacion :: cabecera('Medicamentos', 'Inventario')}"></header>
-        <main id="contenido" class="page inventario-contenido">
+        <main id="contenido" class="page">
             <div class="head">
                 <div>
                     <div class="eyebrow">INVENTARIO</div>
@@ -137,7 +137,7 @@
                 </div>
 
                 <div class="card overflow-x-auto tabla-contenedor inventario-tabla"
-                    th:if="${!#lists.isEmpty(medicamentos)}" role="region" aria-label="Medicamentos, tabla desplazable">
+                    th:if="${!#lists.isEmpty(medicamentos)}" tabindex="0" role="region" aria-label="Medicamentos, tabla desplazable">
                     <table class="w-full">
                         <thead>
                             <tr>
@@ -410,7 +410,7 @@
         </div>
     </div>
 
-    <script th:src="@{/js/modales.js}" defer></script>
+    <script type="module" th:src="@{/js/modales.js}"></script>
     <script th:src="@{/js/modulos/paginas-init.js}" defer></script>
 </body>
 

@@ -4,7 +4,12 @@
  * Consume core/api-cliente.js
  */
 
-import { peticion, obtenerCsrf, SesionExpiradaError, MENSAJE_SESION_EXPIRADA } from "../core/api-cliente.js";
+import {
+  peticion,
+  obtenerCsrf,
+  SesionExpiradaError,
+  MENSAJE_SESION_EXPIRADA,
+} from "../core/api-cliente.js";
 
 /**
  * Obtiene el estado activo de preparación de la venta desde la sesión.
@@ -16,8 +21,8 @@ export async function cargar() {
 
 /**
  * Agrega un medicamento y cantidad a la preparación activa (FEFO).
- * @param {number|string} idMedicamento 
- * @param {number|string} cantidad 
+ * @param {number|string} idMedicamento
+ * @param {number|string} cantidad
  * @returns {Promise<Object>}
  */
 export async function agregar(idMedicamento, cantidad) {
@@ -32,7 +37,7 @@ export async function agregar(idMedicamento, cantidad) {
 
 /**
  * Retira un medicamento completo de la preparación.
- * @param {number|string} idMedicamento 
+ * @param {number|string} idMedicamento
  * @returns {Promise<Object>}
  */
 export async function retirar(idMedicamento) {
@@ -53,8 +58,8 @@ export async function vaciarPreparacion() {
 
 /**
  * Modifica directamente la cantidad de una línea ya preparada (stepper + / -).
- * @param {number|string} idMedicamento 
- * @param {number|string} cantidad 
+ * @param {number|string} idMedicamento
+ * @param {number|string} cantidad
  * @returns {Promise<Object>}
  */
 export async function modificarCantidad(idMedicamento, cantidad) {
@@ -63,7 +68,7 @@ export async function modificarCantidad(idMedicamento, cantidad) {
     {
       method: "PUT",
       body: JSON.stringify({ cantidad: Number(cantidad) }),
-    }
+    },
   );
 }
 
@@ -79,8 +84,8 @@ export async function deshacer() {
 
 /**
  * Fija el descuento en soles para una línea de producto.
- * @param {number|string} idMedicamento 
- * @param {number|string} descuento 
+ * @param {number|string} idMedicamento
+ * @param {number|string} descuento
  * @returns {Promise<Object>}
  */
 export async function aplicarDescuento(idMedicamento, descuento) {
@@ -89,7 +94,7 @@ export async function aplicarDescuento(idMedicamento, descuento) {
     {
       method: "PUT",
       body: JSON.stringify({ descuento: descuento }),
-    }
+    },
   );
 }
 
@@ -100,7 +105,11 @@ export async function aplicarDescuento(idMedicamento, descuento) {
  * @param {string} claveConfirmacion UUID de la preparación vigente
  * @returns {Promise<{ idVenta: number, numeroComprobante: string }>}
  */
-export async function confirmar(idCliente, metodoPago = "EFECTIVO", claveConfirmacion) {
+export async function confirmar(
+  idCliente,
+  metodoPago = "EFECTIVO",
+  claveConfirmacion,
+) {
   return peticion("/ventas/confirmar", {
     method: "POST",
     body: JSON.stringify({

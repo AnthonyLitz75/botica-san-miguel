@@ -2,6 +2,7 @@ package com.farmacia.repository;
 
 import com.farmacia.dto.MedicamentoFormulario;
 import com.farmacia.model.Medicamento;
+import com.farmacia.model.MedicamentoPosVista;
 import com.farmacia.model.ResumenStockInventario;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -10,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
@@ -444,5 +446,46 @@ class MedicamentoRepositorioTest extends AbstractRepositorioIntegrationTest {
 
         int alertas = medicamentoRepositorio.contarAlertasPorCategorias(List.of(raiz), hoy);
         assertEquals(1, alertas, "Debe haber 1 medicamento bajo stock mínimo");
+    }
+
+    @Test
+    @DisplayName("CA-01 / CA-03: buscarParaPos sugiere el lote FEFO vigente con stock, prioriza código exacto y acota resultados")
+    void buscarParaPos_sugiereLoteFefoRealYAcotaResultados() {
+        LocalDate hoy = LocalDate.now();
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("MM/yyyy");
+
+        Integer idAmox = medicamentoRepositorio.guardar(crearFormulario(
+                "AMX-500", "Amoxicilina Alfa", "500 mg", "CAPSULA", "CAPSULA",
+                new BigDecimal("1.50"), 10));
+        // Lote vencido (debe ignorarse), lote en 0 (debe ignorarse), lote próximo vigente y lote lejano vigente
+        insertarLoteAuxiliar(idAmox, "L-VENC", hoy.minusDays(5), 25);
+        insertarLoteAuxiliar(idAmox, "L-CERO", hoy.plusDays(15), 0);
+        LocalDate fechaFefo = hoy.plusMonths(2);
+        insertarLoteAuxiliar(idAmox, "L-LEJOS", hoy.plusMonths(9), 40);
+        insertarLoteAuxiliar(idAmox, "L-FEFO", fechaFefo, 12);
+
+        Integer idExacto = medicamentoRepositorio.guardar(crearFormulario(
+                "AMOX", "Cefalexina", "500 mg", "CAPSULA", "CAPSULA",
+                new BigDecimal("2.10"), 5));
+        insertarLoteAuxiliar(idExacto, "L-CEF", hoy.plusMonths(4), 8);
+
+        Integer idTercero = medicamentoRepositorio.guardar(crearFormulario(
+                "MED-AMX3", "Amoxicilina Zeta", "875 mg", "TABLETA", "TABLETA",
+                new BigDecimal("4.80"), 5));
+        insertarLoteAuxiliar(idTercero, "L-CLAV", hoy.plusMonths(3), 15);
+
+        Integer idInactivo = medicamentoRepositorio.guardar(crearFormulario(
+                "AMOX-INA", "Amoxicilina Inactiva", "250 mg", "JARABE", "FRASCO",
+                new BigDecimal("12.00"), 5));
+        medicamentoRepositorio.desactivar(idInactivo);
+
+        // Coincidencia exacta de código ("AMOX") primero, excluye inactivos y acota con limite=2
+        List<MedicamentoPosVista> acotados = medicamentoRepositorio.buscarParaPos("amox", 2);
+        assertEquals(2, acotados.size(), "Debe respetar el límite de 2 filas");
+        assertEquals("AMOX", acotados.get(0).codigo(), "El código exacto debe quedar primero");
+        assertEquals("AMX-500", acotados.get(1).codigo());
+        assertEquals(52, acotados.get(1).stockActual(), "Solo suma stock de lotes vigentes");
+        assertEquals("L-FEFO (" + fechaFefo.format(fmt) + ")", acotados.get(1).loteFefoSugerido(),
+                "Debe sugerir el lote FEFO más próximo vigente con stock > 0");
     }
 }

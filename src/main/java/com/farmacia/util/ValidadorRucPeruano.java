@@ -2,9 +2,10 @@ package com.farmacia.util;
 
 public final class ValidadorRucPeruano {
 
-    private static final int[] PESOS = {5, 4, 3, 2, 7, 6, 5, 4, 3, 2};
+    private static final int[] PESOS = { 5, 4, 3, 2, 7, 6, 5, 4, 3, 2 };
 
-    private ValidadorRucPeruano() {}
+    private ValidadorRucPeruano() {
+    }
 
     public static boolean esValido(String ruc) {
         if (ruc == null || !ruc.matches("(10|15|17|20)[0-9]{9}")) {

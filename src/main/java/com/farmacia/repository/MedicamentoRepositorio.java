@@ -1,7 +1,9 @@
 package com.farmacia.repository;
 
 import com.farmacia.model.Medicamento;
+import com.farmacia.model.MedicamentoPosVista;
 import com.farmacia.model.ResumenStockInventario;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -17,8 +19,10 @@ public class MedicamentoRepositorio {
     private final Clock clock;
 
     /**
-     * El reloj solo fija la fecha de corte del stock vigente (lotes que vencen hoy o después),
-     * que se envía como parámetro en lugar de usar CURRENT_DATE, para que las pruebas sean deterministas.
+     * El reloj solo fija la fecha de corte del stock vigente (lotes que vencen hoy
+     * o después),
+     * que se envía como parámetro en lugar de usar CURRENT_DATE, para que las
+     * pruebas sean deterministas.
      */
     public MedicamentoRepositorio(JdbcTemplate jdbcTemplate, Clock clock) {
         this.jdbcTemplate = jdbcTemplate;
@@ -64,6 +68,59 @@ public class MedicamentoRepositorio {
                 fila.getBoolean("activo"),
                 fila.getInt("stock_actual"),
                 fila.getObject("id_categoria", Integer.class)), LocalDate.now(clock), activo, texto, texto);
+    }
+
+    public List<MedicamentoPosVista> buscarParaPos(String texto, int limite) {
+        String filtro = texto == null ? "" : texto.strip();
+        int tope = Math.clamp(limite, 1, 50);
+        LocalDate hoy = LocalDate.now(clock);
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("MM/yyyy");
+
+        String sql = """
+                SELECT m.id_medicamento, m.codigo, m.nombre, m.concentracion,
+                       m.presentacion, m.precio_venta,
+                       COALESCE(SUM(CASE WHEN l.fecha_vencimiento >= ? THEN l.stock_actual ELSE 0 END), 0)::INTEGER AS stock_actual,
+                       fefo.numero_lote AS lote_fefo_numero,
+                       fefo.fecha_vencimiento AS lote_fefo_vencimiento
+                FROM medicamento m
+                LEFT JOIN lote l ON l.id_medicamento = m.id_medicamento
+                LEFT JOIN LATERAL (
+                    SELECT l2.numero_lote, l2.fecha_vencimiento
+                    FROM lote l2
+                    WHERE l2.id_medicamento = m.id_medicamento
+                      AND l2.stock_actual > 0
+                      AND l2.fecha_vencimiento >= ?
+                    ORDER BY l2.fecha_vencimiento ASC, l2.id_lote ASC
+                    LIMIT 1
+                ) fefo ON TRUE
+                WHERE m.activo = TRUE
+                  AND (
+                      ? = ''
+                      OR POSITION(LOWER(?) IN LOWER(m.nombre)) > 0
+                      OR POSITION(LOWER(?) IN LOWER(m.codigo)) > 0
+                  )
+                GROUP BY m.id_medicamento, m.codigo, m.nombre, m.concentracion,
+                         m.presentacion, m.precio_venta, fefo.numero_lote, fefo.fecha_vencimiento
+                ORDER BY CASE WHEN ? <> '' AND LOWER(m.codigo) = LOWER(?) THEN 0 ELSE 1 END,
+                         m.nombre, m.id_medicamento
+                LIMIT ?
+                """;
+
+        return jdbcTemplate.query(sql, (fila, numeroFila) -> {
+            String numLote = fila.getString("lote_fefo_numero");
+            LocalDate fechaVenc = fila.getObject("lote_fefo_vencimiento", LocalDate.class);
+            String loteFefo = numLote == null ? null
+                    : (fechaVenc != null ? numLote + " (" + fechaVenc.format(fmt) + ")" : numLote);
+            return new MedicamentoPosVista(
+                    fila.getInt("id_medicamento"),
+                    fila.getString("codigo"),
+                    fila.getString("nombre"),
+                    fila.getString("concentracion"),
+                    fila.getString("presentacion"),
+                    fila.getBigDecimal("precio_venta"),
+                    fila.getInt("stock_actual"),
+                    loteFefo);
+        }, hoy, hoy, filtro, filtro, filtro, filtro, filtro, tope);
     }
 
     public Integer guardar(MedicamentoFormulario medicamentoFormulario) {
@@ -236,7 +293,8 @@ public class MedicamentoRepositorio {
     }
 
     /**
-     * Cuenta cuántos medicamentos activos de la rama de categorías se encuentran en alerta (stock bajo mínimo o agotado).
+     * Cuenta cuántos medicamentos activos de la rama de categorías se encuentran en
+     * alerta (stock bajo mínimo o agotado).
      */
     @SuppressWarnings("java:S2077")
     public int contarAlertasPorCategorias(List<Integer> idsCategorias, LocalDate fechaCorte) {
@@ -257,7 +315,8 @@ public class MedicamentoRepositorio {
                 SELECT COUNT(*)::INTEGER
                 FROM stock_disp
                 WHERE stock_disponible <= stock_minimo
-                """.formatted(placeholders);
+                """
+                .formatted(placeholders);
 
         List<Object> params = new java.util.ArrayList<>();
         params.add(fechaCorte);
@@ -293,7 +352,8 @@ public class MedicamentoRepositorio {
                          m.presentacion, m.unidad_control, m.precio_venta,
                          m.stock_minimo, m.activo, m.id_categoria
                 ORDER BY m.codigo, m.id_medicamento
-                """.formatted(placeholders);
+                """
+                .formatted(placeholders);
 
         List<Object> params = new java.util.ArrayList<>();
         params.add(LocalDate.now(clock));

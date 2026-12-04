@@ -8,8 +8,10 @@ import java.time.LocalDate;
 import java.util.Comparator;
 
 /**
- * FEFO (First Expired, First Out): sale primero el lote que vence antes; si empatan, el de menor
- * {@code id_lote}. Un lote es vigente hasta el final de su día de vencimiento y debe tener stock.
+ * FEFO (First Expired, First Out): sale primero el lote que vence antes; si
+ * empatan, el de menor
+ * {@code id_lote}. Un lote es vigente hasta el final de su día de vencimiento y
+ * debe tener stock.
  */
 @Component
 public class PoliticaFefo implements PoliticaSeleccionLotes {

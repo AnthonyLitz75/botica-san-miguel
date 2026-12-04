@@ -13,7 +13,8 @@ public final class AvisoFlash {
         // Clase utilitaria estática
     }
 
-    public static void guardar(HttpServletRequest request, HttpServletResponse response, String targetPath, String mensaje) {
+    public static void guardar(HttpServletRequest request, HttpServletResponse response, String targetPath,
+            String mensaje) {
         if (request == null || mensaje == null || mensaje.isBlank()) {
             return;
         }
@@ -26,8 +27,10 @@ public final class AvisoFlash {
 
         // Compatibilidad retroactiva: algunas plantillas (ej. categorias/arbol.html)
         // verifican 'mensajeExito', mientras que la mayoría (medicamentos, clientes,
-        // usuarios, proveedores, ordenes-compra, movimientos) leen 'mensaje'. Registrar ambas
-        // claves garantiza que el banner de notificación se renderice en cualquier pantalla.
+        // usuarios, proveedores, ordenes-compra, movimientos) leen 'mensaje'. Registrar
+        // ambas
+        // claves garantiza que el banner de notificación se renderice en cualquier
+        // pantalla.
         flashMap.put("mensaje", mensaje);
         flashMap.put("mensajeExito", mensaje);
 

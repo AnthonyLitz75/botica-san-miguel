@@ -203,7 +203,9 @@ public class SeguridadConfiguracion {
                                                 .requestMatchers(
                                                                 HttpMethod.GET,
                                                                 "/ventas/nueva",
-                                                                "/ventas/preparacion")
+                                                                "/ventas/preparacion",
+                                                                "/ventas/preparacion/medicamentos",
+                                                                "/ventas/preparacion/clientes")
                                                 .hasAnyRole("ADMINISTRADOR", "VENDEDOR")
                                                 .requestMatchers(HttpMethod.POST, "/ventas/preparacion", "/ventas/preparacion/deshacer")
                                                 .hasAnyRole("ADMINISTRADOR", "VENDEDOR")
@@ -219,6 +221,10 @@ public class SeguridadConfiguracion {
 
                                                 // Auditoría: solo ADMINISTRADOR
                                                 .requestMatchers(HttpMethod.GET, "/auditoria", "/auditoria.csv")
+                                                .hasRole("ADMINISTRADOR")
+
+                                                // Fragmentación (BD II): solo ADMINISTRADOR
+                                                .requestMatchers(HttpMethod.GET, "/fragmentacion")
                                                 .hasRole("ADMINISTRADOR")
 
                                                 // Historial general de ventas: solo ADMINISTRADOR

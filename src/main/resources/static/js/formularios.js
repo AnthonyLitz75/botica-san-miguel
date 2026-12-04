@@ -3,14 +3,14 @@
  * Botica San Miguel (AyE)
  */
 
-document.addEventListener("DOMContentLoaded", async () => {
-  // Carga modular dinámica del núcleo de validación
-  const {
-    aplicarEstadoVisualDocumento,
-    limpiarDigitos,
-    obtenerConfiguracionDoc
-  } = await import("./core/validador-docs.js");
-  const { validarTelefonoPeruano } = await import("./core/validador-contactos.js");
+import {
+  aplicarEstadoVisualDocumento,
+  limpiarDigitos,
+  obtenerConfiguracionDoc,
+} from "./core/validador-docs.js";
+import { validarTelefonoPeruano } from "./core/validador-contactos.js";
+
+document.addEventListener("DOMContentLoaded", () => {
 
   const inputRucProveedor = document.getElementById("ruc");
   if (inputRucProveedor) {
@@ -135,4 +135,28 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (primerError) {
     setTimeout(() => primerError.focus(), 50);
   }
+
+  // -------------------------------------------------------------
+  // 4. Filtro rápido reutilizable sobre selectores largos
+  // -------------------------------------------------------------
+  document.addEventListener("input", (e) => {
+    const inputFiltro = e.target.closest("[data-filtra-select]");
+    if (!inputFiltro) return;
+    const selector = inputFiltro.dataset.filtraSelect;
+    const contenedor = inputFiltro.closest("[data-filtra-ambito]") || document;
+    const select = contenedor.querySelector(selector);
+    if (!select) return;
+    const termino = inputFiltro.value.trim().toLowerCase();
+    Array.from(select.options).forEach((opt) => {
+      if (!opt.value || opt.selected) {
+        opt.hidden = false;
+        opt.disabled = false;
+        return;
+      }
+      const coincide =
+        !termino || opt.textContent.toLowerCase().includes(termino);
+      opt.hidden = !coincide;
+      opt.disabled = !coincide;
+    });
+  });
 });
