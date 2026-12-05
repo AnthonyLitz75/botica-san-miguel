@@ -1,6 +1,7 @@
 package com.farmacia.controller;
 
 import com.farmacia.dto.ClienteFormulario;
+import com.farmacia.exception.ClienteConVentasException;
 import com.farmacia.exception.ValidacionClienteException;
 import com.farmacia.exception.ValidacionContactoException;
 import com.farmacia.model.Cliente;
@@ -81,6 +82,20 @@ public class ClienteWebControlador {
             @RequestHeader(value = "Accept", required = false) String accept) {
         return procesarCliente(idCliente, formulario, resultado, model, redireccion,
                 request, response, RespuestaFormularioAjax.esAjax(requestedWith, accept));
+    }
+
+    @PostMapping("/{idCliente}/eliminar")
+    public String eliminar(@PathVariable Integer idCliente, RedirectAttributes redireccion) {
+        try {
+            if (servicio.eliminar(idCliente)) {
+                redireccion.addFlashAttribute("mensaje", "Cliente eliminado correctamente.");
+            } else {
+                redireccion.addFlashAttribute("error", "El cliente no existe o ya fue eliminado.");
+            }
+        } catch (ClienteConVentasException excepcion) {
+            redireccion.addFlashAttribute("error", excepcion.getMessage());
+        }
+        return "redirect:/clientes";
     }
 
     private Object procesarCliente(Integer idCliente, ClienteFormulario formulario,

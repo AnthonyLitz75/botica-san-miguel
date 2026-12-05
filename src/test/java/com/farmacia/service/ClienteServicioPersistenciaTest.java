@@ -1,14 +1,24 @@
 package com.farmacia.service;
 
 import com.farmacia.repository.AbstractRepositorioIntegrationTest;
+import com.farmacia.repository.ClienteRepositorio;
+import com.farmacia.support.RucDePrueba;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.farmacia.dto.ClienteFormulario;
+import com.farmacia.exception.ClienteConVentasException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+import java.sql.Savepoint;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -101,6 +111,110 @@ class ClienteServicioPersistenciaTest extends AbstractRepositorioIntegrationTest
         // Editar propio registro con mismos datos es permitido
         assertTrue(servicio.actualizar(id1, new ClienteFormulario(
                 "DNI", "44556677", "Cliente Original Actualizado", "987000111", "original@test.com")));
+    }
+
+    @Test
+    @DisplayName("(a) Elimina físicamente un cliente DNI sin ventas y registra auditoría")
+    void eliminaClienteDniSinVentas() {
+        Integer id = servicio.guardar(formulario("DNI", "71234561", "Cliente Dni Borrable"));
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM cliente_dni WHERE id_cliente = ?", Integer.class, id));
+
+        assertTrue(servicio.eliminar(id));
+
+        assertTrue(servicio.buscarPorId(id).isEmpty());
+        assertEquals(0, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM cliente_dni WHERE id_cliente = ?", Integer.class, id));
+        assertEquals(1, jdbcTemplate.queryForObject("""
+                SELECT COUNT(*) FROM auditoria
+                WHERE accion = 'ELIMINAR' AND entidad = 'CLIENTE' AND id_entidad = ?
+                """, Integer.class, String.valueOf(id)));
+    }
+
+    @Test
+    @DisplayName("(b) Elimina físicamente un cliente RUC sin ventas y registra auditoría")
+    void eliminaClienteRucSinVentas() {
+        String ruc = RucDePrueba.generar();
+        Integer id = servicio.guardar(formulario("RUC", ruc, "Botica Borrable SAC"));
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM cliente_ruc WHERE id_cliente = ?", Integer.class, id));
+
+        assertTrue(servicio.eliminar(id));
+
+        assertTrue(servicio.buscarPorId(id).isEmpty());
+        assertEquals(0, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM cliente_ruc WHERE id_cliente = ?", Integer.class, id));
+        assertEquals(1, jdbcTemplate.queryForObject("""
+                SELECT COUNT(*) FROM auditoria
+                WHERE accion = 'ELIMINAR' AND entidad = 'CLIENTE' AND id_entidad = ?
+                """, Integer.class, String.valueOf(id)));
+    }
+
+    @Test
+    @DisplayName("(c) Rechaza eliminar cliente con ventas y conserva el registro en su fragmento")
+    void rechazaEliminarClienteConVentasYLoConservaEnSuFragmento() {
+        int idUsuario = jdbcTemplate.queryForObject("""
+                INSERT INTO usuario(nombre, nombre_usuario, clave_hash, rol)
+                VALUES ('Vendedor Borrado', 'vend_borrado_c', 'x', 'VENDEDOR') RETURNING id_usuario
+                """, Integer.class);
+
+        Integer idDni = servicio.guardar(formulario("DNI", "72345678", "Cliente Con Venta DNI"));
+        Integer idRuc = servicio.guardar(formulario("RUC", RucDePrueba.generar(), "Empresa Con Venta RUC"));
+
+        jdbcTemplate.update("""
+                INSERT INTO venta(id_usuario, id_cliente, subtotal, total, numero_comprobante)
+                VALUES (?, ?, 15.00, 15.00, 'B001-92000001'),
+                       (?, ?, 25.00, 25.00, 'B001-92000002')
+                """, idUsuario, idDni, idUsuario, idRuc);
+
+        var exDni = assertThrows(ClienteConVentasException.class, () -> servicio.eliminar(idDni));
+        assertEquals(ClienteRepositorio.MENSAJE_CLIENTE_CON_VENTAS, exDni.getMessage());
+
+        var exRuc = assertThrows(ClienteConVentasException.class, () -> servicio.eliminar(idRuc));
+        assertEquals(ClienteRepositorio.MENSAJE_CLIENTE_CON_VENTAS, exRuc.getMessage());
+
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM cliente_dni WHERE id_cliente = ?", Integer.class, idDni));
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM cliente_ruc WHERE id_cliente = ?", Integer.class, idRuc));
+        assertEquals(0, jdbcTemplate.queryForObject("""
+                SELECT COUNT(*) FROM auditoria
+                WHERE accion = 'ELIMINAR' AND entidad = 'CLIENTE' AND id_entidad IN (?, ?)
+                """, Integer.class, String.valueOf(idDni), String.valueOf(idRuc)));
+    }
+
+    @Test
+    @DisplayName("(d) Trigger fn_cliente_vista bloquea DELETE SQL directo sobre vista cliente si tiene ventas (P0001)")
+    void triggerBloqueaDeleteSqlDirectoSobreVistaClienteConVentas() {
+        int idUsuario = jdbcTemplate.queryForObject("""
+                INSERT INTO usuario(nombre, nombre_usuario, clave_hash, rol)
+                VALUES ('Vendedor Trigger', 'vend_trigger_d', 'x', 'VENDEDOR') RETURNING id_usuario
+                """, Integer.class);
+        Integer idCliente = servicio.guardar(formulario("DNI", "73456789", "Cliente Protegido Trigger"));
+        jdbcTemplate.update("""
+                INSERT INTO venta(id_usuario, id_cliente, subtotal, total, numero_comprobante)
+                VALUES (?, ?, 20.00, 20.00, 'B001-92000003')
+                """, idUsuario, idCliente);
+
+        SQLException sqlEx = jdbcTemplate.execute((Connection conexion) -> {
+            Savepoint punto = conexion.setSavepoint("antes_delete_cliente");
+            try (PreparedStatement stmt = conexion.prepareStatement("DELETE FROM cliente WHERE id_cliente = ?")) {
+                stmt.setInt(1, idCliente);
+                stmt.executeUpdate();
+                return null;
+            } catch (SQLException ex) {
+                conexion.rollback(punto);
+                return ex;
+            }
+        });
+
+        assertNotNull(sqlEx, "El trigger debe impedir DELETE directo cuando el cliente tiene ventas");
+        assertEquals("P0001", sqlEx.getSQLState());
+        assertTrue(sqlEx.getMessage().contains("tiene ventas registradas"), sqlEx.getMessage());
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM cliente_dni WHERE id_cliente = ?", Integer.class, idCliente));
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM cliente WHERE id_cliente = ?", Integer.class, idCliente));
     }
 
     private ClienteFormulario formulario(String tipo, String numero, String nombre) {

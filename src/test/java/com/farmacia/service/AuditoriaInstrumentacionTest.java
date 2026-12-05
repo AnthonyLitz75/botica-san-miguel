@@ -98,18 +98,22 @@ class AuditoriaInstrumentacionTest {
         when(repositorio.buscarPorId(5)).thenReturn(Optional.of(
                 new Cliente(5, "DNI", "12345678", "Ana Pérez", "987654321", "ana@x.example")));
         when(repositorio.actualizar(eq(5), any())).thenReturn(1);
+        when(repositorio.eliminar(5)).thenReturn(1);
         when(repositorio.guardar(any())).thenReturn(6);
         var servicio = new ClienteServicio(repositorio, auditoria);
 
         servicio.guardar(new ClienteFormulario("DNI", "87654321", "Luis Rojas", null, null));
         servicio.actualizar(5, new ClienteFormulario("DNI", "12345678", "Ana María Pérez", "987654321",
                 "ana.maria@x.example"));
+        servicio.eliminar(5);
 
         var detalles = ArgumentCaptor.forClass(String.class);
         verify(auditoria).registrarCambio(eq(AccionAuditoria.CREAR), eq("CLIENTE"), eq(6), detalles.capture());
         verify(auditoria).registrarCambio(eq(AccionAuditoria.EDITAR), eq("CLIENTE"), eq(5), detalles.capture());
+        verify(auditoria).registrarCambio(eq(AccionAuditoria.ELIMINAR), eq("CLIENTE"), eq(5), detalles.capture());
         assertEquals("tipo_documento: DNI", detalles.getAllValues().get(0));
         assertEquals("Campos modificados: nombre_completo; correo", detalles.getAllValues().get(1));
+        assertEquals("tipo_documento: DNI", detalles.getAllValues().get(2));
         for (String detalle : detalles.getAllValues()) {
             assertFalse(detalle.contains("87654321") || detalle.contains("Pérez") || detalle.contains("@"), detalle);
         }

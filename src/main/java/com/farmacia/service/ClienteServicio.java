@@ -147,6 +147,24 @@ public class ClienteServicio {
         }
     }
 
+    @Transactional(rollbackFor = Exception.class)
+    public boolean eliminar(Integer id) {
+        if (id == null) {
+            return false;
+        }
+        var existente = repositorio.buscarPorId(id);
+        if (existente.isEmpty()) {
+            return false;
+        }
+        if (repositorio.eliminar(id) > 0) {
+            // Datos personales: la bitácora no guarda documento, nombre ni contacto del cliente.
+            auditoria.registrarCambio(AccionAuditoria.ELIMINAR, ENTIDAD, id,
+                    "tipo_documento: " + existente.get().tipoDocumento());
+            return true;
+        }
+        return false;
+    }
+
     private ClienteFormulario limpiarDatos(ClienteFormulario formulario) {
         if (formulario == null) {
             throw new IllegalArgumentException("Los datos del cliente son obligatorios");

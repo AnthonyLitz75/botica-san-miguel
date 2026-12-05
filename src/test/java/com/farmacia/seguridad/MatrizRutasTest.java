@@ -117,6 +117,7 @@ class MatrizRutasTest {
                 ruta("POST", "/clientes", A, V),
                 ruta("GET", "/clientes/1/editar", A, V),
                 ruta("POST", "/clientes/1/editar", A, V),
+                ruta("POST", "/clientes/1/eliminar", A, V),
                 // Órdenes de compra
                 ruta("GET", "/ordenes-compra", A, L, C),
                 ruta("GET", "/ordenes-compra/1", A, L, C),

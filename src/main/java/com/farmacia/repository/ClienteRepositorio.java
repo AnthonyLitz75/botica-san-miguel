@@ -1,15 +1,22 @@
 package com.farmacia.repository;
 
 import com.farmacia.dto.ClienteFormulario;
+import com.farmacia.exception.ClienteConVentasException;
 import com.farmacia.model.Cliente;
 import com.farmacia.model.ClienteResumenVista;
+import java.sql.SQLException;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class ClienteRepositorio {
+    public static final String MENSAJE_CLIENTE_CON_VENTAS =
+            "No se puede eliminar el cliente porque tiene ventas registradas";
+
     private final JdbcTemplate jdbcTemplate;
 
     public ClienteRepositorio(JdbcTemplate jdbcTemplate) {
@@ -108,6 +115,47 @@ public class ClienteRepositorio {
                 """;
         return jdbcTemplate.update(sql, formulario.tipoDocumento(), formulario.numeroDocumento(),
                 formulario.nombreCompleto(), formulario.telefono(), formulario.correo(), id);
+    }
+
+    public boolean tieneVentas(Integer id) {
+        if (id == null) {
+            return false;
+        }
+        Boolean existe = jdbcTemplate.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM venta WHERE id_cliente = ?)",
+                Boolean.class, id);
+        return Boolean.TRUE.equals(existe);
+    }
+
+    public int eliminar(Integer id) {
+        if (id == null) {
+            return 0;
+        }
+        if (tieneVentas(id)) {
+            throw new ClienteConVentasException(MENSAJE_CLIENTE_CON_VENTAS);
+        }
+        try {
+            return jdbcTemplate.update("DELETE FROM cliente WHERE id_cliente = ?", id);
+        } catch (DataAccessException ex) {
+            if (esErrorClienteConVentas(ex)) {
+                throw new ClienteConVentasException(MENSAJE_CLIENTE_CON_VENTAS, ex);
+            }
+            throw ex;
+        }
+    }
+
+    private static boolean esErrorClienteConVentas(DataAccessException ex) {
+        for (Throwable causa = ex; causa != null; causa = causa.getCause()) {
+            String msg = causa.getMessage() == null ? "" : causa.getMessage().toLowerCase(Locale.ROOT);
+            if (causa instanceof SQLException sqlEx && "P0001".equals(sqlEx.getSQLState())
+                    && msg.contains("ventas")) {
+                return true;
+            }
+            if (msg.contains("tiene ventas registradas") || msg.contains("tiene ventas asociadas")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public Optional<String> buscarTitularPorCorreo(String correo, Integer idExcluir) {
