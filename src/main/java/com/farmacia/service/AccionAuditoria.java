@@ -8,6 +8,7 @@ public enum AccionAuditoria {
     ACCESO_DENEGADO("Acceso denegado"),
     CREAR("Crear"),
     EDITAR("Editar"),
+    ELIMINAR("Eliminar"),
     ACTIVAR("Activar"),
     DESACTIVAR("Desactivar"),
     CANCELAR("Cancelar"),

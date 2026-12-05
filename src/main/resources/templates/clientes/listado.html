@@ -31,6 +31,11 @@
                 <span th:text="${mensaje}">Operación exitosa.</span>
             </div>
 
+            <div class="note note--error aviso-operacion aviso-error mb-4" th:if="${error != null}" role="alert">
+                <svg class="ico flex-none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
+                <span th:text="${error}">No se pudo completar la operación.</span>
+            </div>
+
             <div class="card pad mb-5">
                 <form class="row items-end flex-wrap gap-4" th:action="@{/clientes}" method="get" role="search" style="display:flex;align-items:flex-end;gap:16px;margin:0;flex-wrap:wrap">
                     <div style="flex:1;min-width:280px">
@@ -94,21 +99,36 @@
                                     <span class="num font-bold" th:text="${cliente.compras()}">0</span>
                                 </td>
                                 <td class="r">
-                                    <a class="ibtn boton-icono transition-transform duration-150 hover:scale-105"
-                                        th:href="@{/clientes/{id}/editar(id=${cliente.idCliente()})}"
-                                        title="Editar cliente"
-                                        data-modal-open="modal-nuevo-cliente"
-                                        data-modo="editar"
-                                        th:attr="aria-label=${'Editar ' + cliente.nombreCompleto()},
-                                                 data-action=@{/clientes/{id}/editar(id=${cliente.idCliente()})},
-                                                 data-titulo=${'Editar ' + cliente.nombreCompleto()},
-                                                 data-tipo-documento=${cliente.tipoDocumento()},
-                                                 data-numero-documento=${cliente.numeroDocumento()},
-                                                 data-nombre-completo=${cliente.nombreCompleto()},
-                                                 data-telefono=${cliente.telefono()},
-                                                 data-correo=${cliente.correo()}">
-                                        <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-                                    </a>
+                                    <div class="inline-flex items-center justify-end gap-1.5 inventario-acciones">
+                                        <a class="ibtn boton-icono transition-transform duration-150 hover:scale-105"
+                                            th:href="@{/clientes/{id}/editar(id=${cliente.idCliente()})}"
+                                            title="Editar cliente"
+                                            data-modal-open="modal-nuevo-cliente"
+                                            data-modo="editar"
+                                            th:attr="aria-label=${'Editar ' + cliente.nombreCompleto()},
+                                                     data-action=@{/clientes/{id}/editar(id=${cliente.idCliente()})},
+                                                     data-titulo=${'Editar ' + cliente.nombreCompleto()},
+                                                     data-tipo-documento=${cliente.tipoDocumento()},
+                                                     data-numero-documento=${cliente.numeroDocumento()},
+                                                     data-nombre-completo=${cliente.nombreCompleto()},
+                                                     data-telefono=${cliente.telefono()},
+                                                     data-correo=${cliente.correo()}">
+                                            <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                                        </a>
+                                        <form method="post"
+                                            th:action="@{/clientes/{id}/eliminar(id=${cliente.idCliente()})}"
+                                            style="margin:0;display:inline-flex;align-items:center;">
+                                            <button class="ibtn dng boton-icono accion-eliminar transition-transform duration-150 hover:scale-105"
+                                                type="submit"
+                                                title="Eliminar"
+                                                th:attr="aria-label=${'Eliminar ' + cliente.nombreCompleto()},
+                                                         data-confirmar-titulo=${'¿Eliminar a ' + cliente.nombreCompleto() + '?'},
+                                                         data-confirmar-mensaje=${'Se eliminará permanentemente al cliente ' + cliente.nombreCompleto() + ' (' + cliente.tipoDocumento() + ' ' + cliente.numeroDocumento() + '). Esta acción no se puede deshacer.'},
+                                                         data-confirmar-boton='Eliminar'">
+                                                <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+                                            </button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         </tbody>

@@ -15,9 +15,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 class AccionAuditoriaTest {
 
     @Test
-    @DisplayName("Existen exactamente 16 acciones de auditoria")
+    @DisplayName("Existen exactamente 17 acciones de auditoria")
     void conteoAcciones() {
-        assertEquals(16, AccionAuditoria.values().length);
+        assertEquals(17, AccionAuditoria.values().length);
     }
 
     @ParameterizedTest
@@ -40,6 +40,7 @@ class AccionAuditoriaTest {
         assertEquals("Cierre de sesión", AccionAuditoria.CIERRE_SESION.etiqueta());
         assertEquals("Crear", AccionAuditoria.CREAR.etiqueta());
         assertEquals("Editar", AccionAuditoria.EDITAR.etiqueta());
+        assertEquals("Eliminar", AccionAuditoria.ELIMINAR.etiqueta());
         assertEquals("Activar", AccionAuditoria.ACTIVAR.etiqueta());
         assertEquals("Desactivar", AccionAuditoria.DESACTIVAR.etiqueta());
         assertEquals("Cancelar", AccionAuditoria.CANCELAR.etiqueta());

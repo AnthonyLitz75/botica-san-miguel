@@ -2,6 +2,7 @@ package com.farmacia.controller;
 
 import com.farmacia.config.SeguridadConfiguracion;
 import com.farmacia.dto.ClienteFormulario;
+import com.farmacia.exception.ClienteConVentasException;
 import com.farmacia.exception.ValidacionClienteException;
 import com.farmacia.model.Cliente;
 import com.farmacia.model.ClienteResumenVista;
@@ -100,7 +101,10 @@ class ClienteWebControladorTest {
                 .andExpect(model().attributeExists("clientes", "buscar"))
                 .andExpect(content().string(containsString("Ana Torres")))
                 .andExpect(content().string(containsString("DNI")))
-                .andExpect(content().string(containsString("Nuevo cliente")));
+                .andExpect(content().string(containsString("Nuevo cliente")))
+                .andExpect(content().string(containsString("/clientes/8/eliminar")))
+                .andExpect(content().string(containsString("DNI 12345678")))
+                .andExpect(content().string(containsString("¿Eliminar a Ana Torres?")));
 
         verify(servicio).listar("Ana");
     }
@@ -438,5 +442,93 @@ class ClienteWebControladorTest {
                 .andExpect(flash().attribute("mensaje", "Cambios del cliente guardados correctamente."));
 
         verify(servicio).actualizar(eq(8), any(ClienteFormulario.class));
+    }
+
+    // =========================================================================
+    // SECCIÓN D: ELIMINACIÓN DE CLIENTES (POST /clientes/{id}/eliminar)
+    // =========================================================================
+
+    @Test
+    @DisplayName("POST /clientes/{id}/eliminar sin CSRF es rechazado con 403 Forbidden")
+    void eliminar_sinCsrf_retorna403Forbidden() throws Exception {
+        mvc.perform(post("/clientes/8/eliminar")
+                        .with(user("vendedor1").roles("VENDEDOR")))
+                .andExpect(status().isForbidden());
+
+        verify(servicio, never()).eliminar(any());
+    }
+
+    @Test
+    @DisplayName("POST /clientes/{id}/eliminar deniega acceso a COMPRAS y ALMACENERO")
+    void eliminar_rolesNoAutorizados_retorna403Forbidden() throws Exception {
+        mvc.perform(post("/clientes/8/eliminar")
+                        .with(user("compras1").roles("COMPRAS"))
+                        .with(csrf()))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(post("/clientes/8/eliminar")
+                        .with(user("almacen1").roles("ALMACENERO"))
+                        .with(csrf()))
+                .andExpect(status().isForbidden());
+
+        verify(servicio, never()).eliminar(any());
+    }
+
+    @Test
+    @DisplayName("POST /clientes/{id}/eliminar válido elimina, redirige a /clientes y emite mensaje de éxito")
+    void eliminar_valido_redirigeYEmiteMensajeExito() throws Exception {
+        when(servicio.eliminar(8)).thenReturn(true);
+
+        mvc.perform(post("/clientes/8/eliminar")
+                        .with(user("vendedor1").roles("VENDEDOR"))
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/clientes"))
+                .andExpect(flash().attribute("mensaje", "Cliente eliminado correctamente."));
+
+        verify(servicio).eliminar(8);
+    }
+
+    @Test
+    @DisplayName("POST /clientes/{id}/eliminar con ventas registradas redirige con mensaje de error")
+    void eliminar_conVentas_redirigeConMensajeError() throws Exception {
+        when(servicio.eliminar(8)).thenThrow(
+                new ClienteConVentasException("No se puede eliminar el cliente porque tiene ventas registradas"));
+
+        mvc.perform(post("/clientes/8/eliminar")
+                        .with(user("admin1").roles("ADMINISTRADOR"))
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/clientes"))
+                .andExpect(flash().attribute("error", "No se puede eliminar el cliente porque tiene ventas registradas"));
+
+        verify(servicio).eliminar(8);
+    }
+
+    @Test
+    @DisplayName("POST /clientes/{id}/eliminar con cliente inexistente redirige con mensaje de error")
+    void eliminar_inexistente_redirigeConMensajeError() throws Exception {
+        when(servicio.eliminar(999)).thenReturn(false);
+
+        mvc.perform(post("/clientes/999/eliminar")
+                        .with(user("admin1").roles("ADMINISTRADOR"))
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/clientes"))
+                .andExpect(flash().attribute("error", "El cliente no existe o ya fue eliminado."));
+
+        verify(servicio).eliminar(999);
+    }
+
+    @Test
+    @DisplayName("GET /clientes muestra el mensaje de error flash cuando existe")
+    void listar_conErrorFlash_renderizaBannerError() throws Exception {
+        when(servicio.listar("")).thenReturn(List.of());
+
+        mvc.perform(get("/clientes")
+                        .flashAttr("error", "No se puede eliminar el cliente porque tiene ventas registradas")
+                        .with(user("vendedor1").roles("VENDEDOR")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("No se puede eliminar el cliente porque tiene ventas registradas")));
     }
 }
